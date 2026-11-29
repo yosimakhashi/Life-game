@@ -142,6 +142,17 @@
 .unlock-card .unlock-lock small { font-size:.68rem; font-weight:700; letter-spacing:.08em; }
 .unlock-card.owned .unlock-lock { display:none; }
 
+/* ---------- Full-screen unlockable artwork ---------- */
+.unlock-lightbox { position:fixed; inset:0; z-index:100; display:none; align-items:center; justify-content:center; padding: max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)); background:rgba(5,2,12,.96); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+.unlock-lightbox.show { display:flex; }
+.unlock-lightbox .lightbox-close { position:absolute; top:max(14px, env(safe-area-inset-top)); right:14px; z-index:2; width:44px; height:44px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:rgba(25,12,38,.85); color:white; font-size:1.6rem; line-height:1; }
+.unlock-lightbox .lightbox-inner { width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
+.unlock-lightbox .lightbox-art { width:min(100%, 620px); height:min(82vh, 820px); aspect-ratio:3/4; display:flex; align-items:center; justify-content:center; overflow:hidden; background:transparent; border-radius:16px; }
+.unlock-lightbox .lightbox-art img { width:100%; height:100%; object-fit:contain; }
+.unlock-lightbox .lightbox-art svg { width:100%; height:100%; }
+.unlock-lightbox .lightbox-name { color:var(--gold); font-family:var(--display); font-size:1.15rem; text-align:center; }
+body.lightbox-open { overflow:hidden; }
+
 /* ---------- Trophies ---------- */
 .ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .badge { border-radius: 16px; padding: 14px 10px; text-align: center; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
@@ -302,6 +313,10 @@ main { padding-bottom: 120px; }
   <p id="mText"></p>
   <button class="primary" id="mClose">Continue</button>
 </div></div>
+<div class="unlock-lightbox" id="unlockLightbox" role="dialog" aria-modal="true" aria-label="Full-screen heroine artwork">
+  <button class="lightbox-close" id="unlockLightboxClose" aria-label="Close full-screen image">×</button>
+  <div class="lightbox-inner"><div class="lightbox-art" id="unlockLightboxArt"></div><div class="lightbox-name" id="unlockLightboxName"></div></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="heroine-images.js?v=20261129b"></script>
@@ -547,6 +562,32 @@ function modal(kicker, title, text, img) {
 }
 $("#mClose").onclick = () => $("#modal").classList.remove("show");
 
+function openUnlockLightbox(card, name) {
+  const art = card.querySelector(".unlock-art");
+  if (!art) return;
+  const clone = art.cloneNode(true);
+  clone.classList.add("lightbox-art");
+  clone.querySelectorAll(".unlock-lock, .unlock-ribbon").forEach(el => el.remove());
+  clone.querySelectorAll(".unlock-photo").forEach(img => { img.style.filter = "none"; });
+  const box = $("#unlockLightbox");
+  $("#unlockLightboxArt").replaceWith(clone);
+  clone.id = "unlockLightboxArt";
+  $("#unlockLightboxName").textContent = name;
+  box.classList.add("show");
+  document.body.classList.add("lightbox-open");
+}
+function closeUnlockLightbox() {
+  $("#unlockLightbox").classList.remove("show");
+  document.body.classList.remove("lightbox-open");
+}
+$("#unlockLightboxClose").onclick = closeUnlockLightbox;
+$("#unlockLightbox").addEventListener("click", e => {
+  if (e.target === $("#unlockLightbox")) closeUnlockLightbox();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("#unlockLightbox").classList.contains("show")) closeUnlockLightbox();
+});
+
 let bigSound = false;   // set when an action already played a big sound
 function checkAch() {
   const s = summary();
@@ -669,7 +710,11 @@ document.addEventListener("click", e => {
     const i = +b.dataset.unlock, cl = curLevel(), base = Math.min(10, Math.max(1, cl + 1));
     const got = i < 10 ? i < base : i === 10 || (i === 11 && cl >= 10);
     const h = UNLOCKABLES[i];
-    toast(got ? h.name + " · " + h.title : "🔒 " + (h.lockText || "Clear Level " + i + " to reveal this heroine"));
+    if (got) {
+      openUnlockLightbox(b, h.name);
+    } else {
+      toast("🔒 " + (h.lockText || "Clear Level " + i + " to reveal this heroine"));
+    }
     return;
   }
   if (b.dataset.hero !== undefined) {
