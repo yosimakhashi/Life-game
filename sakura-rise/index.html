@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0614">
+<title>Sakura Rise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Quicksand:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="common.css">
+<script src="sfx.js"></script>
+<script src="petals.js"></script>
+<style>
+/* Sakura Rise: a life game. Ten heroines, ten inner enemies.
+   Midnight plum, sakura pink and gold; falling petals; app-style bottom nav.
+   All data lives in localStorage under "sakuraRise.*". */
+
+/* ---------- Header ---------- */
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 6px 0 0; }
+.topbar a { color: var(--dim); text-decoration: none; font-weight: 600; font-size: .9rem; }
+.topbar .right { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: .85rem; }
+.mute { background: var(--glass); border: 1px solid var(--line); border-radius: 50%; width: 34px; height: 34px; padding: 0; font-size: .95rem; }
+
+.brand { text-align: center; margin: 22px 0 6px; }
+.brand h1 { margin: 0; font-size: clamp(2.2rem, 11vw, 3.6rem); }
+.brand .sub { color: var(--dim); font-size: .95rem; margin-top: 6px; }
+
+.hud { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; margin-top: 18px; }
+.ring { position: relative; width: 132px; height: 132px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .track { stroke: rgba(255,255,255,.08); }
+.ring .fill { stroke: url(#ringGrad); stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
+.ring .mid { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.ring .lvl { font-family: var(--display); font-size: 2.6rem; line-height: 1; color: var(--gold); }
+.ring .lab { font-size: .65rem; letter-spacing: .25em; color: var(--dim); text-transform: uppercase; }
+.hud .rank { font-family: var(--display); font-size: 1.35rem; line-height: 1.15; }
+.hud .hint { margin-top: 4px; }
+.mini-stats { display: flex; gap: 16px; margin-top: 10px; }
+.mini-stats div { font-size: .75rem; color: var(--dim); text-transform: uppercase; letter-spacing: .12em; }
+.mini-stats b { display: block; font-family: var(--display); font-size: 1.5rem; color: var(--pink); letter-spacing: 0; }
+/* keep ids the script fills, but the bar lives in the ring now */
+#lvBar { display: none; }
+
+.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 18px 0 6px; }
+.quick a, .quick button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); color: var(--fg); text-decoration: none; font-size: .75rem; font-weight: 700; letter-spacing: .04em; }
+.quick span { font-size: 1.4rem; }
+.quick .hot { background: linear-gradient(135deg, var(--pink), #b23a8a); border-color: transparent; }
+
+/* ---------- Bonus points ---------- */
+.bonus { display: grid; gap: 10px; }
+.chips { display: grid; grid-template-columns: repeat(5, 1fr) 1.4fr; gap: 6px; }
+.chips button { padding: 9px 0; }
+.chips input { text-align: center; padding: 8px 4px; }
+.log { margin-top: 10px; }
+.log div { padding: 9px 0; border-top: 1px dashed var(--line); }
+.log small { color: var(--pink); font-weight: 700; margin-right: 8px; }
+.log .neg small { color: var(--dim); }
+.log .x { float: right; background: none; border: 0; color: var(--dim); padding: 0 4px; }
+
+/* ---------- Bottom nav ---------- */
+.tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; width: min(560px, calc(100% - 20px)); padding: 6px; border-radius: 22px; background: rgba(20,10,34,.88); border: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; border-radius: 16px; padding: 7px 2px; font-size: .66rem; letter-spacing: .04em; color: var(--dim); }
+.tabs button span { font-size: 1.25rem; }
+.tabs button.on { background: rgba(255,111,174,.16); color: var(--pink); }
+.view { display: none; } .view.on { display: block; animation: rise .35s ease; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Quests (levels) ---------- */
+.level { padding: 0; overflow: hidden; }
+.level .lvhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 16px; cursor: pointer; }
+.level .lvhead h3 { margin: 0; font-size: 1.1rem; }
+.level .num { font-size: .72rem; font-weight: 700; letter-spacing: .12em; color: var(--dim); background: rgba(255,255,255,.06); border-radius: 99px; padding: 4px 10px; white-space: nowrap; }
+.level.current { border-color: rgba(255,111,174,.6); box-shadow: 0 0 24px rgba(255,111,174,.15); }
+.level.current .num { background: var(--pink); color: #fff; }
+.level.done .num { background: rgba(243,201,105,.18); color: var(--gold); }
+.level.locked { opacity: .55; }
+.level .enemy, .level .battle, .level .missions { margin-left: 16px; margin-right: 16px; }
+.enemy { margin-top: -6px; margin-bottom: 12px; font-size: .92rem; color: var(--dim); }
+.enemy b { color: var(--pink); font-weight: 700; letter-spacing: .04em; }
+.battle { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); cursor: pointer; }
+.battle .k { font-size: .68rem; letter-spacing: .2em; color: var(--dim); text-transform: uppercase; }
+.battle .who { font-family: var(--display); font-size: 1rem; color: var(--gold); }
+.battle .tr { font-size: .82rem; color: var(--dim); }
+.missions { display: none; padding-bottom: 14px; } .level.open .missions { display: block; }
+.mission { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.mission .t { font-weight: 700; }
+.mission .m { font-size: .8rem; color: var(--dim); margin-top: 2px; }
+.mission.done .t { color: var(--dim); text-decoration: line-through; text-decoration-color: var(--pink); }
+.bar { height: 6px; background: rgba(255,255,255,.08); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+.bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--pink), var(--gold)); border-radius: 99px; transition: width .5s; }
+.reward { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--line); }
+.reward input { flex: 1 1 200px; }
+
+/* ---------- Oath ---------- */
+.daily { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-top: 1px solid var(--line); cursor: pointer; user-select: none; }
+.daily:first-of-type { border-top: 0; }
+.daily .box { border-radius: 50%; }
+.daily.on .box { background: var(--pink); border-color: var(--pink); }
+.daily.on .t { color: var(--dim); }
+.daily .p { margin-left: auto; font-weight: 700; color: var(--gold); }
+
+/* ---------- Heroine cards (drawn) ---------- */
+.locked-img { filter: grayscale(1) brightness(.4); }
+.legends { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.legend { position: relative; padding: 0; border: 0; background: none; border-radius: 18px; overflow: hidden; text-transform: none; letter-spacing: 0; }
+.legend.got { box-shadow: 0 0 22px rgba(255,111,174,.35); }
+.legend .lock { position: absolute; inset: auto 0 0 0; padding: 12px 8px; background: linear-gradient(transparent, rgba(11,6,20,.95) 45%); text-align: center; }
+.legend .lock b { display: block; font-family: var(--display); color: var(--fg); font-size: .95rem; }
+.legend .lock span { font-size: .75rem; color: var(--dim); }
+.legend .lv { position: absolute; top: 8px; left: 8px; background: rgba(11,6,20,.8); border-radius: 99px; font-size: .68rem; font-weight: 700; padding: 3px 8px; color: var(--fg); }
+.legend.got .lv { background: var(--pink); color: #fff; }
+.hcard { container-type: inline-size; aspect-ratio: 3 / 5; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 7cqi; border-radius: 18px; color: #fff7fb; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c1) 75%, #ff6fae), var(--c2) 78%); position: relative; overflow: hidden; }
+.hcard::before { content: ""; position: absolute; inset: 3cqi; border-radius: 14px; border: 1px solid rgba(255,214,231,.45); pointer-events: none; }
+.hcard::after { content: "🌸"; position: absolute; right: 5cqi; bottom: 4cqi; font-size: 10cqi; opacity: .5; }
+.hc-title { font-size: 6cqi; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #ffd6e7; margin-top: 3cqi; }
+.hc-emblem { width: 42cqi; height: 42cqi; border-radius: 50%; display: grid; place-items: center; font-size: 22cqi; margin: 8cqi 0 6cqi; background: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,.04) 70%); box-shadow: 0 0 0 1px rgba(255,214,231,.4), 0 0 8cqi rgba(255,111,174,.6); }
+.hc-name { font-family: var(--display); font-size: 10.5cqi; line-height: 1.1; color: var(--gold); }
+.hc-quote { font-size: 5.8cqi; margin: 4cqi 0; opacity: .85; font-style: italic; }
+.hc-trait { margin-top: auto; font-size: 5.4cqi; font-weight: 700; background: rgba(255,255,255,.12); border-radius: 99px; padding: 1.6cqi 4.5cqi; }
+.hcard ul { list-style: none; margin: 3cqi 0 0; padding: 0; font-size: 5.6cqi; line-height: 1.55; }
+.hcard li::before { content: "❀ "; color: #ffb3d1; }
+.hmini { width: 50px; height: 50px; flex: 0 0 50px; border-radius: 50%; display: grid; place-items: center; font-size: 1.5rem; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c1) 70%, #ff6fae), var(--c2) 85%); box-shadow: 0 0 0 1px rgba(255,214,231,.4); }
+.mcard { width: min(280px, 68vw); margin: 12px auto; filter: drop-shadow(0 0 24px rgba(255,111,174,.45)); }
+
+/* ---------- Trophies ---------- */
+.ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.badge { border-radius: 16px; padding: 14px 10px; text-align: center; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+.badge .i { font-size: 1.8rem; filter: grayscale(1); opacity: .35; }
+.badge .n { font-weight: 700; color: var(--dim); margin-top: 6px; }
+.badge .d { font-size: .76rem; color: var(--dim); margin-top: 3px; }
+.badge.got { border-color: rgba(243,201,105,.6); background: rgba(243,201,105,.07); }
+.badge.got .i { filter: none; opacity: 1; }
+.badge.got .n { color: var(--gold); }
+
+/* ---------- Modal ---------- */
+.modal { position: fixed; inset: 0; background: rgba(8,4,14,.9); z-index: 40; display: none; place-items: center; padding: 16px; overflow-y: auto; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.modal.show { display: grid; }
+.modal .in { max-width: 440px; text-align: center; }
+.modal h1 { font-size: clamp(1.8rem, 9vw, 2.8rem); margin: 6px 0; }
+.modal p { font-size: 1.05rem; }
+#mKicker { color: var(--pink); font-weight: 700; letter-spacing: .14em; font-size: .78rem; }
+
+main { padding-bottom: 120px; }
+</style>
+</head>
+<body>
+<div class="petals" aria-hidden="true"></div>
+
+<main>
+  <div class="topbar">
+    <a href="../">← Life Game</a>
+    <span class="right"><span id="today"></span><button class="mute" id="mute" aria-label="Sound on or off"></button></span>
+  </div>
+
+  <header class="brand">
+    <h1>Sakura Rise</h1>
+    <div class="sub">Bloom where you stand. Rise like a legend.</div>
+  </header>
+
+  <section class="card">
+    <div class="hud">
+      <div class="ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6fae"/><stop offset="1" stop-color="#f3c969"/></linearGradient></defs>
+          <circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="10"/>
+          <circle class="fill" id="ringFill" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+        </svg>
+        <div class="mid"><div><div class="lvl" id="sLvl">1</div><div class="lab">Level</div></div></div>
+      </div>
+      <div>
+        <div class="hint">Current rank</div>
+        <div class="rank" id="rankTitle">Seed</div>
+        <div class="hint" id="lvHint"></div>
+        <div class="bar" hidden><i id="lvBar"></i></div>
+        <div class="mini-stats">
+          <div><b id="sPts">0</b>Points</div>
+          <div><b id="sStreak">0</b>Day streak</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="quick">
+    <button class="hot" id="bonusOpen"><span>✨</span>Add points</button>
+    <a href="streaks.html"><span>🔥</span>Streaks</a>
+    <a href="todo.html"><span>📝</span>To-Do</a>
+    <a href="year.html"><span>📜</span>Year</a>
+  </div>
+
+  <section class="card" id="bonusPanel" hidden>
+    <h2>Add points</h2>
+    <div class="bonus">
+      <input id="bReason" placeholder="What did you do? e.g. Helped a neighbour, extra workout" maxlength="120">
+      <div class="chips">
+        <button data-amt="5">5</button><button data-amt="10" class="on">10</button><button data-amt="25">25</button><button data-amt="50">50</button><button data-amt="100">100</button>
+        <input id="bAmt" type="number" min="1" max="10000" value="10" aria-label="Points">
+      </div>
+      <div class="row">
+        <button class="primary" id="bAdd" style="flex:1">Add points</button>
+        <button id="bSub" style="flex:1">Deduct</button>
+      </div>
+      <p class="hint">Deduct is for honesty: a relapse, a broken promise, a wasted day.</p>
+      <div class="log" id="bLog"></div>
+    </div>
+  </section>
+
+  <section class="view on" id="v-levels">
+    <h2 class="section">Quests</h2>
+    <p class="hint">Each level hides an enemy inside you and a heroine to become. Clear every quest to bloom into the next rank. Day quests take one tap per day.</p>
+    <div id="levels"></div>
+  </section>
+
+  <section class="view" id="v-daily">
+    <div class="card">
+      <h2>Daily Oath</h2>
+      <p class="hint">Resets every midnight. Tick all six to keep your streak blooming.</p>
+      <div id="dailyList"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-legends">
+    <div class="card">
+      <h2>Heroines</h2>
+      <p class="hint">Every level is a battle to become like one of them. Win it and she joins you. <span id="legCount"></span></p>
+      <div class="legends" id="legList"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-ach">
+    <div class="card">
+      <h2>Trophies</h2>
+      <div class="ach" id="achList"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-report">
+    <div class="card">
+      <h2>Journal</h2>
+      <p class="hint">One honest line a day: what did you do today that you are proud of? +10 points, once a day.</p>
+      <textarea id="repText" rows="3" placeholder="Today I..."></textarea>
+      <div class="row" style="margin-top:8px"><button class="primary" id="repSave">Save entry</button></div>
+      <div class="log" id="repLog"></div>
+    </div>
+    <div class="card">
+      <h2>Backup</h2>
+      <p class="hint">Everything (game, streaks, to-dos, year review) lives only in this browser. Export it now and then.</p>
+      <div class="row">
+        <button id="exp">Export</button>
+        <button id="imp">Import</button>
+        <button id="reset">Reset all</button>
+      </div>
+      <input type="file" id="impFile" accept="application/json" hidden>
+    </div>
+  </section>
+
+  <footer>🌸 Bloom where you stand.</footer>
+</main>
+
+<nav class="tabs">
+  <button data-v="levels" class="on"><span>⚔️</span>Quests</button>
+  <button data-v="daily"><span>🌅</span>Oath</button>
+  <button data-v="legends"><span>🌸</span>Heroines</button>
+  <button data-v="ach"><span>🏆</span>Trophies</button>
+  <button data-v="report"><span>📖</span>Journal</button>
+</nav>
+
+<div class="modal" id="modal"><div class="in card">
+  <div id="mKicker">LEVEL CLEARED</div>
+  <h1 id="mTitle"></h1>
+  <div id="mCard" class="mcard" hidden></div>
+  <p id="mText"></p>
+  <button class="primary" id="mClose">Continue</button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- Content ----------
+// Ranks follow the police ladder he walked. Each rank has an inner enemy.
+const LEVELS = [
+  { rank: "Seed", enemy: "THE POSTPONER", lore: "\"Tomorrow\" is where your life goes to die.", bonus: 100,
+    reward: "Your favourite meal, eaten slowly",
+    missions: [
+      { t: "Do your hardest task first, before noon", n: 7, p: 15, day: true },
+      { t: "Write tomorrow's 3 tasks before you sleep", n: 7, p: 5, day: true },
+      { t: "2-minute rule: if it takes under 2 min, do it now. Kept all day", n: 7, p: 10, day: true },
+      { t: "Finish one task you have delayed for weeks", n: 1, p: 60 },
+    ]},
+  { rank: "Sprout", enemy: "THE SCROLLER", lore: "It steals hours and gives back nothing.", bonus: 150,
+    reward: "A good pair of headphones for editing",
+    missions: [
+      { t: "Delete or hard-limit your worst time-wasting app", n: 1, p: 40 },
+      { t: "Total screen time under 2 hours (YouTube work does not count)", n: 14, p: 15, day: true },
+      { t: "Phone out of the bedroom at night", n: 14, p: 10, day: true },
+      { t: "No phone for the first 30 minutes of the day", n: 14, p: 5, day: true },
+    ]},
+  { rank: "Sapling", enemy: "THE MESSY HOUSE", lore: "A clean house is a clear mind.", bonus: 200,
+    reward: "Something nice for your room (lamp, plant, poster)",
+    missions: [
+      { t: "Deep clean the whole house, every room", n: 1, p: 80 },
+      { t: "Throw away or donate 30 things you do not need", n: 1, p: 50 },
+      { t: "Dishes washed the same day, sink empty at night", n: 14, p: 10, day: true },
+      { t: "10-minute tidy before bed", n: 14, p: 10, day: true },
+    ]},
+  { rank: "Bud", enemy: "THE WEAK BODY", lore: "Your body is your armour. Forge it.", bonus: 250,
+    reward: "New training shoes or gym gear",
+    missions: [
+      { t: "Take a \"before\" photo and write your weight", n: 1, p: 30 },
+      { t: "Train hard 45 minutes (gym, run or bodyweight)", n: 24, p: 15, day: true },
+      { t: "Hit your protein goal, no junk food", n: 21, p: 10, day: true },
+      { t: "Do 100 push-ups in one day", n: 1, p: 60 },
+      { t: "Sleep 7+ hours", n: 14, p: 5, day: true },
+      { t: "Yoga 20 minutes (sun salutations, stretching, breathing)", n: 14, p: 10, day: true },
+    ]},
+  { rank: "Blossom", enemy: "THE FEAR OF THE ROAD", lore: "Every rider once wobbled. Then they kept going.", bonus: 300,
+    reward: "A proper riding helmet and gloves",
+    missions: [
+      { t: "Practise riding 30 minutes on an empty road or ground", n: 10, p: 20, day: true },
+      { t: "Ride 1 km alone without stopping or putting a foot down", n: 1, p: 60 },
+      { t: "Ride in real traffic with someone experienced beside you", n: 3, p: 40 },
+      { t: "Get your licence (if it is a motorbike)", n: 1, p: 100 },
+      { t: "Ride solo to a place 10 km away and back", n: 1, p: 100 },
+    ]},
+  { rank: "Petal Blade", enemy: "THE SILENT CHANNEL", lore: "A channel with no videos is just a dream.", bonus: 350,
+    reward: "A microphone or light for your videos",
+    missions: [
+      { t: "Pick your niche and write who your viewer is", n: 1, p: 40 },
+      { t: "Channel name, logo, banner and description done", n: 1, p: 40 },
+      { t: "Learn editing or thumbnails for 1 hour", n: 10, p: 15, day: true },
+      { t: "Upload your first video, even if it is not perfect", n: 1, p: 100 },
+      { t: "Upload 4 more videos, one every week", n: 4, p: 50 },
+    ]},
+  { rank: "Moon Blossom", enemy: "THE CRAVING", lore: "Cheap pleasure that costs your strength.", bonus: 400,
+    reward: "A day trip on your bike somewhere new",
+    missions: [
+      { t: "No junk food or sugar", n: 30, p: 10, day: true },
+      { t: "Clean from your worst habit (porn, smoking, drink, whatever owns you)", n: 30, p: 15, day: true },
+      { t: "Cold shower", n: 14, p: 5, day: true },
+    ]},
+  { rank: "Sakura Knight", enemy: "THE ABSENT SON", lore: "He cannot be there. You must be.", bonus: 450,
+    reward: "A gift for your mother, from your own earnings",
+    missions: [
+      { t: "Sit with your mother or family, phone away", n: 20, p: 10, day: true },
+      { t: "Take your mother somewhere on your bike or by your own plan", n: 1, p: 80 },
+      { t: "Ask an elder for a story about your father and write it down", n: 3, p: 40 },
+      { t: "Keep the whole house clean for a week without being told", n: 1, p: 80 },
+    ]},
+  { rank: "Sakura Sage", enemy: "THE QUITTER", lore: "It waits for day 20, when the fire fades.", bonus: 500,
+    reward: "A real upgrade for the channel (camera, laptop, course)",
+    missions: [
+      { t: "Work on YouTube 1 hour (script, shoot, edit, study)", n: 30, p: 15, day: true },
+      { t: "Upload 8 more videos on schedule", n: 8, p: 50 },
+      { t: "Train", n: 30, p: 15, day: true },
+      { t: "Weekly deep clean of the house", n: 4, p: 30 },
+      { t: "Lip surgery: consult 2 qualified plastic surgeons and choose one", n: 1, p: 60 },
+      { t: "Lip surgery: save the full cost", n: 1, p: 100 },
+      { t: "Get the lip surgery done, before the wedding", n: 1, p: 200 },
+    ]},
+  { rank: "Sakura Legend", enemy: "THE FORGOTTEN", lore: "The final enemy: letting his name fade.", bonus: 1000,
+    reward: "Restore and frame his photo, hang it where you see it daily",
+    missions: [
+      { t: "Reach 1,000 subscribers", n: 1, p: 300 },
+      { t: "Take your \"after\" photo next to the before. Be proud.", n: 1, p: 200 },
+      { t: "Write a full letter to your father: who you were, who you became", n: 1, p: 150 },
+      { t: "Make one video that honours him or what he stood for", n: 1, p: 200 },
+    ]},
+];
+
+// The heroine you battle to become in each level (same order as LEVELS).
+// Cards are drawn in CSS: c1/c2 are the card colours, e is the emblem.
+const HEROES = [
+  { id: "mikasa", name: "Mikasa Ackerman", title: "The Unhesitating", trait: "Decisiveness & Duty", e: "⚔️", c1: "#5a0f0f", c2: "#1a0505",
+    quote: "Act now. There is no tomorrow to hide in.", skills: ["Acts Without Delay", "Protects Her People", "Never Freezes"],
+    why: "She moves the moment it matters. Beat postponing the same way." },
+  { id: "shinobu", name: "Shinobu Kocho", title: "The Calm Blade", trait: "Calm Mind & Precision", e: "🦋", c1: "#3d1a5c", c2: "#0f0518",
+    quote: "A calm mind cannot be pulled away.", skills: ["Stays Calm", "Precise Focus", "Smiles Through Pressure"],
+    why: "Calm and precise, never pulled around by every distraction on a screen." },
+  { id: "erza", name: "Erza Scarlet", title: "The Titania", trait: "Order & Discipline", e: "🛡️", c1: "#6b1010", c2: "#200606",
+    quote: "Strength begins with order.", skills: ["Keeps Order", "Strict With Herself", "Leads By Example"],
+    why: "Everything in its place, starting with your own home." },
+  { id: "maki", name: "Maki Zenin", title: "The Self-Made", trait: "Strength Through Training", e: "🗡️", c1: "#1f3d24", c2: "#06120a",
+    quote: "No gift. Only training.", skills: ["Trains Relentlessly", "Builds Her Own Power", "Proves Them Wrong"],
+    why: "Born without power, she built her body into a weapon." },
+  { id: "nami", name: "Nami", title: "The Navigator", trait: "Courage & Freedom", e: "🧭", c1: "#7a3d08", c2: "#1f0f02",
+    quote: "Read the road, then take it.", skills: ["Reads The Way", "Faces Storms", "Chases Freedom"],
+    why: "She reads the road and goes anyway. So will you." },
+  { id: "violet", name: "Violet Evergarden", title: "The Messenger", trait: "Expression & Growth", e: "✉️", c1: "#163a5c", c2: "#050f1a",
+    quote: "Words that reach the heart.", skills: ["Learns Every Day", "Speaks To People", "Keeps Improving"],
+    why: "She learned to put her heart into words for others. Your channel is your letter." },
+  { id: "nezuko", name: "Nezuko Kamado", title: "The Unbroken Will", trait: "Self-Control & Love", e: "🌸", c1: "#6b1f45", c2: "#1a0510",
+    quote: "Stronger than the craving.", skills: ["Resists Temptation", "Protects Family", "Never Gives In"],
+    why: "She resisted her strongest craving every day for the people she loves." },
+  { id: "hinata", name: "Hinata Hyuga", title: "The Devoted", trait: "Loyalty & Gentle Strength", e: "👁️", c1: "#2a2f6b", c2: "#08091f",
+    quote: "I stand for my family.", skills: ["Loyal To The End", "Gentle But Strong", "Shows Up For Others"],
+    why: "Gentle, loyal and always there. Be that for your family." },
+  { id: "tsunade", name: "Tsunade", title: "The Unbreakable", trait: "Resilience & Willpower", e: "💎", c1: "#3d4a1a", c2: "#0f1405",
+    quote: "Fall, heal, rise, lead.", skills: ["Comes Back Stronger", "Heals Herself", "Never Quits Again"],
+    why: "She lost everything, came back, and led. The Quitter has no hold on her." },
+  { id: "frieren", name: "Frieren", title: "The Remembrance", trait: "Memory & Legacy", e: "🌙", c1: "#2f4f5c", c2: "#0a1418",
+    quote: "I walk on to remember them.", skills: ["Honours The Past", "Grows Every Year", "Keeps Their Name Alive"],
+    why: "She travels to understand the one she lost. Never let his name fade." },
+];
+function heroCard(l, locked) {
+  const h = HEROES[l];
+  return `<div class="hcard ${locked ? "locked-img" : ""}" style="--c1:${h.c1};--c2:${h.c2}">
+    <div class="hc-title">${esc(h.title.toUpperCase())}</div>
+    <div class="hc-emblem">${h.e}</div>
+    <div class="hc-name">${esc(h.name)}</div>
+    <div class="hc-quote">“${esc(h.quote)}”</div>
+    <div class="hc-trait">Trait: ${esc(h.trait)}</div>
+    <ul>${h.skills.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+  </div>`;
+}
+
+const DAILY = [
+  { id: "first", t: "Hardest task done first, no postponing", p: 5 },
+  { id: "train", t: "Trained the body or did yoga", p: 5 },
+  { id: "yt", t: "1 hour on the YouTube channel", p: 5 },
+  { id: "clean", t: "House tidy, dishes done", p: 5 },
+  { id: "screen", t: "Screen time under 2 hours", p: 5 },
+  { id: "think", t: "Remember him for a minute", p: 5 },
+];
+
+const ACH = [
+  { id: "first", i: "🩸", n: "First Step", d: "Complete your first mission", ok: s => s.missionsDone >= 1 },
+  { id: "pts500", i: "⚔️", n: "500 Points", d: "Earn 500 points", ok: s => s.points >= 500 },
+  { id: "pts2k", i: "🛡️", n: "2,000 Points", d: "Earn 2,000 points", ok: s => s.points >= 2000 },
+  { id: "pts5k", i: "👑", n: "5,000 Points", d: "Earn 5,000 points", ok: s => s.points >= 5000 },
+  { id: "oath1", i: "🔥", n: "Oath Kept", d: "Finish the full daily oath once", ok: s => s.oathDays >= 1 },
+  { id: "str7", i: "📅", n: "Seven Days", d: "7-day oath streak", ok: s => s.best >= 7 },
+  { id: "str30", i: "🗡️", n: "Thirty Days", d: "30-day oath streak", ok: s => s.best >= 30 },
+  { id: "str100", i: "⭐", n: "Hundred Days", d: "100-day oath streak", ok: s => s.best >= 100 },
+  { id: "upload", i: "🎬", n: "First Upload", d: "Upload your first video", ok: () => isDone(5, 3) },
+  { id: "ride", i: "🏍️", n: "First Solo Ride", d: "Ride 1 km alone", ok: () => isDone(4, 1) },
+  { id: "house", i: "🧹", n: "Clean House", d: "Deep clean every room", ok: () => isDone(2, 0) },
+  { id: "legends", i: "🌟", n: "All Legends", d: "Unlock all 10 legends", ok: s => s.levelsDone >= 10 },
+  { id: "rep10", i: "✉️", n: "Ten Entries", d: "Write 10 journal entries", ok: s => s.reports >= 10 },
+  ...LEVELS.map((L, k) => ({ id: "lv" + k, i: k === LEVELS.length - 1 ? "🏅" : "🎖️", n: "Beat " + L.enemy.replace("THE ", ""), d: "Reach " + (LEVELS[k + 1] ? LEVELS[k + 1].rank : "the end"), ok: s => s.levelsDone > k })),
+];
+
+// ---------- State ----------
+const KEY = "sakuraRise.v2";
+const EXTRA_KEYS = ["sakuraRise.streaks.v1", "sakuraRise.todo.v1", "sakuraRise.year.v1"];
+const blank = () => ({ points: 0, prog: {}, lastTap: {}, rewards: {}, claimed: {}, daily: {}, streak: 0, best: 0, lastOath: "", oathDays: 0, reports: [], ach: {}, bonus: [] });
+let S;
+try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch { S = blank(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+// Streaks and To-Do pages add points to the same store; pick those up when we come back.
+function reload() {
+  try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+  checkAch(); save(); render();
+}
+window.addEventListener("pageshow", e => { if (e.persisted) reload(); });
+window.addEventListener("storage", e => { if (e.key === KEY) reload(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) reload(); });
+
+const dayKey = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); };
+const mk = (l, m) => l + "." + m;
+const isDone = (l, m) => (S.prog[mk(l, m)] || 0) >= LEVELS[l].missions[m].n;
+const levelDone = l => LEVELS[l].missions.every((_, m) => isDone(l, m));
+const curLevel = () => { for (let l = 0; l < LEVELS.length; l++) if (!levelDone(l)) return l; return LEVELS.length; };
+
+function summary() {
+  let missionsDone = 0;
+  LEVELS.forEach((L, l) => L.missions.forEach((_, m) => { if (isDone(l, m)) missionsDone++; }));
+  return { points: S.points, missionsDone, levelsDone: curLevel(), best: S.best, oathDays: S.oathDays, reports: S.reports.length };
+}
+
+// ---------- UI helpers ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let tt;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2200); }
+function modal(kicker, title, text, img) {
+  $("#mKicker").textContent = kicker; $("#mTitle").textContent = title; $("#mText").textContent = text;
+  const mc = $("#mCard"); mc.hidden = !img; mc.innerHTML = img ? heroCard(img.l, img.locked) : "";
+  $("#modal").classList.add("show");
+}
+$("#mClose").onclick = () => $("#modal").classList.remove("show");
+
+let bigSound = false;   // set when an action already played a big sound
+function checkAch() {
+  const s = summary();
+  ACH.forEach(a => { if (!S.ach[a.id] && a.ok(s)) { S.ach[a.id] = dayKey(); toast("🏆 Achievement: " + a.n); if (!bigSound) { SFX.achieve(); bigSound = true; } } });
+  bigSound = false;
+}
+
+// ---------- Render ----------
+let openLv = null;
+function render() {
+  const cl = curLevel();
+  if (openLv === null) openLv = Math.min(cl, LEVELS.length - 1);
+  $("#sPts").textContent = S.points.toLocaleString();
+  $("#sLvl").textContent = Math.min(cl + 1, LEVELS.length);
+  $("#sStreak").textContent = S.lastOath === dayKey() || S.lastOath === yesterday() ? S.streak : 0;
+  $("#today").textContent = new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+
+  if (cl >= LEVELS.length) {
+    $("#rankTitle").textContent = "Sakura Legend";
+    $("#lvBar").style.width = "100%";
+    $("#lvHint").textContent = "Every enemy beaten. You are a legend.";
+  } else {
+    const L = LEVELS[cl];
+    const tot = L.missions.reduce((a, m) => a + m.n, 0);
+    const got = L.missions.reduce((a, m, i) => a + Math.min(S.prog[mk(cl, i)] || 0, m.n), 0);
+    $("#rankTitle").textContent = L.rank;
+    $("#lvBar").style.width = (got / tot * 100) + "%";
+    $("#lvHint").textContent = "Defeat " + L.enemy + " to rise: " + got + " / " + tot;
+  }
+
+  const pct = parseFloat($("#lvBar").style.width) || 0;
+  $("#ringFill").style.strokeDashoffset = 326.7 * (1 - pct / 100);
+
+  // Levels
+  $("#levels").innerHTML = LEVELS.map((L, l) => {
+    const state = l < cl ? "done" : l === cl ? "current" : "locked";
+    const ms = L.missions.map((M, m) => {
+      const v = Math.min(S.prog[mk(l, m)] || 0, M.n), done = v >= M.n;
+      const tapped = M.day && S.lastTap[mk(l, m)] === dayKey();
+      const label = done ? "✓" : M.n === 1 ? "Done" : tapped ? "Tomorrow" : "+1";
+      return `<div class="mission ${done ? "done" : ""}">
+        <div><div class="t">${esc(M.t)}</div>
+        <div class="m">${M.n > 1 ? v + " / " + M.n + (M.day ? " days" : " times") + " · " : ""}${M.p} pts each${M.n > 1 ? "" : ""}</div>
+        ${M.n > 1 ? `<div class="bar mbar"><i style="width:${v / M.n * 100}%"></i></div>` : ""}</div>
+        <div class="row">
+          ${M.n > 1 && v > 0 && !done && state === "current" ? `<button data-undo="${l}.${m}" title="Undo one">−</button>` : ""}
+          <button data-tap="${l}.${m}" ${state !== "current" || done || tapped ? "disabled" : ""} class="${done ? "" : "primary"}">${label}</button>
+        </div></div>`;
+    }).join("");
+    const rv = S.rewards[l] ?? L.reward;
+    return `<div class="card level ${state} ${openLv === l ? "open" : ""}">
+      <div class="lvhead" data-open="${l}"><h3>${esc(L.rank)}</h3><span class="num">LV ${l + 1} ${state === "done" ? "· BEATEN" : state === "locked" ? "· LOCKED" : ""}</span></div>
+      <div class="enemy">Enemy: <b>${L.enemy}</b> · <span class="hint">${esc(L.lore)}</span></div>
+      <div class="battle" data-hero="${l}">
+        <div class="hmini ${state === "done" ? "" : "locked-img"}" style="--c1:${HEROES[l].c1};--c2:${HEROES[l].c2}">${HEROES[l].e}</div>
+        <div><div class="k">${state === "done" ? "Unlocked · you became" : "Battle to become"}</div>
+        <div class="who">${esc(HEROES[l].name)}</div>
+        <div class="tr">${esc(HEROES[l].title)} · ${esc(HEROES[l].trait)}</div></div>
+      </div>
+      <div class="missions">${ms}
+        <div class="reward"><span class="hint">🎁 Reward (+${L.bonus} bonus):</span>
+          <input data-rw="${l}" value="${esc(rv)}" ${S.claimed[l] ? "disabled" : ""}>
+          <button data-claim="${l}" ${state !== "done" || S.claimed[l] ? "disabled" : ""} class="${state === "done" && !S.claimed[l] ? "primary" : ""}">${S.claimed[l] ? "Claimed" : "Claim"}</button>
+        </div>
+      </div></div>`;
+  }).join("");
+
+  // Daily
+  const today = S.daily[dayKey()] || {};
+  $("#dailyList").innerHTML = DAILY.map(d => `<div class="daily ${today[d.id] ? "on" : ""}" data-d="${d.id}">
+      <div class="box">${today[d.id] ? "✓" : ""}</div><div class="t">${esc(d.t)}</div><div class="p">+${d.p}</div></div>`).join("");
+
+  renderBonus();
+
+  // Legends
+  $("#legList").innerHTML = HEROES.map((h, l) => {
+    const got = l < cl;
+    return `<button class="legend ${got ? "got" : ""}" data-hero="${l}">
+      ${heroCard(l, !got)}
+      <span class="lv">LV ${l + 1}</span>
+      ${got ? "" : `<div class="lock"><b>🔒 ${esc(h.name)}</b><span>Defeat ${LEVELS[l].enemy}</span></div>`}
+    </button>`;
+  }).join("");
+  $("#legCount").textContent = Math.min(cl, HEROES.length) + " / " + HEROES.length + " unlocked.";
+
+  // Achievements
+  $("#achList").innerHTML = ACH.map(a => `<div class="badge ${S.ach[a.id] ? "got" : ""}"><div class="i">${a.i}</div><div class="n">${esc(a.n)}</div><div class="d">${S.ach[a.id] ? "Earned " + S.ach[a.id] : esc(a.d)}</div></div>`).join("");
+
+  // Reports
+  $("#repLog").innerHTML = S.reports.slice().reverse().map(r => `<div><small>${r.d}</small>${esc(r.t)}</div>`).join("") || `<div class="hint">No reports yet.</div>`;
+}
+
+// ---------- Actions ----------
+document.addEventListener("click", e => {
+  const b = e.target.closest("button, [data-open], [data-d], [data-hero]");
+  if (!b) return;
+
+  if (b.dataset.v) {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + b.dataset.v));
+    document.querySelector(".view.on").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  if (b.dataset.hero !== undefined) {
+    const l = +b.dataset.hero, h = HEROES[l], got = l < curLevel();
+    modal(got ? "LEGEND UNLOCKED · LV " + (l + 1) : "🔒 LOCKED · LV " + (l + 1), h.name.toUpperCase(),
+      h.title + " · " + h.trait + ". " + h.why + (got ? "" : " Defeat " + LEVELS[l].enemy + " to unlock."), { l, locked: !got });
+    return;
+  }
+  if (b.dataset.open !== undefined) { const l = +b.dataset.open; openLv = openLv === l ? -1 : l; render(); return; }
+
+  if (b.dataset.tap) {
+    const [l, m] = b.dataset.tap.split(".").map(Number), M = LEVELS[l].missions[m], k = mk(l, m);
+    if (l !== curLevel() || isDone(l, m)) return;
+    if (M.day && S.lastTap[k] === dayKey()) return;
+    S.prog[k] = (S.prog[k] || 0) + 1; S.lastTap[k] = dayKey(); S.points += M.p;
+    toast("+" + M.p + " points");
+    if (levelDone(l)) {
+      SFX.unlock(); bigSound = true;
+      S.points += LEVELS[l].bonus;
+      const next = LEVELS[l + 1];
+      modal(LEVELS[l].enemy + " DEFEATED · " + HEROES[l].name.toUpperCase() + " UNLOCKED", next ? next.rank.toUpperCase() : "SAKURA LEGEND",
+        (next ? "+" + LEVELS[l].bonus + " bonus. You rose a rank and became " + HEROES[l].title + ". Next battle: become " + HEROES[l + 1].name + ". Claim your reward. You earned it." :
+                "Every enemy beaten, every heroine unlocked. You bloomed all the way. Claim your final reward."),
+        { l });
+      openLv = l;
+    } else SFX.coin();
+    checkAch(); save(); render(); return;
+  }
+  if (b.dataset.undo) {
+    const [l, m] = b.dataset.undo.split(".").map(Number), k = mk(l, m);
+    if (!S.prog[k]) return;
+    S.prog[k]--; S.points = Math.max(0, S.points - LEVELS[l].missions[m].p); delete S.lastTap[k]; SFX.down();
+    save(); render(); return;
+  }
+  if (b.dataset.claim) {
+    const l = +b.dataset.claim;
+    if (!levelDone(l) || S.claimed[l]) return;
+    S.claimed[l] = dayKey();
+    SFX.achieve();
+    modal("REWARD UNLOCKED", "GO ENJOY IT", S.rewards[l] ?? LEVELS[l].reward);
+    save(); render(); return;
+  }
+  if (b.dataset.d) {
+    const k = dayKey(); S.daily[k] = S.daily[k] || {};
+    const D = DAILY.find(d => d.id === b.dataset.d), was = !!S.daily[k][D.id];
+    const fullBefore = DAILY.every(d => S.daily[k][d.id]);
+    S.daily[k][D.id] = !was; S.points = Math.max(0, S.points + (was ? -D.p : D.p));
+    const fullNow = DAILY.every(d => S.daily[k][d.id]);
+    if (fullNow && !fullBefore && S.lastOath !== k) {
+      S.streak = S.lastOath === yesterday() ? S.streak + 1 : 1;
+      S.best = Math.max(S.best, S.streak); S.lastOath = k; S.oathDays++; S.points += 20;
+      toast("🔥 Oath kept. +20 · streak " + S.streak);
+      SFX.achieve(); bigSound = true;
+    } else was ? SFX.down() : SFX.coin();
+    checkAch(); save(); render(); return;
+  }
+});
+
+document.addEventListener("change", e => {
+  const i = e.target.closest("[data-rw]");
+  if (i) { S.rewards[i.dataset.rw] = i.value.trim() || LEVELS[i.dataset.rw].reward; save(); }
+});
+
+// ---------- Sound toggle ----------
+const muteIcon = () => { $("#mute").textContent = SFX.muted ? "🔇" : "🔊"; };
+$("#mute").onclick = () => { SFX.setMuted(!SFX.muted); muteIcon(); if (!SFX.muted) SFX.coin(); };
+muteIcon();
+
+// ---------- Bonus points ----------
+$("#bonusOpen").onclick = () => { const p = $("#bonusPanel"); p.hidden = !p.hidden; $("#bonusOpen").classList.toggle("on", !p.hidden); if (!p.hidden) { p.scrollIntoView({ behavior: "smooth", block: "center" }); $("#bReason").focus({ preventScroll: true }); } };
+document.querySelectorAll("[data-amt]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-amt]").forEach(x => x.classList.toggle("on", x === b));
+  $("#bAmt").value = b.dataset.amt;
+});
+$("#bAmt").oninput = () => document.querySelectorAll("[data-amt]").forEach(x => x.classList.toggle("on", x.dataset.amt === $("#bAmt").value));
+function addBonus(sign) {
+  const t = $("#bReason").value.trim(), n = Math.round(Number($("#bAmt").value));
+  if (!t) { $("#bReason").focus(); toast("Write what you did first"); return; }
+  if (!(n > 0)) { toast("Enter a number of points"); return; }
+  const p = sign * Math.min(n, 10000);
+  S.bonus.push({ d: dayKey(), t, p });
+  S.points = Math.max(0, S.points + p);
+  $("#bReason").value = "";
+  toast((p > 0 ? "+" : "") + p + " points");
+  p > 0 ? SFX.coin() : SFX.down();
+  checkAch(); save(); render();
+}
+$("#bAdd").onclick = () => addBonus(1);
+$("#bSub").onclick = () => addBonus(-1);
+function renderBonus() {
+  $("#bLog").innerHTML = S.bonus.map((b, i) => ({ ...b, i })).slice(-10).reverse().map(b =>
+    `<div class="${b.p < 0 ? "neg" : ""}"><small>${b.p > 0 ? "+" : ""}${b.p}</small>${esc(b.t)}<button class="x" data-bdel="${b.i}" aria-label="Undo">✕</button></div>`).join("");
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-bdel]");
+  if (!b) return;
+  const x = S.bonus[b.dataset.bdel];
+  if (!confirm("Undo \"" + x.t + "\" (" + x.p + " points)?")) return;
+  S.points = Math.max(0, S.points - x.p); S.bonus.splice(b.dataset.bdel, 1); SFX.down();
+  save(); render();
+});
+
+$("#repSave").onclick = () => {
+  const t = $("#repText").value.trim();
+  if (!t) return;
+  const k = dayKey(), first = !S.reports.some(r => r.d === k);
+  S.reports.push({ d: k, t });
+  if (first) { S.points += 10; toast("Saved. +10"); SFX.coin(); } else toast("Saved.");
+  $("#repText").value = "";
+  checkAch(); save(); render();
+};
+
+$("#exp").onclick = () => {
+  const a = document.createElement("a");
+  const extra = {};
+  EXTRA_KEYS.forEach(k => { try { extra[k] = JSON.parse(localStorage.getItem(k)); } catch {} });
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ game: S, extra }, null, 1)], { type: "application/json" }));
+  a.download = "sakura-rise-" + dayKey() + ".json"; a.click();
+};
+$("#imp").onclick = () => $("#impFile").click();
+$("#impFile").onchange = async e => {
+  try {
+    const d = JSON.parse(await e.target.files[0].text());
+    S = Object.assign(blank(), d.game || d);
+    if (d.extra) EXTRA_KEYS.forEach(k => { if (d.extra[k]) try { localStorage.setItem(k, JSON.stringify(d.extra[k])); } catch {} });
+    save(); render(); toast("Imported");
+  }
+  catch { toast("Could not read that file"); }
+};
+$("#reset").onclick = () => { if (confirm("Erase all progress?")) { S = blank(); save(); openLv = null; render(); } };
+
+checkAch(); save();
+render();
+</script>
+</body>
+</html>
