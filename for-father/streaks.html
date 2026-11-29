@@ -33,6 +33,12 @@
 .tip span { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .tip::before { content: "•"; color: var(--red); font-weight: 700; }
 .tips form { margin-top: 8px; }
+.habit.completed { border-color: #d4a537; box-shadow: inset 0 0 0 1px rgba(212,165,55,.25); }
+.habit.completed .name { color: #e8c766; }
+.medal { font-size: 1.8rem; line-height: 1; flex: 0 0 auto; }
+.meta .btns { display: flex; gap: 2px; }
+.meta .done-btn { color: #e8c766; }
+.section-h { font-family: var(--display); color: #e8c766; font-size: 1.2rem; margin: 26px 0 0; letter-spacing: .04em; }
 .big { width: 40px; height: 40px; flex-basis: 40px; font-size: 1.2rem; }
 </style>
 </head>
@@ -56,12 +62,17 @@
   </section>
 
   <div id="list"></div>
+  <div id="doneWrap" hidden>
+    <h2 class="section-h">🏆 Completed</h2>
+    <p class="hint">Objectives you finished. Each one earned a +50 bonus.</p>
+    <div id="doneList"></div>
+  </div>
   <footer>For my father. For his name.</footer>
 </main>
 
 <script>
 const KEY = "inHisName.streaks.v1";
-const DAY_PTS = 2, MILESTONES = [[7, 20], [30, 75], [100, 250]];
+const DONE_PTS = 50, DAY_PTS = 2, MILESTONES = [[7, 20], [30, 75], [100, 250]];
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || { habits: [] }; } catch { S = { habits: [] }; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
@@ -89,7 +100,23 @@ function best(h) {
 function render() {
   $("#today").textContent = new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
   const t = dk(new Date());
-  $("#list").innerHTML = S.habits.map((h, i) => {
+  const tipsPanel = (h, i) => openTips.has(i) ? `<div class="tips">
+        <h3>Tips &amp; tricks</h3>
+        ${(h.tips || []).map((t, j) => `<div class="tip"><span>${esc(t)}</span><button class="ghost" data-tipdel="${i}|${j}" aria-label="Delete tip">✕</button></div>`).join("") || `<div class="hint">What helps you keep this going? Write it here for the hard days.</div>`}
+        <form class="add" data-tipadd="${i}"><input placeholder="e.g. Lay out the mat the night before" maxlength="200"><button class="primary">Add</button></form>
+      </div>` : "";
+  const tipBtn = (h, i) => `<button class="tipbtn ${openTips.has(i) ? "open" : ""}" data-tips="${i}" aria-label="Tips and tricks" title="Tips and tricks">💡${(h.tips || []).length ? `<sup>${h.tips.length}</sup>` : ""}</button>`;
+  const pretty = k => new Date(k + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  const all = S.habits.map((h, i) => ({ h, i }));
+  const finished = all.filter(x => x.h.completed);
+  $("#doneWrap").hidden = !finished.length;
+  $("#doneList").innerHTML = finished.map(({ h, i }) => `<div class="card habit completed">
+      <div class="head"><div class="medal">🏆</div><div class="name">${esc(h.name)}</div>${tipBtn(h, i)}</div>
+      <div class="meta"><span class="hint">Completed ${pretty(h.completed)} · Best ${best(h)} · ${Object.values(h.days).filter(Boolean).length} days</span>
+        <span class="btns"><button class="ghost" data-reopen="${i}">Reopen</button><button class="ghost" data-del="${i}">Delete</button></span></div>
+      ${tipsPanel(h, i)}
+    </div>`).join("");
+  $("#list").innerHTML = all.filter(x => !x.h.completed).map(({ h, i }) => {
     const done = !!h.days[t];
     const days = Array.from({ length: 14 }, (_, j) => {
       const d = back(13 - j), k = dk(d);
@@ -100,18 +127,15 @@ function render() {
       <div class="head">
         <button class="box big ${done ? "on" : ""}" data-day="${i}|${t}" aria-label="Done today">${done ? "✓" : ""}</button>
         <div class="name">${esc(h.name)}</div>
-        <button class="tipbtn ${openTips.has(i) ? "open" : ""}" data-tips="${i}" aria-label="Tips and tricks" title="Tips and tricks">💡${(h.tips || []).length ? `<sup>${h.tips.length}</sup>` : ""}</button>
+        ${tipBtn(h, i)}
         <div class="fire"><b>${current(h)}</b><small>day streak</small></div>
       </div>
       <div class="days">${days}</div>
-      <div class="meta"><span class="hint">Best ${best(h)} · ${total} days total</span><button class="ghost" data-del="${i}">Delete</button></div>
-      ${openTips.has(i) ? `<div class="tips">
-        <h3>Tips &amp; tricks</h3>
-        ${(h.tips || []).map((t, j) => `<div class="tip"><span>${esc(t)}</span><button class="ghost" data-tipdel="${i}|${j}" aria-label="Delete tip">✕</button></div>`).join("") || `<div class="hint">What helps you keep this going? Write it here for the hard days.</div>`}
-        <form class="add" data-tipadd="${i}"><input placeholder="e.g. Lay out the mat the night before" maxlength="200"><button class="primary">Add</button></form>
-      </div>` : ""}
+      <div class="meta"><span class="hint">Best ${best(h)} · ${total} days total</span>
+        <span class="btns"><button class="ghost done-btn" data-complete="${i}">✓ Completed</button><button class="ghost" data-del="${i}">Delete</button></span></div>
+      ${tipsPanel(h, i)}
     </div>`;
-  }).join("") || `<div class="card empty">No streaks yet. Add the first thing you will do every day.</div>`;
+  }).join("") || `<div class="card empty">${finished.length ? "Every streak completed. Add the next one." : "No streaks yet. Add the first thing you will do every day."}</div>`;
 }
 
 const openTips = new Set();
@@ -161,6 +185,21 @@ document.addEventListener("click", e => {
     save();
     if (change) { awardPoints(change, !!note && change > 0); if (note && change > 0) SFX.achieve(); pointsToast((change > 0 ? "+" : "") + change + " points" + note); }
     render();
+  }
+  if (b.dataset.complete) {
+    const h = S.habits[b.dataset.complete];
+    if (!confirm("Mark \"" + h.name + "\" as completed? It moves to Completed and you earn +" + DONE_PTS + " points.")) return;
+    h.completed = dk(new Date()); h.cbonus = DONE_PTS;
+    openTips.clear(); save();
+    awardPoints(DONE_PTS, true); SFX.achieve(); pointsToast("🏆 Objective completed · +" + DONE_PTS + " points");
+    render(); return;
+  }
+  if (b.dataset.reopen) {
+    const h = S.habits[b.dataset.reopen];
+    if (!confirm("Reopen \"" + h.name + "\"? The +" + (h.cbonus || 0) + " completion bonus is taken back.")) return;
+    if (h.cbonus) { awardPoints(-h.cbonus); pointsToast("-" + h.cbonus + " points"); }
+    delete h.completed; delete h.cbonus;
+    openTips.clear(); save(); render(); return;
   }
   if (b.dataset.del && confirm("Delete \"" + S.habits[b.dataset.del].name + "\" and its history?")) {
     S.habits.splice(b.dataset.del, 1); openTips.clear(); save(); render();
