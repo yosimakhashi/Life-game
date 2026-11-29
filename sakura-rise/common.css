@@ -76,3 +76,18 @@ footer { text-align: center; color: var(--dim); font-size: .88rem; margin-top: 3
 .toast.show { transform: translateX(-50%) translateY(0); }
 .meta button { white-space: nowrap; }
 .toast { pointer-events: none; }
+
+/* Floating add-points button and sheet (addpoints.js) */
+.fab { position: fixed; right: 16px; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 30; width: 64px; height: 64px; border-radius: 50%; padding: 0; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; color: #fff; background: linear-gradient(135deg, var(--pink), #c2408f); box-shadow: 0 8px 24px rgba(255,111,174,.45), 0 0 0 3px rgba(11,6,20,.8); }
+.fab b { font-size: 1.8rem; font-weight: 700; }
+.fab small { font-size: .58rem; letter-spacing: .08em; text-transform: uppercase; margin-top: 1px; }
+.fab.above-nav { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 84px); }
+.sheet { position: fixed; inset: 0; z-index: 45; background: rgba(8,4,14,.75); display: flex; align-items: flex-end; justify-content: center; padding: 12px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.sheet[hidden] { display: none; }
+.sheet-in { width: min(560px, 100%); display: grid; gap: 10px; margin: 0; animation: up .25s ease; }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet-h { display: flex; justify-content: space-between; align-items: center; }
+.sheet-h h2 { margin: 0; }
+.sheet-chips { display: grid; grid-template-columns: repeat(5, 1fr) 1.4fr; gap: 6px; }
+.sheet-chips button { padding: 9px 0; }
+.sheet-chips input { text-align: center; padding: 8px 4px; }
