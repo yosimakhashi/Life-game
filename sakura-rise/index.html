@@ -131,6 +131,8 @@
 .unlock-card.owned { border-color:rgba(243,201,105,.55); box-shadow:0 0 20px rgba(255,111,174,.16); }
 .unlock-art { aspect-ratio:3/4; display:block; position:relative; overflow:hidden; background:radial-gradient(circle at 50% 25%,var(--u1),var(--u2) 76%); }
 .unlock-art svg { width:100%;height:100%;display:block; }
+.unlock-art .unlock-photo { width:100%;height:100%;display:block;object-fit:cover; }
+.unlock-card.locked .unlock-art .unlock-photo { filter:grayscale(1) brightness(.34); }
 .unlock-card.locked .unlock-art svg { filter:grayscale(1) brightness(.34); }
 .unlock-card .unlock-meta { padding:10px 11px 12px; }
 .unlock-card .unlock-name { display:block; font-family:var(--display); color:var(--gold); font-size:.95rem; line-height:1.2; }
@@ -302,6 +304,7 @@ main { padding-bottom: 120px; }
 </div></div>
 <div class="toast" id="toast"></div>
 
+<script src="heroine-images.js"></script>
 <script>
 // ---------- Content ----------
 // Ranks follow the police ladder he walked. Each rank has an inner enemy.
@@ -451,9 +454,12 @@ const UNLOCKABLES = [
   {name:"Hana Wildfire",title:"Phoenix Guardian",role:"Level 7 reward",rarity:"UR",hair:"#ff9d4d",accent:"#ffc078",bg:"#3b1907",e:"🪽"},
   {name:"Reika Frostveil",title:"Glacier Empress",role:"Level 8 reward",rarity:"SSR",hair:"#b4edf3",accent:"#8de5f0",bg:"#0b2b35",e:"❄️"},
   {name:"Mira Dawnblade",title:"Golden Paladin",role:"Level 9 reward",rarity:"UR",hair:"#f6d56d",accent:"#ffe8a1",bg:"#34260a",e:"☀️"},
-  {name:"Kira Everblossom",title:"Eternal Sakura",role:"Level 10 reward",rarity:"LEGEND",hair:"#e6a6ff",accent:"#f2b6ff",bg:"#2c0d3a",e:"💮"}
+  {name:"Kira Everblossom",title:"Eternal Sakura",role:"Level 10 reward",rarity:"LEGEND",hair:"#e6a6ff",accent:"#f2b6ff",bg:"#2c0d3a",e:"💮"},
+  {name:"Veda Moonlit",title:"The Arcane Scholar",role:"Special heroine · Free",rarity:"UR",hair:"#281b38",accent:"#a78bfa",bg:"#241334",e:"📖",always:true,image:window.SAKURA_EXTRA_IMAGES[0]},
+  {name:"Anika Lotusflow",title:"The Lotus Stretch",role:"Level 11 bonus",rarity:"UR",hair:"#291b42",accent:"#b794f6",bg:"#241334",e:"🪷",unlockAfter:10,lockText:"CLEAR ALL 10 LEVELS",unlockText:"Unlock after Level 10",image:window.SAKURA_EXTRA_IMAGES[1]}
 ];
 function unlockIllustration(h) {
+  if (h.image) return `<img class="unlock-photo" src="${h.image}" alt="${esc(h.name)}">`;
   return `<svg viewBox="0 0 240 320" role="img" aria-label="Stylized adult anime heroine portrait">
     <defs><linearGradient id="body-${h.name.replace(/\W/g,'')}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${h.accent}"/><stop offset="1" stop-color="${h.bg}"/></linearGradient></defs>
     <circle cx="120" cy="104" r="73" fill="${h.accent}" opacity=".13"/>
@@ -627,15 +633,16 @@ function render() {
   $("#legCount").textContent = Math.min(cl, HEROES.length) + " / " + HEROES.length + " unlocked.";
 
   // Original anime unlockables: character 1 is free; each cleared level reveals the next.
-  const unlockedCount = Math.min(UNLOCKABLES.length, Math.max(1, cl + 1));
+  const baseUnlockedCount = Math.min(10, Math.max(1, cl + 1));
+  const unlockedCount = baseUnlockedCount + 1 + (cl >= 10 ? 1 : 0);
   $("#unlockList").innerHTML = UNLOCKABLES.map((h, i) => {
-    const got = i < unlockedCount;
+    const got = i < 10 ? i < baseUnlockedCount : i === 10 || (i === 11 && cl >= 10);
     return `<button class="unlock-card ${got ? "owned" : "locked"}" data-unlock="${i}" style="--u1:${h.accent};--u2:${h.bg}" aria-label="${got ? h.name : "Locked character"}">
       <span class="unlock-ribbon">${got ? h.rarity : "LOCKED"}</span>
       <span class="unlock-art">${unlockIllustration(h)}
-        ${got ? "" : `<span class="unlock-lock">🔒<small>CLEAR LEVEL ${i}</small></span>`}
+        ${got ? "" : `<span class="unlock-lock">🔒<small>${esc(h.lockText || "CLEAR LEVEL " + i)}</small></span>`}
       </span>
-      <span class="unlock-meta"><span class="unlock-name">${got ? esc(h.name) : "??? · Hidden Heroine"}</span><span class="unlock-sub">${got ? esc(h.title) : "Unlock at Level " + (i + 1)}</span></span>
+      <span class="unlock-meta"><span class="unlock-name">${got ? esc(h.name) : "??? · Hidden Heroine"}</span><span class="unlock-sub">${got ? esc(h.title) : (h.unlockText || "Unlock at Level " + (i + 1))}</span></span>
     </button>`;
   }).join("");
   $("#unlockCount").textContent = unlockedCount + " / " + UNLOCKABLES.length + " heroines revealed. Clear levels to collect the full set.";
@@ -659,9 +666,10 @@ document.addEventListener("click", e => {
     return;
   }
   if (b.dataset.unlock !== undefined) {
-    const i = +b.dataset.unlock, got = i < Math.min(UNLOCKABLES.length, Math.max(1, curLevel() + 1));
+    const i = +b.dataset.unlock, cl = curLevel(), base = Math.min(10, Math.max(1, cl + 1));
+    const got = i < 10 ? i < base : i === 10 || (i === 11 && cl >= 10);
     const h = UNLOCKABLES[i];
-    toast(got ? h.name + " · " + h.title : "🔒 Clear Level " + i + " to reveal this heroine");
+    toast(got ? h.name + " · " + h.title : "🔒 " + (h.lockText || "Clear Level " + i + " to reveal this heroine"));
     return;
   }
   if (b.dataset.hero !== undefined) {
