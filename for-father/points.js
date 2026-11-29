@@ -7,11 +7,13 @@ function readGame() {
 }
 
 // Add n points (negative to take back). Returns the new total.
-function awardPoints(n) {
+// Plays a coin (or a drop when taking back) unless silent is true.
+function awardPoints(n, silent) {
   const g = readGame();
   g.points = Math.max(0, (g.points || 0) + n);
   try { localStorage.setItem(PTS_KEY, JSON.stringify(g)); } catch {}
   showPoints();
+  if (!silent && typeof SFX !== "undefined") n > 0 ? SFX.coin() : SFX.down();
   return g.points;
 }
 

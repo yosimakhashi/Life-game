@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Rajdhani:wght@500;600;700&display=swap">
+<script src="sfx.js"></script>
 <style>
 /* In His Name: a life game played for a father.
    10 ranks, each guarded by an inner enemy. Beat every mission in a rank
@@ -50,6 +51,7 @@ a { color: var(--fg); }
 
 .top { display: flex; justify-content: space-between; align-items: center; font-size: .9rem; color: var(--dim); }
 .top a { text-decoration: none; color: var(--dim); }
+.mute { background: none; border: 1px solid var(--line); border-radius: 50%; width: 32px; height: 32px; padding: 0; font-size: .95rem; letter-spacing: 0; vertical-align: middle; }
 .hero { text-align: center; padding: 34vh 0 18px; }
 .hero .sub { letter-spacing: .35em; text-transform: uppercase; font-size: .85rem; color: var(--fg); margin-top: 10px; }
 .hero .oath { font-style: italic; color: var(--dim); margin-top: 6px; }
@@ -161,7 +163,7 @@ footer { text-align: center; color: var(--dim); font-size: .85rem; margin-top: 3
 <div class="father" aria-hidden="true"></div>
 
 <main>
-  <div class="top"><a href="../">← Life Game</a><span id="today"></span></div>
+  <div class="top"><a href="../">← Life Game</a><span><button class="mute" id="mute" aria-label="Sound on or off"></button> <span id="today"></span></span></div>
 
   <section class="hero">
     <h1>IN HIS NAME</h1>
@@ -447,9 +449,11 @@ function modal(kicker, title, text, img) {
 }
 $("#mClose").onclick = () => $("#modal").classList.remove("show");
 
+let bigSound = false;   // set when an action already played a big sound
 function checkAch() {
   const s = summary();
-  ACH.forEach(a => { if (!S.ach[a.id] && a.ok(s)) { S.ach[a.id] = dayKey(); toast("🏆 Achievement: " + a.n); } });
+  ACH.forEach(a => { if (!S.ach[a.id] && a.ok(s)) { S.ach[a.id] = dayKey(); toast("🏆 Achievement: " + a.n); if (!bigSound) { SFX.achieve(); bigSound = true; } } });
+  bigSound = false;
 }
 
 // ---------- Render ----------
@@ -559,6 +563,7 @@ document.addEventListener("click", e => {
     S.prog[k] = (S.prog[k] || 0) + 1; S.lastTap[k] = dayKey(); S.points += M.p;
     toast("+" + M.p + " points");
     if (levelDone(l)) {
+      SFX.unlock(); bigSound = true;
       S.points += LEVELS[l].bonus;
       const next = LEVELS[l + 1];
       modal(LEVELS[l].enemy + " DEFEATED · " + HEROES[l].name.toUpperCase() + " UNLOCKED", next ? next.rank.toUpperCase() : "PRIDE OF HIS NAME",
@@ -566,19 +571,20 @@ document.addEventListener("click", e => {
                 "Every enemy beaten, every legend unlocked. You carried his name all the way. Claim your final reward."),
         { src: heroImg(l) });
       openLv = l;
-    }
+    } else SFX.coin();
     checkAch(); save(); render(); return;
   }
   if (b.dataset.undo) {
     const [l, m] = b.dataset.undo.split(".").map(Number), k = mk(l, m);
     if (!S.prog[k]) return;
-    S.prog[k]--; S.points = Math.max(0, S.points - LEVELS[l].missions[m].p); delete S.lastTap[k];
+    S.prog[k]--; S.points = Math.max(0, S.points - LEVELS[l].missions[m].p); delete S.lastTap[k]; SFX.down();
     save(); render(); return;
   }
   if (b.dataset.claim) {
     const l = +b.dataset.claim;
     if (!levelDone(l) || S.claimed[l]) return;
     S.claimed[l] = dayKey();
+    SFX.achieve();
     modal("REWARD UNLOCKED", "GO ENJOY IT", S.rewards[l] ?? LEVELS[l].reward);
     save(); render(); return;
   }
@@ -592,7 +598,8 @@ document.addEventListener("click", e => {
       S.streak = S.lastOath === yesterday() ? S.streak + 1 : 1;
       S.best = Math.max(S.best, S.streak); S.lastOath = k; S.oathDays++; S.points += 20;
       toast("🔥 Oath kept. +20 · streak " + S.streak);
-    }
+      SFX.achieve(); bigSound = true;
+    } else was ? SFX.down() : SFX.coin();
     checkAch(); save(); render(); return;
   }
 });
@@ -601,6 +608,11 @@ document.addEventListener("change", e => {
   const i = e.target.closest("[data-rw]");
   if (i) { S.rewards[i.dataset.rw] = i.value.trim() || LEVELS[i.dataset.rw].reward; save(); }
 });
+
+// ---------- Sound toggle ----------
+const muteIcon = () => { $("#mute").textContent = SFX.muted ? "🔇" : "🔊"; };
+$("#mute").onclick = () => { SFX.setMuted(!SFX.muted); muteIcon(); if (!SFX.muted) SFX.coin(); };
+muteIcon();
 
 // ---------- Bonus points ----------
 $("#bonusOpen").onclick = () => { const p = $("#bonusPanel"); p.hidden = !p.hidden; $("#bonusOpen").textContent = p.hidden ? "+ Add points" : "Close"; if (!p.hidden) $("#bReason").focus(); };
@@ -618,6 +630,7 @@ function addBonus(sign) {
   S.points = Math.max(0, S.points + p);
   $("#bReason").value = "";
   toast((p > 0 ? "+" : "") + p + " points");
+  p > 0 ? SFX.coin() : SFX.down();
   checkAch(); save(); render();
 }
 $("#bAdd").onclick = () => addBonus(1);
@@ -631,7 +644,7 @@ document.addEventListener("click", e => {
   if (!b) return;
   const x = S.bonus[b.dataset.bdel];
   if (!confirm("Undo \"" + x.t + "\" (" + x.p + " points)?")) return;
-  S.points = Math.max(0, S.points - x.p); S.bonus.splice(b.dataset.bdel, 1);
+  S.points = Math.max(0, S.points - x.p); S.bonus.splice(b.dataset.bdel, 1); SFX.down();
   save(); render();
 });
 
@@ -640,7 +653,7 @@ $("#repSave").onclick = () => {
   if (!t) return;
   const k = dayKey(), first = !S.reports.some(r => r.d === k);
   S.reports.push({ d: k, t });
-  if (first) { S.points += 10; toast("Reported. +10"); } else toast("Reported.");
+  if (first) { S.points += 10; toast("Reported. +10"); SFX.coin(); } else toast("Reported.");
   $("#repText").value = "";
   checkAch(); save(); render();
 };
