@@ -102,6 +102,24 @@ input:focus, textarea:focus { outline: none; border-color: var(--red); }
 .daily.on .t { color: var(--dim); }
 .daily .p { margin-left: auto; font-family: var(--display); color: var(--red); }
 
+/* Legends: one character per level, unlocked by beating it */
+.battle { display: flex; gap: 12px; align-items: center; margin: 0 0 10px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: rgba(0,0,0,.5); cursor: pointer; }
+.battle img { width: 52px; height: 72px; object-fit: cover; object-position: 50% 15%; border-radius: 4px; flex: 0 0 52px; }
+.battle .k { font-size: .72rem; letter-spacing: .18em; color: var(--dim); text-transform: uppercase; }
+.battle .who { font-family: var(--display); color: var(--fg); font-size: 1.05rem; }
+.battle .tr { font-size: .85rem; color: var(--dim); }
+.locked-img { filter: grayscale(1) brightness(.35) contrast(1.1); }
+.legends { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.legend { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); cursor: pointer; padding: 0; background: #000; text-transform: none; letter-spacing: 0; }
+.legend img { display: block; width: 100%; aspect-ratio: 299 / 504; object-fit: cover; }
+.legend.got { border-color: #d4a537; box-shadow: 0 0 14px rgba(212,165,55,.35); }
+.legend .lock { position: absolute; inset: auto 0 0 0; padding: 10px 8px; background: linear-gradient(transparent, #000 45%); text-align: center; }
+.legend .lock b { display: block; font-family: var(--display); font-weight: 400; color: var(--fg); font-size: 1rem; }
+.legend .lock span { font-size: .78rem; color: var(--dim); }
+.legend .lv { position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,.75); border: 1px solid var(--line); border-radius: 3px; font-size: .7rem; font-weight: 700; padding: 2px 6px; color: var(--fg); }
+.legend.got .lv { border-color: #d4a537; color: #d4a537; }
+.modal img { display: block; width: min(300px, 70vw); margin: 10px auto; border-radius: 8px; box-shadow: 0 0 30px rgba(212,165,55,.4); }
+
 /* Achievements */
 .ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .badge { border: 1px solid var(--line); border-radius: 6px; padding: 12px 10px; text-align: center; background: rgba(0,0,0,.6); }
@@ -120,7 +138,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--red); }
 /* Toast + modal */
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(120px); background: #000; border: 1px solid var(--red); color: var(--fg); padding: 12px 18px; border-radius: 6px; z-index: 50; transition: transform .3s; max-width: calc(100vw - 32px); text-align: center; }
 .toast.show { transform: translateX(-50%) translateY(0); }
-.modal { position: fixed; inset: 0; background: rgba(0,0,0,.88); z-index: 40; display: none; place-items: center; padding: 16px; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.88); z-index: 40; display: none; place-items: center; padding: 16px; overflow-y: auto; }
 .modal.show { display: grid; }
 .modal .in { max-width: 460px; text-align: center; }
 .modal h1 { font-size: clamp(2rem, 10vw, 3.2rem); }
@@ -190,6 +208,7 @@ footer { text-align: center; color: var(--dim); font-size: .85rem; margin-top: 3
   <nav class="tabs">
     <button data-v="levels" class="on">Missions</button>
     <button data-v="daily">Daily Oath</button>
+    <button data-v="legends">Legends</button>
     <button data-v="ach">Achievements</button>
     <button data-v="report">Report</button>
   </nav>
@@ -204,6 +223,14 @@ footer { text-align: center; color: var(--dim); font-size: .85rem; margin-top: 3
       <h2>Daily Oath</h2>
       <p class="hint">Resets every midnight. Tick all six before midnight to keep your streak going.</p>
       <div id="dailyList"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-legends">
+    <div class="card">
+      <h2>Legends</h2>
+      <p class="hint">Every level is a battle to become like one of them. Beat the level and the legend joins you. <span id="legCount"></span></p>
+      <div class="legends" id="legList"></div>
     </div>
   </section>
 
@@ -240,6 +267,7 @@ footer { text-align: center; color: var(--dim); font-size: .85rem; margin-top: 3
 <div class="modal" id="modal"><div class="in card red">
   <div class="hint" id="mKicker">ENEMY DEFEATED</div>
   <h1 id="mTitle"></h1>
+  <img id="mImg" alt="" hidden>
   <p id="mText"></p>
   <button class="primary" id="mClose">Continue</button>
 </div></div>
@@ -337,6 +365,21 @@ const LEVELS = [
     ]},
 ];
 
+// The legend you battle to become in each level (same order as LEVELS).
+const HEROES = [
+  { id: "saitama", name: "Saitama", title: "The Self-Improver", trait: "Consistency & Simplicity", why: "He beat everyone by showing up every single day. Beat postponing the same way." },
+  { id: "gojo", name: "Satoru Gojo", title: "The Mind Master", trait: "Clarity & Mental Strength", why: "A calm, clear mind is not ruled by a screen." },
+  { id: "lelouch", name: "Lelouch vi Britannia", title: "The Strategist", trait: "Foresight & Control", why: "Plans ahead and turns chaos into order, starting with your own house." },
+  { id: "zoro", name: "Roronoa Zoro", title: "The Shadow", trait: "Discipline & Loyalty", why: "Trains relentlessly and silently gets stronger." },
+  { id: "luffy", name: "Monkey D. Luffy", title: "The Explorer", trait: "Freedom & Adventure", why: "Fear of the road ends when you want the horizon more." },
+  { id: "edward", name: "Edward Elric", title: "The Alchemist", trait: "Learning & Adaptability", why: "Every bad video is a lesson. Turn mistakes into something more valuable." },
+  { id: "itachi", name: "Itachi Uchiha", title: "The Disciplined", trait: "Focus & Self-Mastery", why: "Controls his emotions and his cravings for a greater purpose." },
+  { id: "aang", name: "Aang", title: "The Balance", trait: "Harmony & Self-Control", why: "Brings calm to his people. Be that for your family." },
+  { id: "guts", name: "Guts", title: "The Relentless", trait: "Endurance & Willpower", why: "Keeps going no matter the pain. Never quits." },
+  { id: "jinwoo", name: "Sung Jin-Woo", title: "The Reborn", trait: "Growth Through Adversity", why: "From the weakest to beyond all limits. Rise in his name." },
+];
+const heroImg = l => "heroes/" + HEROES[l].id + ".jpg";
+
 const DAILY = [
   { id: "first", t: "Hardest task done first, no postponing", p: 5 },
   { id: "train", t: "Trained the body or did yoga", p: 5 },
@@ -358,6 +401,7 @@ const ACH = [
   { id: "upload", i: "🎬", n: "First Upload", d: "Upload your first video", ok: () => isDone(5, 3) },
   { id: "ride", i: "🏍️", n: "First Solo Ride", d: "Ride 1 km alone", ok: () => isDone(4, 1) },
   { id: "house", i: "🧹", n: "Clean House", d: "Deep clean every room", ok: () => isDone(2, 0) },
+  { id: "legends", i: "🌟", n: "All Legends", d: "Unlock all 10 legends", ok: s => s.levelsDone >= 10 },
   { id: "rep10", i: "✉️", n: "Ten Reports", d: "Report to father 10 times", ok: s => s.reports >= 10 },
   ...LEVELS.map((L, k) => ({ id: "lv" + k, i: k === LEVELS.length - 1 ? "🏅" : "🎖️", n: "Beat " + L.enemy.replace("THE ", ""), d: "Reach " + (LEVELS[k + 1] ? LEVELS[k + 1].rank : "the end"), ok: s => s.levelsDone > k })),
 ];
@@ -396,7 +440,11 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let tt;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2200); }
-function modal(kicker, title, text) { $("#mKicker").textContent = kicker; $("#mTitle").textContent = title; $("#mText").textContent = text; $("#modal").classList.add("show"); }
+function modal(kicker, title, text, img) {
+  $("#mKicker").textContent = kicker; $("#mTitle").textContent = title; $("#mText").textContent = text;
+  const im = $("#mImg"); im.hidden = !img; if (img) { im.src = img.src; im.className = img.locked ? "locked-img" : ""; }
+  $("#modal").classList.add("show");
+}
 $("#mClose").onclick = () => $("#modal").classList.remove("show");
 
 function checkAch() {
@@ -447,6 +495,12 @@ function render() {
     return `<div class="card level ${state} ${openLv === l ? "open" : ""}">
       <div class="lvhead" data-open="${l}"><h3>${esc(L.rank)}</h3><span class="num">LV ${l + 1} ${state === "done" ? "· BEATEN" : state === "locked" ? "· LOCKED" : ""}</span></div>
       <div class="enemy">Enemy: <b>${L.enemy}</b> · <span class="hint">${esc(L.lore)}</span></div>
+      <div class="battle" data-hero="${l}">
+        <img src="${heroImg(l)}" alt="" class="${state === "done" ? "" : "locked-img"}" loading="lazy">
+        <div><div class="k">${state === "done" ? "Unlocked · you became" : "Battle to become"}</div>
+        <div class="who">${esc(HEROES[l].name)}</div>
+        <div class="tr">${esc(HEROES[l].title)} · ${esc(HEROES[l].trait)}</div></div>
+      </div>
       <div class="missions">${ms}
         <div class="reward"><span class="hint">🎁 Reward (+${L.bonus} bonus):</span>
           <input data-rw="${l}" value="${esc(rv)}" ${S.claimed[l] ? "disabled" : ""}>
@@ -462,6 +516,17 @@ function render() {
 
   renderBonus();
 
+  // Legends
+  $("#legList").innerHTML = HEROES.map((h, l) => {
+    const got = l < cl;
+    return `<button class="legend ${got ? "got" : ""}" data-hero="${l}">
+      <img src="${heroImg(l)}" alt="${esc(h.name)}" class="${got ? "" : "locked-img"}" loading="lazy">
+      <span class="lv">LV ${l + 1}</span>
+      ${got ? "" : `<div class="lock"><b>🔒 ${esc(h.name)}</b><span>Defeat ${LEVELS[l].enemy}</span></div>`}
+    </button>`;
+  }).join("");
+  $("#legCount").textContent = Math.min(cl, HEROES.length) + " / " + HEROES.length + " unlocked.";
+
   // Achievements
   $("#achList").innerHTML = ACH.map(a => `<div class="badge ${S.ach[a.id] ? "got" : ""}"><div class="i">${a.i}</div><div class="n">${esc(a.n)}</div><div class="d">${S.ach[a.id] ? "Earned " + S.ach[a.id] : esc(a.d)}</div></div>`).join("");
 
@@ -471,12 +536,18 @@ function render() {
 
 // ---------- Actions ----------
 document.addEventListener("click", e => {
-  const b = e.target.closest("button, [data-open], [data-d]");
+  const b = e.target.closest("button, [data-open], [data-d], [data-hero]");
   if (!b) return;
 
   if (b.dataset.v) {
     document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + b.dataset.v));
+    return;
+  }
+  if (b.dataset.hero !== undefined) {
+    const l = +b.dataset.hero, h = HEROES[l], got = l < curLevel();
+    modal(got ? "LEGEND UNLOCKED · LV " + (l + 1) : "🔒 LOCKED · LV " + (l + 1), h.name.toUpperCase(),
+      h.title + " · " + h.trait + ". " + h.why + (got ? "" : " Defeat " + LEVELS[l].enemy + " to unlock."), { src: heroImg(l), locked: !got });
     return;
   }
   if (b.dataset.open !== undefined) { const l = +b.dataset.open; openLv = openLv === l ? -1 : l; render(); return; }
@@ -490,9 +561,10 @@ document.addEventListener("click", e => {
     if (levelDone(l)) {
       S.points += LEVELS[l].bonus;
       const next = LEVELS[l + 1];
-      modal(LEVELS[l].enemy + " DEFEATED", next ? next.rank.toUpperCase() : "PRIDE OF HIS NAME",
-        next ? "+" + LEVELS[l].bonus + " bonus. You rose a rank. Claim your reward, you earned it. He would be proud." :
-               "Every enemy beaten. You carried his name all the way. Claim your final reward.");
+      modal(LEVELS[l].enemy + " DEFEATED · " + HEROES[l].name.toUpperCase() + " UNLOCKED", next ? next.rank.toUpperCase() : "PRIDE OF HIS NAME",
+        (next ? "+" + LEVELS[l].bonus + " bonus. You rose a rank and became " + HEROES[l].title + ". Next battle: become " + HEROES[l + 1].name + ". Claim your reward. He would be proud." :
+                "Every enemy beaten, every legend unlocked. You carried his name all the way. Claim your final reward."),
+        { src: heroImg(l) });
       openLv = l;
     }
     checkAch(); save(); render(); return;
