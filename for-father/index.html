@@ -423,7 +423,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 // Streaks and To-Do pages add points to the same store; pick those up when we come back.
 function reload() {
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
-  migrateLevels(); checkAch(); save(); render();
+  migrateLevels(); fixTo6000(); checkAch(); save(); render();
 }
 window.addEventListener("pageshow", e => { if (e.persisted) reload(); });
 window.addEventListener("storage", e => { if (e.key === KEY) reload(); });
@@ -442,6 +442,16 @@ function migrateLevels() {
   if (S.ptsLevels) return;
   S.reached = Math.max(S.reached || 0, oldMissionLevel());
   S.ptsLevels = 1;
+}
+// One-time fix: the short-lived 500/1,200/... thresholds unlocked too much.
+// Keep Saitama (Level 1) at most, plus whatever the 6,000-per-level rule gives.
+function fixTo6000() {
+  if (S.fix6000) return;
+  S.reached = Math.max(Math.min(S.reached || 0, 1), levelsByPoints(S.points));
+  for (let k = S.reached; k < LEVELS.length; k++) delete S.ach["lv" + k];   // relock "Beat ..." trophies
+  if (S.reached < LEVELS.length) delete S.ach.legends;
+  for (let k = S.reached; k < LEVELS.length; k++) delete S.claimed[k];       // rewards of relocked levels
+  S.fix6000 = 1;
 }
 
 function summary() {
@@ -695,7 +705,7 @@ $("#impFile").onchange = async e => {
 };
 $("#reset").onclick = () => { if (confirm("Erase all progress?")) { S = blank(); save(); openLv = null; render(); } };
 
-migrateLevels();
+migrateLevels(); fixTo6000();
 checkAch(); save();
 render();
 </script>
