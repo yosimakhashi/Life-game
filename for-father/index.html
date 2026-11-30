@@ -382,9 +382,9 @@ const HEROES = [
 ];
 const heroImg = l => "heroes/" + HEROES[l].id + ".jpg";
 
-// Total points needed to defeat each level's enemy (index 0 = Level 1).
+// Total points needed to defeat each level's enemy (index 0 = Level 1): every 6,000 points beats one level.
 // Reaching NEED[l] beats level l+1 and opens the next one.
-const NEED = [500, 1200, 2000, 3000, 4500, 6000, 8000, 10500, 13500, 17000];
+const NEED = Array.from({ length: 10 }, (_, i) => (i + 1) * 6000);   // 6,000 / 12,000 / ... / 60,000
 const levelsByPoints = p => NEED.filter(n => p >= n).length;
 
 const DAILY = [
