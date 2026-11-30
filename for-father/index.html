@@ -216,7 +216,7 @@ footer { text-align: center; color: var(--dim); font-size: .85rem; margin-top: 3
   </nav>
 
   <section class="view on" id="v-levels">
-    <p class="hint">Each rank is guarded by an enemy that lives inside you. Beat every mission to defeat it and rise. Missions counted in days take one tap per day.</p>
+    <p class="hint">Each rank is guarded by an enemy that lives inside you. Earn points to defeat it and rise: missions, the daily oath, reports, streaks, to-dos and + Add points all count. Missions counted in days take one tap per day.</p>
     <div id="levels"></div>
   </section>
 
@@ -382,6 +382,11 @@ const HEROES = [
 ];
 const heroImg = l => "heroes/" + HEROES[l].id + ".jpg";
 
+// Total points needed to defeat each level's enemy (index 0 = Level 1).
+// Reaching NEED[l] beats level l+1 and opens the next one.
+const NEED = [500, 1200, 2000, 3000, 4500, 6000, 8000, 10500, 13500, 17000];
+const levelsByPoints = p => NEED.filter(n => p >= n).length;
+
 const DAILY = [
   { id: "first", t: "Hardest task done first, no postponing", p: 5 },
   { id: "train", t: "Trained the body or did yoga", p: 5 },
@@ -411,14 +416,14 @@ const ACH = [
 // ---------- State ----------
 const KEY = "inHisName.v2";
 const EXTRA_KEYS = ["inHisName.streaks.v1", "inHisName.todo.v1", "inHisName.year.v1"];
-const blank = () => ({ points: 0, prog: {}, lastTap: {}, rewards: {}, claimed: {}, daily: {}, streak: 0, best: 0, lastOath: "", oathDays: 0, reports: [], ach: {}, bonus: [] });
+const blank = () => ({ points: 0, prog: {}, lastTap: {}, rewards: {}, claimed: {}, daily: {}, streak: 0, best: 0, lastOath: "", oathDays: 0, reports: [], ach: {}, bonus: [], reached: 0 });
 let S;
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch { S = blank(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 // Streaks and To-Do pages add points to the same store; pick those up when we come back.
 function reload() {
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
-  checkAch(); save(); render();
+  migrateLevels(); checkAch(); save(); render();
 }
 window.addEventListener("pageshow", e => { if (e.persisted) reload(); });
 window.addEventListener("storage", e => { if (e.key === KEY) reload(); });
@@ -429,7 +434,15 @@ const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); retu
 const mk = (l, m) => l + "." + m;
 const isDone = (l, m) => (S.prog[mk(l, m)] || 0) >= LEVELS[l].missions[m].n;
 const levelDone = l => LEVELS[l].missions.every((_, m) => isDone(l, m));
-const curLevel = () => { for (let l = 0; l < LEVELS.length; l++) if (!levelDone(l)) return l; return LEVELS.length; };
+const oldMissionLevel = () => { for (let l = 0; l < LEVELS.length; l++) if (!levelDone(l)) return l; return LEVELS.length; };
+// Levels beaten so far. Rises with points; never drops, even after a deduction.
+const curLevel = () => Math.min(S.reached || 0, LEVELS.length);
+// One-time move from mission-based levels: keep any level already won that way.
+function migrateLevels() {
+  if (S.ptsLevels) return;
+  S.reached = Math.max(S.reached || 0, oldMissionLevel());
+  S.ptsLevels = 1;
+}
 
 function summary() {
   let missionsDone = 0;
@@ -450,7 +463,22 @@ function modal(kicker, title, text, img) {
 $("#mClose").onclick = () => $("#modal").classList.remove("show");
 
 let bigSound = false;   // set when an action already played a big sound
+function checkLevelUp() {
+  const before = curLevel(), now = Math.min(levelsByPoints(S.points), LEVELS.length);
+  if (now <= before) return false;
+  S.reached = now;
+  const l = now - 1, next = LEVELS[now], jumped = now - before;
+  SFX.unlock(); bigSound = true;
+  modal(LEVELS[l].enemy + " DEFEATED · " + HEROES[l].name.toUpperCase() + " UNLOCKED", next ? next.rank.toUpperCase() : "PRIDE OF HIS NAME",
+    (jumped > 1 ? "You beat " + jumped + " levels at once. " : "") +
+    (next ? "You reached " + NEED[l].toLocaleString() + " points and became " + HEROES[l].title + ". Next battle: " + NEED[now].toLocaleString() + " points to become " + HEROES[now].name + ". Claim your reward. He would be proud." :
+            "You reached " + NEED[l].toLocaleString() + " points. Every enemy beaten, every legend unlocked. You carried his name all the way. Claim your final reward."),
+    { src: heroImg(l) });
+  openLv = Math.min(now, LEVELS.length - 1);
+  return true;
+}
 function checkAch() {
+  checkLevelUp();
   const s = summary();
   ACH.forEach(a => { if (!S.ach[a.id] && a.ok(s)) { S.ach[a.id] = dayKey(); toast("🏆 Achievement: " + a.n); if (!bigSound) { SFX.achieve(); bigSound = true; } } });
   bigSound = false;
@@ -471,12 +499,11 @@ function render() {
     $("#lvBar").style.width = "100%";
     $("#lvHint").textContent = "Every enemy beaten. He would be proud.";
   } else {
-    const L = LEVELS[cl];
-    const tot = L.missions.reduce((a, m) => a + m.n, 0);
-    const got = L.missions.reduce((a, m, i) => a + Math.min(S.prog[mk(cl, i)] || 0, m.n), 0);
+    const L = LEVELS[cl], from = cl ? NEED[cl - 1] : 0, to = NEED[cl];
+    const pct = Math.max(0, Math.min(1, (S.points - from) / (to - from)));
     $("#rankTitle").textContent = L.rank;
-    $("#lvBar").style.width = (got / tot * 100) + "%";
-    $("#lvHint").textContent = "Defeat " + L.enemy + " to rise: " + got + " / " + tot;
+    $("#lvBar").style.width = (pct * 100) + "%";
+    $("#lvHint").textContent = "Defeat " + L.enemy + ": " + S.points.toLocaleString() + " / " + to.toLocaleString() + " points (" + Math.max(0, to - S.points).toLocaleString() + " to go)";
   }
 
   // Levels
@@ -491,13 +518,13 @@ function render() {
         <div class="m">${M.n > 1 ? v + " / " + M.n + (M.day ? " days" : " times") + " · " : ""}${M.p} pts each${M.n > 1 ? "" : ""}</div>
         ${M.n > 1 ? `<div class="bar mbar"><i style="width:${v / M.n * 100}%"></i></div>` : ""}</div>
         <div class="row">
-          ${M.n > 1 && v > 0 && !done && state === "current" ? `<button data-undo="${l}.${m}" title="Undo one">−</button>` : ""}
-          <button data-tap="${l}.${m}" ${state !== "current" || done || tapped ? "disabled" : ""} class="${done ? "" : "primary"}">${label}</button>
+          ${M.n > 1 && v > 0 && !done && state !== "locked" ? `<button data-undo="${l}.${m}" title="Undo one">−</button>` : ""}
+          <button data-tap="${l}.${m}" ${state === "locked" || done || tapped ? "disabled" : ""} class="${done ? "" : "primary"}">${label}</button>
         </div></div>`;
     }).join("");
     const rv = S.rewards[l] ?? L.reward;
     return `<div class="card level ${state} ${openLv === l ? "open" : ""}">
-      <div class="lvhead" data-open="${l}"><h3>${esc(L.rank)}</h3><span class="num">LV ${l + 1} ${state === "done" ? "· BEATEN" : state === "locked" ? "· LOCKED" : ""}</span></div>
+      <div class="lvhead" data-open="${l}"><h3>${esc(L.rank)}</h3><span class="num">LV ${l + 1} · ${state === "done" ? "BEATEN" : NEED[l].toLocaleString() + " PTS"}</span></div>
       <div class="enemy">Enemy: <b>${L.enemy}</b> · <span class="hint">${esc(L.lore)}</span></div>
       <div class="battle" data-hero="${l}">
         <img src="${heroImg(l)}" alt="" class="${state === "done" ? "" : "locked-img"}" loading="lazy">
@@ -506,7 +533,7 @@ function render() {
         <div class="tr">${esc(HEROES[l].title)} · ${esc(HEROES[l].trait)}</div></div>
       </div>
       <div class="missions">${ms}
-        <div class="reward"><span class="hint">🎁 Reward (+${L.bonus} bonus):</span>
+        <div class="reward"><span class="hint">🎁 Reward at ${NEED[l].toLocaleString()} pts:</span>
           <input data-rw="${l}" value="${esc(rv)}" ${S.claimed[l] ? "disabled" : ""}>
           <button data-claim="${l}" ${state !== "done" || S.claimed[l] ? "disabled" : ""} class="${state === "done" && !S.claimed[l] ? "primary" : ""}">${S.claimed[l] ? "Claimed" : "Claim"}</button>
         </div>
@@ -558,20 +585,11 @@ document.addEventListener("click", e => {
 
   if (b.dataset.tap) {
     const [l, m] = b.dataset.tap.split(".").map(Number), M = LEVELS[l].missions[m], k = mk(l, m);
-    if (l !== curLevel() || isDone(l, m)) return;
+    if (l > curLevel() || isDone(l, m)) return;
     if (M.day && S.lastTap[k] === dayKey()) return;
     S.prog[k] = (S.prog[k] || 0) + 1; S.lastTap[k] = dayKey(); S.points += M.p;
     toast("+" + M.p + " points");
-    if (levelDone(l)) {
-      SFX.unlock(); bigSound = true;
-      S.points += LEVELS[l].bonus;
-      const next = LEVELS[l + 1];
-      modal(LEVELS[l].enemy + " DEFEATED · " + HEROES[l].name.toUpperCase() + " UNLOCKED", next ? next.rank.toUpperCase() : "PRIDE OF HIS NAME",
-        (next ? "+" + LEVELS[l].bonus + " bonus. You rose a rank and became " + HEROES[l].title + ". Next battle: become " + HEROES[l + 1].name + ". Claim your reward. He would be proud." :
-                "Every enemy beaten, every legend unlocked. You carried his name all the way. Claim your final reward."),
-        { src: heroImg(l) });
-      openLv = l;
-    } else SFX.coin();
+    if (!checkLevelUp()) SFX.coin();
     checkAch(); save(); render(); return;
   }
   if (b.dataset.undo) {
@@ -582,7 +600,7 @@ document.addEventListener("click", e => {
   }
   if (b.dataset.claim) {
     const l = +b.dataset.claim;
-    if (!levelDone(l) || S.claimed[l]) return;
+    if (l >= curLevel() || S.claimed[l]) return;
     S.claimed[l] = dayKey();
     SFX.achieve();
     modal("REWARD UNLOCKED", "GO ENJOY IT", S.rewards[l] ?? LEVELS[l].reward);
@@ -677,6 +695,7 @@ $("#impFile").onchange = async e => {
 };
 $("#reset").onclick = () => { if (confirm("Erase all progress?")) { S = blank(); save(); openLv = null; render(); } };
 
+migrateLevels();
 checkAch(); save();
 render();
 </script>
