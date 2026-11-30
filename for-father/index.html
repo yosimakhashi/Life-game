@@ -132,6 +132,24 @@ input:focus, textarea:focus { outline: none; border-color: var(--red); }
 .badge.got .i { filter: none; opacity: 1; }
 .badge.got .n { color: var(--red); }
 
+button.ghost { background: none; border-color: transparent; color: var(--dim); padding: 6px 8px; }
+button.ghost:hover { color: var(--red); }
+
+/* Insults */
+.insform { display: grid; gap: 8px; }
+.insform .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.insult { padding: 14px 0; border-top: 1px dashed var(--line); }
+.insult:first-child { border-top: 0; }
+.insult q { display: block; font-family: var(--display); color: var(--red); font-size: 1.15rem; line-height: 1.3; quotes: "“" "”"; overflow-wrap: anywhere; }
+.insult .m { font-size: .85rem; color: var(--dim); margin-top: 4px; }
+.insult .acts { display: flex; gap: 6px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
+.insult.proved q { color: var(--dim); text-decoration: line-through; text-decoration-color: var(--red); }
+.insult .stamp { font-family: var(--display); color: var(--fg); border: 2px solid var(--fg); padding: 2px 8px; transform: rotate(-3deg); display: inline-block; font-size: .8rem; }
+.fuel { margin: 12px 0 0; padding: 12px 14px; border-left: 3px solid var(--red); background: rgba(0,0,0,.6); cursor: pointer; font-size: .95rem; }
+.fuel b { font-family: var(--display); font-weight: 400; color: var(--red); letter-spacing: .06em; margin-right: 6px; }
+.fuel q { font-style: italic; quotes: "“" "”"; }
+.fuel small { color: var(--dim); }
+
 /* Reports */
 .log { margin-top: 12px; }
 .log div { padding: 8px 0; border-top: 1px dashed var(--line); }
@@ -152,7 +170,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--red); }
 .chips input { text-align: center; padding: 8px 4px; }
 .log .neg { color: var(--dim); }
 .log .x { float: right; background: none; border: 0; color: var(--dim); padding: 0 4px; }
-.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 4px; }
+.tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 14px 0 4px; }
 .tools a { display: block; text-align: center; text-decoration: none; background: rgba(0,0,0,.6); border: 1px solid var(--line); border-radius: 6px; padding: 12px 6px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: .85rem; }
 .tools a:hover { border-color: var(--red); }
 .tools span { display: block; font-size: 1.5rem; margin-bottom: 4px; }
@@ -201,22 +219,23 @@ footer { text-align: center; color: var(--dim); font-size: .85rem; margin-top: 3
     </div>
   </section>
 
+  <div class="fuel" id="fuel" hidden title="Tap for another"></div>
+
   <div class="tools">
-    <a href="streaks.html"><span>🔥</span>My Streaks</a>
-    <a href="todo.html"><span>✅</span>To-Do</a>
     <a href="year.html"><span>📜</span>Year Review</a>
+    <a href="#v-insults" id="toInsults"><span>🔥</span>Insults</a>
   </div>
 
   <nav class="tabs">
     <button data-v="levels" class="on">Missions</button>
     <button data-v="daily">Daily Oath</button>
     <button data-v="legends">Legends</button>
-    <button data-v="ach">Achievements</button>
+    <button data-v="insults">Insults</button>
     <button data-v="report">Report</button>
   </nav>
 
   <section class="view on" id="v-levels">
-    <p class="hint">Each rank is guarded by an enemy that lives inside you. Earn points to defeat it and rise: missions, the daily oath, reports, streaks, to-dos and + Add points all count. Missions counted in days take one tap per day.</p>
+    <p class="hint">Each rank is guarded by an enemy that lives inside you. Earn points to defeat it and rise: missions, the daily oath, reports, proving insults wrong and + Add points all count. Missions counted in days take one tap per day.</p>
     <div id="levels"></div>
   </section>
 
@@ -236,10 +255,22 @@ footer { text-align: center; color: var(--dim); font-size: .85rem; margin-top: 3
     </div>
   </section>
 
-  <section class="view" id="v-ach">
+  <section class="view" id="v-insults">
+    <div class="card red">
+      <h2>Insults</h2>
+      <p class="hint">Write down every insult you were given. Read them when you want to quit. Then prove them wrong: each one you prove wrong is +100 points.</p>
+      <form id="insForm" class="insform">
+        <textarea id="insText" rows="2" maxlength="300" placeholder="What did they say? e.g. You'll never amount to anything"></textarea>
+        <div class="row2">
+          <input id="insWho" maxlength="60" placeholder="Who said it (optional)">
+          <input id="insWhen" maxlength="40" placeholder="When (optional, e.g. 2018, school)">
+        </div>
+        <button class="primary">Add insult</button>
+      </form>
+    </div>
     <div class="card">
-      <h2>Achievements</h2>
-      <div class="ach" id="achList"></div>
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">The list</h2><span class="hint" id="insCount"></span></div>
+      <div id="insList"></div>
     </div>
   </section>
 
@@ -253,7 +284,7 @@ footer { text-align: center; color: var(--dim); font-size: .85rem; margin-top: 3
     </div>
     <div class="card">
       <h2>Backup</h2>
-      <p class="hint">Everything (game, streaks, to-dos, year review) lives only in this browser. Export it now and then.</p>
+      <p class="hint">Everything (game, insults, year review) lives only in this browser. Export it now and then.</p>
       <div class="row">
         <button id="exp">Export</button>
         <button id="imp">Import</button>
@@ -415,8 +446,8 @@ const ACH = [
 
 // ---------- State ----------
 const KEY = "inHisName.v2";
-const EXTRA_KEYS = ["inHisName.streaks.v1", "inHisName.todo.v1", "inHisName.year.v1"];
-const blank = () => ({ points: 0, prog: {}, lastTap: {}, rewards: {}, claimed: {}, daily: {}, streak: 0, best: 0, lastOath: "", oathDays: 0, reports: [], ach: {}, bonus: [], reached: 0 });
+const EXTRA_KEYS = ["inHisName.year.v1"];
+const blank = () => ({ points: 0, prog: {}, lastTap: {}, rewards: {}, claimed: {}, daily: {}, streak: 0, best: 0, lastOath: "", oathDays: 0, reports: [], ach: {}, bonus: [], reached: 0, insults: [] });
 let S;
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch { S = blank(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
@@ -490,7 +521,7 @@ function checkLevelUp() {
 function checkAch() {
   checkLevelUp();
   const s = summary();
-  ACH.forEach(a => { if (!S.ach[a.id] && a.ok(s)) { S.ach[a.id] = dayKey(); toast("🏆 Achievement: " + a.n); if (!bigSound) { SFX.achieve(); bigSound = true; } } });
+  void s;   // achievements were removed from In His Name; only level-ups remain
   bigSound = false;
 }
 
@@ -568,8 +599,20 @@ function render() {
   }).join("");
   $("#legCount").textContent = Math.min(cl, HEROES.length) + " / " + HEROES.length + " unlocked.";
 
-  // Achievements
-  $("#achList").innerHTML = ACH.map(a => `<div class="badge ${S.ach[a.id] ? "got" : ""}"><div class="i">${a.i}</div><div class="n">${esc(a.n)}</div><div class="d">${S.ach[a.id] ? "Earned " + S.ach[a.id] : esc(a.d)}</div></div>`).join("");
+  // Insults
+  const ins = S.insults.map((x, i) => ({ ...x, i }));
+  const open = ins.filter(x => !x.proved), proved = ins.filter(x => x.proved);
+  $("#insCount").textContent = ins.length ? open.length + " to prove wrong · " + proved.length + " proved" : "";
+  $("#insList").innerHTML = [...open.reverse(), ...proved.reverse()].map(x => `<div class="insult ${x.proved ? "proved" : ""}">
+      <q>${esc(x.t)}</q>
+      ${x.who || x.when ? `<div class="m">— ${esc([x.who, x.when].filter(Boolean).join(", "))}</div>` : ""}
+      <div class="acts">
+        ${x.proved ? `<span class="stamp">PROVED WRONG · ${x.proved}</span><button class="ghost" data-insundo="${x.i}">Undo</button>`
+                   : `<button class="primary" data-insproved="${x.i}">Proved wrong · +${INSULT_PTS}</button>`}
+        <button class="ghost" data-insdel="${x.i}" aria-label="Delete">✕</button>
+      </div>
+    </div>`).join("") || `<div class="hint" style="padding:10px 0">Nothing yet. Every insult you write here becomes fuel.</div>`;
+  renderFuel();
 
   // Reports
   $("#repLog").innerHTML = S.reports.slice().reverse().map(r => `<div><small>${r.d}</small>${esc(r.t)}</div>`).join("") || `<div class="hint">No reports yet.</div>`;
@@ -641,6 +684,54 @@ document.addEventListener("change", e => {
 const muteIcon = () => { $("#mute").textContent = SFX.muted ? "🔇" : "🔊"; };
 $("#mute").onclick = () => { SFX.setMuted(!SFX.muted); muteIcon(); if (!SFX.muted) SFX.coin(); };
 muteIcon();
+
+// ---------- Insults ----------
+const INSULT_PTS = 100;
+let fuelPick = -1;
+function renderFuel() {
+  const open = S.insults.map((x, i) => ({ ...x, i })).filter(x => !x.proved);
+  const f = $("#fuel");
+  if (!open.length) { f.hidden = true; return; }
+  if (!open.some(x => x.i === fuelPick)) fuelPick = open[Math.floor(Math.random() * open.length)].i;
+  const x = S.insults[fuelPick];
+  f.hidden = false;
+  f.innerHTML = `<b>FUEL</b><q>${esc(x.t)}</q>${x.who ? ` <small>— ${esc(x.who)}</small>` : ""}`;
+}
+$("#fuel").onclick = () => {
+  const open = S.insults.map((x, i) => i).filter(i => !S.insults[i].proved && i !== fuelPick);
+  if (open.length) { fuelPick = open[Math.floor(Math.random() * open.length)]; renderFuel(); }
+};
+$("#toInsults").onclick = e => { e.preventDefault(); $('.tabs [data-v="insults"]').click(); $("#v-insults").scrollIntoView({ behavior: "smooth" }); };
+$("#insForm").onsubmit = e => {
+  e.preventDefault();
+  const t = $("#insText").value.trim();
+  if (!t) { $("#insText").focus(); return; }
+  S.insults.push({ t, who: $("#insWho").value.trim(), when: $("#insWhen").value.trim(), added: dayKey(), proved: "" });
+  $("#insText").value = ""; $("#insWho").value = ""; $("#insWhen").value = "";
+  toast("Noted. Now prove them wrong."); SFX.down();
+  save(); render();
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-insproved],[data-insundo],[data-insdel]");
+  if (!b) return;
+  if (b.dataset.insproved) {
+    const x = S.insults[b.dataset.insproved];
+    if (x.proved || !confirm("Did you really prove this wrong?\n\n\"" + x.t + "\"")) return;
+    x.proved = dayKey(); S.points += INSULT_PTS;
+    toast("🔥 Proved wrong. +" + INSULT_PTS + " points");
+    if (!checkLevelUp()) SFX.achieve();
+  } else if (b.dataset.insundo) {
+    const x = S.insults[b.dataset.insundo];
+    if (!x.proved) return;
+    x.proved = ""; S.points = Math.max(0, S.points - INSULT_PTS); SFX.down();
+    toast("-" + INSULT_PTS + " points");
+  } else if (b.dataset.insdel) {
+    const x = S.insults[b.dataset.insdel];
+    if (!confirm("Delete this insult?" + (x.proved ? " Its points stay." : ""))) return;
+    S.insults.splice(b.dataset.insdel, 1);
+  }
+  save(); render();
+});
 
 // ---------- Bonus points ----------
 $("#bonusOpen").onclick = () => { const p = $("#bonusPanel"); p.hidden = !p.hidden; $("#bonusOpen").textContent = p.hidden ? "+ Add points" : "Close"; if (!p.hidden) $("#bReason").focus(); };
