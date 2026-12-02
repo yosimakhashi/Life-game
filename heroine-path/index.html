@@ -220,7 +220,6 @@ footer { text-align: center; color: var(--dim); font-size: .85rem; margin-top: 3
   <nav class="tabs">
     <button data-v="levels" class="on">Missions</button>
     <button data-v="daily">Daily Oath</button>
-    <button data-v="legends">Legends</button>
     <button data-v="ach">Achievements</button>
     <button data-v="report">Report</button>
   </nav>
@@ -235,14 +234,6 @@ footer { text-align: center; color: var(--dim); font-size: .85rem; margin-top: 3
       <h2>Daily Oath</h2>
       <p class="hint">Resets every midnight. Tick all six before midnight to keep your streak going.</p>
       <div id="dailyList"></div>
-    </div>
-  </section>
-
-  <section class="view" id="v-legends">
-    <div class="card">
-      <h2>Legends</h2>
-      <p class="hint">Every level is a battle to become like one of these heroines. Beat the level and she joins you. <span id="legCount"></span></p>
-      <div class="legends" id="legList"></div>
     </div>
   </section>
 
@@ -279,7 +270,6 @@ footer { text-align: center; color: var(--dim); font-size: .85rem; margin-top: 3
 <div class="modal" id="modal"><div class="in card red">
   <div class="hint" id="mKicker">ENEMY DEFEATED</div>
   <h1 id="mTitle"></h1>
-  <div id="mCard" class="mcard" hidden></div>
   <p id="mText"></p>
   <button class="primary" id="mClose">Continue</button>
 </div></div>
@@ -377,51 +367,6 @@ const LEVELS = [
     ]},
 ];
 
-// The heroine you battle to become in each level (same order as LEVELS).
-// Cards are drawn in CSS: c1/c2 are the card colours, e is the emblem.
-const HEROES = [
-  { id: "mikasa", name: "Mikasa Ackerman", title: "The Unhesitating", trait: "Decisiveness & Duty", e: "⚔️", c1: "#5a0f0f", c2: "#1a0505",
-    quote: "Act now. There is no tomorrow to hide in.", skills: ["Acts Without Delay", "Protects Her People", "Never Freezes"],
-    why: "She moves the moment it matters. Beat postponing the same way." },
-  { id: "shinobu", name: "Shinobu Kocho", title: "The Calm Blade", trait: "Calm Mind & Precision", e: "🦋", c1: "#3d1a5c", c2: "#0f0518",
-    quote: "A calm mind cannot be pulled away.", skills: ["Stays Calm", "Precise Focus", "Smiles Through Pressure"],
-    why: "Calm and precise, never pulled around by every distraction on a screen." },
-  { id: "erza", name: "Erza Scarlet", title: "The Titania", trait: "Order & Discipline", e: "🛡️", c1: "#6b1010", c2: "#200606",
-    quote: "Strength begins with order.", skills: ["Keeps Order", "Strict With Herself", "Leads By Example"],
-    why: "Everything in its place, starting with your own home." },
-  { id: "maki", name: "Maki Zenin", title: "The Self-Made", trait: "Strength Through Training", e: "🗡️", c1: "#1f3d24", c2: "#06120a",
-    quote: "No gift. Only training.", skills: ["Trains Relentlessly", "Builds Her Own Power", "Proves Them Wrong"],
-    why: "Born without power, she built her body into a weapon." },
-  { id: "nami", name: "Nami", title: "The Navigator", trait: "Courage & Freedom", e: "🧭", c1: "#7a3d08", c2: "#1f0f02",
-    quote: "Read the road, then take it.", skills: ["Reads The Way", "Faces Storms", "Chases Freedom"],
-    why: "She reads the road and goes anyway. So will you." },
-  { id: "violet", name: "Violet Evergarden", title: "The Messenger", trait: "Expression & Growth", e: "✉️", c1: "#163a5c", c2: "#050f1a",
-    quote: "Words that reach the heart.", skills: ["Learns Every Day", "Speaks To People", "Keeps Improving"],
-    why: "She learned to put her heart into words for others. Your channel is your letter." },
-  { id: "nezuko", name: "Nezuko Kamado", title: "The Unbroken Will", trait: "Self-Control & Love", e: "🌸", c1: "#6b1f45", c2: "#1a0510",
-    quote: "Stronger than the craving.", skills: ["Resists Temptation", "Protects Family", "Never Gives In"],
-    why: "She resisted her strongest craving every day for the people she loves." },
-  { id: "hinata", name: "Hinata Hyuga", title: "The Devoted", trait: "Loyalty & Gentle Strength", e: "👁️", c1: "#2a2f6b", c2: "#08091f",
-    quote: "I stand for my family.", skills: ["Loyal To The End", "Gentle But Strong", "Shows Up For Others"],
-    why: "Gentle, loyal and always there. Be that for your family." },
-  { id: "tsunade", name: "Tsunade", title: "The Unbreakable", trait: "Resilience & Willpower", e: "💎", c1: "#3d4a1a", c2: "#0f1405",
-    quote: "Fall, heal, rise, lead.", skills: ["Comes Back Stronger", "Heals Herself", "Never Quits Again"],
-    why: "She lost everything, came back, and led. The Quitter has no hold on her." },
-  { id: "frieren", name: "Frieren", title: "The Remembrance", trait: "Memory & Legacy", e: "🌙", c1: "#2f4f5c", c2: "#0a1418",
-    quote: "I walk on to remember them.", skills: ["Honours The Past", "Grows Every Year", "Keeps Their Name Alive"],
-    why: "She travels to understand the one she lost. Never let his name fade." },
-];
-function heroCard(l, locked) {
-  const h = HEROES[l];
-  return `<div class="hcard ${locked ? "locked-img" : ""}" style="--c1:${h.c1};--c2:${h.c2}">
-    <div class="hc-title">${esc(h.title.toUpperCase())}</div>
-    <div class="hc-emblem">${h.e}</div>
-    <div class="hc-name">${esc(h.name)}</div>
-    <div class="hc-quote">“${esc(h.quote)}”</div>
-    <div class="hc-trait">Trait: ${esc(h.trait)}</div>
-    <ul>${h.skills.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-  </div>`;
-}
 
 const DAILY = [
   { id: "first", t: "Hardest task done first, no postponing", p: 5 },
@@ -444,7 +389,6 @@ const ACH = [
   { id: "upload", i: "🎬", n: "First Upload", d: "Upload your first video", ok: () => isDone(5, 3) },
   { id: "ride", i: "🏍️", n: "First Solo Ride", d: "Ride 1 km alone", ok: () => isDone(4, 1) },
   { id: "house", i: "🧹", n: "Clean House", d: "Deep clean every room", ok: () => isDone(2, 0) },
-  { id: "legends", i: "🌟", n: "All Legends", d: "Unlock all 10 legends", ok: s => s.levelsDone >= 10 },
   { id: "rep10", i: "✉️", n: "Ten Reports", d: "Report to father 10 times", ok: s => s.reports >= 10 },
   ...LEVELS.map((L, k) => ({ id: "lv" + k, i: k === LEVELS.length - 1 ? "🏅" : "🎖️", n: "Beat " + L.enemy.replace("THE ", ""), d: "Reach " + (LEVELS[k + 1] ? LEVELS[k + 1].rank : "the end"), ok: s => s.levelsDone > k })),
 ];
@@ -485,7 +429,6 @@ let tt;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2200); }
 function modal(kicker, title, text, img) {
   $("#mKicker").textContent = kicker; $("#mTitle").textContent = title; $("#mText").textContent = text;
-  const mc = $("#mCard"); mc.hidden = !img; mc.innerHTML = img ? heroCard(img.l, img.locked) : "";
   $("#modal").classList.add("show");
 }
 $("#mClose").onclick = () => $("#modal").classList.remove("show");
@@ -540,12 +483,6 @@ function render() {
     return `<div class="card level ${state} ${openLv === l ? "open" : ""}">
       <div class="lvhead" data-open="${l}"><h3>${esc(L.rank)}</h3><span class="num">LV ${l + 1} ${state === "done" ? "· BEATEN" : state === "locked" ? "· LOCKED" : ""}</span></div>
       <div class="enemy">Enemy: <b>${L.enemy}</b> · <span class="hint">${esc(L.lore)}</span></div>
-      <div class="battle" data-hero="${l}">
-        <div class="hmini ${state === "done" ? "" : "locked-img"}" style="--c1:${HEROES[l].c1};--c2:${HEROES[l].c2}">${HEROES[l].e}</div>
-        <div><div class="k">${state === "done" ? "Unlocked · you became" : "Battle to become"}</div>
-        <div class="who">${esc(HEROES[l].name)}</div>
-        <div class="tr">${esc(HEROES[l].title)} · ${esc(HEROES[l].trait)}</div></div>
-      </div>
       <div class="missions">${ms}
         <div class="reward"><span class="hint">🎁 Reward (+${L.bonus} bonus):</span>
           <input data-rw="${l}" value="${esc(rv)}" ${S.claimed[l] ? "disabled" : ""}>
@@ -561,17 +498,6 @@ function render() {
 
   renderBonus();
 
-  // Legends
-  $("#legList").innerHTML = HEROES.map((h, l) => {
-    const got = l < cl;
-    return `<button class="legend ${got ? "got" : ""}" data-hero="${l}">
-      ${heroCard(l, !got)}
-      <span class="lv">LV ${l + 1}</span>
-      ${got ? "" : `<div class="lock"><b>🔒 ${esc(h.name)}</b><span>Defeat ${LEVELS[l].enemy}</span></div>`}
-    </button>`;
-  }).join("");
-  $("#legCount").textContent = Math.min(cl, HEROES.length) + " / " + HEROES.length + " unlocked.";
-
   // Achievements
   $("#achList").innerHTML = ACH.map(a => `<div class="badge ${S.ach[a.id] ? "got" : ""}"><div class="i">${a.i}</div><div class="n">${esc(a.n)}</div><div class="d">${S.ach[a.id] ? "Earned " + S.ach[a.id] : esc(a.d)}</div></div>`).join("");
 
@@ -581,18 +507,12 @@ function render() {
 
 // ---------- Actions ----------
 document.addEventListener("click", e => {
-  const b = e.target.closest("button, [data-open], [data-d], [data-hero]");
+  const b = e.target.closest("button, [data-open], [data-d]");
   if (!b) return;
 
   if (b.dataset.v) {
     document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + b.dataset.v));
-    return;
-  }
-  if (b.dataset.hero !== undefined) {
-    const l = +b.dataset.hero, h = HEROES[l], got = l < curLevel();
-    modal(got ? "LEGEND UNLOCKED · LV " + (l + 1) : "🔒 LOCKED · LV " + (l + 1), h.name.toUpperCase(),
-      h.title + " · " + h.trait + ". " + h.why + (got ? "" : " Defeat " + LEVELS[l].enemy + " to unlock."), { l, locked: !got });
     return;
   }
   if (b.dataset.open !== undefined) { const l = +b.dataset.open; openLv = openLv === l ? -1 : l; render(); return; }
@@ -607,10 +527,9 @@ document.addEventListener("click", e => {
       SFX.unlock(); bigSound = true;
       S.points += LEVELS[l].bonus;
       const next = LEVELS[l + 1];
-      modal(LEVELS[l].enemy + " DEFEATED · " + HEROES[l].name.toUpperCase() + " UNLOCKED", next ? next.rank.toUpperCase() : "PRIDE OF HIS NAME",
-        (next ? "+" + LEVELS[l].bonus + " bonus. You rose a rank and became " + HEROES[l].title + ". Next battle: become " + HEROES[l + 1].name + ". Claim your reward. He would be proud." :
-                "Every enemy beaten, every heroine unlocked. You carried his name all the way. Claim your final reward."),
-        { l });
+      modal(LEVELS[l].enemy + " DEFEATED", next ? next.rank.toUpperCase() : "PRIDE OF HIS NAME",
+        next ? "+" + LEVELS[l].bonus + " bonus. You rose a rank. Next enemy: " + next.enemy + ". Claim your reward. He would be proud." :
+               "Every enemy beaten. You carried his name all the way. Claim your final reward.");
       openLv = l;
     } else SFX.coin();
     checkAch(); save(); render(); return;
