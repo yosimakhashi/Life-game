@@ -127,6 +127,14 @@
 
 /* ---------- Original heroine unlockables ---------- */
 .tabs { grid-template-columns: repeat(6, 1fr); }
+/* Private "My photo" card: the picture is kept only in this browser */
+.unlock-card.mine { cursor:default; }
+.unlock-card.mine .mine-view { display:block; width:100%; padding:0; border:0; border-radius:0; background:none; text-align:left; }
+.unlock-card.mine .mine-empty { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:6px; color:var(--fg); font-size:2.2rem; }
+.unlock-card.mine .mine-empty small { font-size:.72rem; font-weight:700; letter-spacing:.06em; color:var(--dim); }
+.unlock-card.mine .mine-acts { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+.unlock-card.mine .unlock-art .unlock-photo { object-position:50% 12%; }
+.unlock-card.mine .mine-acts button { font-size:.7rem; padding:4px 8px; border-radius:99px; }
 .unlock-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:12px; }
 .unlock-card { position:relative; overflow:hidden; border:1px solid rgba(255,214,231,.2); border-radius:18px; padding:0; background:#10091b; color:var(--fg); text-align:left; }
 .unlock-card.owned { border-color:rgba(243,201,105,.55); box-shadow:0 0 20px rgba(255,111,174,.16); }
@@ -264,6 +272,7 @@ main { padding-bottom: 120px; }
       <h2>Anime Unlockables</h2>
       <p class="hint">Ten original adult heroines, one for each level. The first is yours from the beginning. Clear each level to reveal the next character and add her to your gallery.</p>
       <div class="unlock-grid" id="unlockList"></div>
+      <input type="file" id="mineFile" accept="image/*" hidden>
       <p class="hint" id="unlockCount" style="margin-top:12px"></p>
     </div>
   </section>
@@ -562,6 +571,68 @@ function modal(kicker, title, text, img) {
 }
 $("#mClose").onclick = () => $("#modal").classList.remove("show");
 
+// ---------- My photo (private) ----------
+// Stored only in this browser under MINE_KEY; never part of the website files.
+const MINE_KEY = "sakuraRise.myPhoto";
+const readMine = () => { try { return JSON.parse(localStorage.getItem(MINE_KEY)) || {}; } catch { return {}; } };
+function mineCard() {
+  const m = readMine();
+  const art = m.img ? `<img class="unlock-photo" src="${m.img}" alt="${esc(m.name || "My photo")}">`
+                    : `<span class="mine-empty">＋<small>ADD YOUR PHOTO</small></span>`;
+  return `<div class="unlock-card owned mine" style="--u1:#ff6fae;--u2:#35102b">
+    <span class="unlock-ribbon">UNLOCKED</span>
+    <button class="mine-view" data-mine="${m.img ? "view" : "pick"}" aria-label="${m.img ? "View photo" : "Add your photo"}"><span class="unlock-art">${art}</span></button>
+    <span class="unlock-meta"><span class="unlock-name">${esc(m.name || "My photo")}</span>
+      <span class="unlock-sub">${m.img ? "Private · only on this device" : "Tap to add · stays on this device"}</span>
+      ${m.img ? `<span class="mine-acts"><button data-mine="name">Name</button><button data-mine="pick">Change</button><button data-mine="remove">Remove</button></span>` : ""}
+    </span>
+  </div>`;
+}
+function saveMine(m) {
+  try { localStorage.setItem(MINE_KEY, JSON.stringify(m)); return true; }
+  catch { toast("Not enough space in this browser for that photo"); return false; }
+}
+// Shrink the chosen photo so it fits comfortably in browser storage.
+function shrinkPhoto(file) {
+  return new Promise((ok, fail) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const max = 1000, k = Math.min(1, max / Math.max(im.width, im.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL("image/jpeg", .85));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); fail(); };
+    im.src = url;
+  });
+}
+$("#mineFile").onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  try {
+    const img = await shrinkPhoto(f), m = readMine();
+    if (saveMine({ ...m, img })) { toast("Photo added · saved only on this device"); SFX.achieve(); render(); }
+  } catch { toast("Could not read that photo"); }
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-mine]");
+  if (!b) return;
+  e.stopPropagation();
+  const m = readMine(), act = b.dataset.mine;
+  if (act === "pick") $("#mineFile").click();
+  else if (act === "view") openUnlockLightbox(b.closest(".unlock-card"), m.name || "My photo");
+  else if (act === "name") {
+    const v = prompt("Name for this card", m.name || "");
+    if (v !== null) { saveMine({ ...m, name: v.trim().slice(0, 40) }); render(); }
+  } else if (act === "remove" && confirm("Remove this photo from this device?")) {
+    try { localStorage.removeItem(MINE_KEY); } catch {}
+    render();
+  }
+}, true);
+
 function openUnlockLightbox(card, name) {
   const art = card.querySelector(".unlock-art");
   if (!art) return;
@@ -686,6 +757,7 @@ function render() {
       <span class="unlock-meta"><span class="unlock-name">${got ? esc(h.name) : "??? · Hidden Heroine"}</span><span class="unlock-sub">${got ? esc(h.title) : (h.unlockText || "Unlock at Level " + (i + 1))}</span></span>
     </button>`;
   }).join("");
+  $("#unlockList").insertAdjacentHTML("afterbegin", mineCard());
   $("#unlockCount").textContent = unlockedCount + " / " + UNLOCKABLES.length + " heroines revealed. Clear levels to collect the full set.";
 
   // Achievements
