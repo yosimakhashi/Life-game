@@ -270,6 +270,28 @@ img { display: block; }
 .cast b { color: var(--text); font-weight: 600; }
 .ext-link { display: inline-block; margin-top: 12px; color: var(--accent); font-weight: 600; font-size: 0.9rem; text-decoration: none; }
 
+/* discover */
+.top-acts { display: flex; gap: 10px; align-items: center; flex: none; }
+.icon-btn { width: 44px; height: 44px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); color: var(--dim); display: grid; place-items: center; }
+.icon-btn svg { width: 22px; height: 22px; }
+.icon-btn.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.row { margin-top: 6px; }
+.row-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 22px 0 2px; }
+.row-h h3 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; }
+.row-sub { color: var(--dim); font-size: 0.82rem; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .strip .tile { width: 118px; }
+.tile .poster .rate { position: absolute; left: 7px; top: 7px; background: rgba(0,0,0,0.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: var(--accent); font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 99px; }
+.tile .poster .rank { position: absolute; left: 6px; bottom: 2px; font-size: 2.2rem; font-weight: 800; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,0.8); line-height: 1; }
+@keyframes shimmer { 0% { background-position: -200px 0; } 100% { background-position: 200px 0; } }
+.tile.skel .poster { background: linear-gradient(90deg, var(--panel) 0, var(--panel-2) 50%, var(--panel) 100%); background-size: 400px 100%; animation: shimmer 1.2s linear infinite; box-shadow: none; }
+.tile.skel .t { height: 12px; width: 80%; background: var(--panel); border-radius: 6px; margin-top: 8px; }
+.row-err { color: var(--dim); font-size: 0.88rem; background: var(--panel); border: 1px dashed var(--border); border-radius: 14px; padding: 16px; text-align: center; cursor: pointer; }
+.row-err b { color: var(--accent); }
+.tasteline { background: linear-gradient(135deg, rgba(245,184,74,0.14), rgba(124,92,255,0.14)); border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 14px 16px; font-size: 0.9rem; color: var(--dim); margin-top: 6px; }
+.tasteline b { color: var(--text); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pills span { background: rgba(255,255,255,0.08); color: var(--text); font-size: 0.78rem; font-weight: 600; padding: 4px 10px; border-radius: 99px; }
+
 /* toast */
 .toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); z-index: 60; background: #f1eff7; color: #12111a; padding: 11px 14px 11px 16px; border-radius: 14px; font-weight: 600; font-size: 0.9rem; display: flex; gap: 12px; align-items: center; opacity: 0; pointer-events: none; transition: all .2s; width: max-content; max-width: calc(100% - 32px); box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
@@ -285,7 +307,10 @@ img { display: block; }
             <h1 id="title">Up Next</h1>
             <div class="sub" id="subtitle"></div>
         </div>
-        <button class="add-btn" data-act="open-search" aria-label="Add a show or movie">+</button>
+        <div class="top-acts">
+            <button class="icon-btn" data-tab="stats" id="stats-btn" aria-label="Stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
+            <button class="add-btn" data-act="open-search" aria-label="Add a show or movie">+</button>
+        </div>
     </header>
     <main id="view"></main>
 </div>
@@ -294,14 +319,14 @@ img { display: block; }
     <div class="wrap">
         <button data-tab="next" class="on">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>Up Next</button>
+        <button data-tab="discover">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Discover</button>
         <button data-tab="shows">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>My Shows</button>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>Shows</button>
         <button data-tab="movies">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>Movies</button>
         <button data-tab="upcoming">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Upcoming</button>
-        <button data-tab="stats">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
     </div>
 </nav>
 
@@ -461,7 +486,8 @@ let tab = 'next', showFilter = 'watching', localQuery = '';
 
 function render() {
     document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-    ({ next: renderNext, shows: renderShows, movies: renderMovies, upcoming: renderUpcoming, stats: renderStats })[tab]();
+    $('#stats-btn').classList.toggle('on', tab === 'stats');
+    ({ next: renderNext, discover: renderDiscover, shows: renderShows, movies: renderMovies, upcoming: renderUpcoming, stats: renderStats })[tab]();
 }
 let lastView = '';
 function setHead(title, sub, kicker) {
@@ -719,28 +745,32 @@ function setMode(m) {
     lastTerm = ''; searchCache = [];
     if (q.value.trim()) doSearch(q.value); else $('#results').innerHTML = searchHint();
 }
-async function wikiMovies(term, retry) {
-    const params = new URLSearchParams({
-        action: 'query', format: 'json', formatversion: '2', origin: '*',
-        generator: 'search', gsrsearch: `${term} hastemplate:"Infobox film"`, gsrlimit: '15',
-        prop: 'pageimages|description|extracts', piprop: 'thumbnail', pithumbsize: '400', pilicense: 'any',
-        exintro: '1', explaintext: '1', exsentences: '3', exlimit: 'max',
-    });
-    const r = await fetch('https://en.wikipedia.org/w/api.php?' + params);
-    if (r.status === 429 && !retry) { await new Promise(res => setTimeout(res, 1200)); return wikiMovies(term, true); }
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+async function wiki(params, retry) {
+    const r = await fetch('https://en.wikipedia.org/w/api.php?' + new URLSearchParams(Object.assign({ action: 'query', format: 'json', formatversion: '2', origin: '*' }, params)));
+    if (r.status === 429 && !retry) { await sleep(1500); return wiki(params, true); }
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    const d = await r.json();
-    return ((d.query && d.query.pages) || []).sort((x, y) => x.index - y.index).map(pg => {
-        const desc = pg.description || '', text = pg.extract || '';
-        const year = ((desc + ' ' + text).match(/\b(18[89]\d|19\d\d|20\d\d)\b/) || [''])[0];
-        const by = desc.match(/\bby (.+)$/);
-        const lang = (text.match(/\b([A-Z][a-z]+)-language\b/) || [])[1] || '';
-        return {
-            src: 'wiki', extId: String(pg.pageid), name: pg.title.replace(/\s*\([^)]*\bfilm\b[^)]*\)$/i, ''), year,
-            image: pg.thumbnail ? pg.thumbnail.source.replace(/\?.*$/, '') : '',
-            cast: by ? 'Directed by ' + by[1] : '', lang, genres: [], runtime: 0, summary: text,
-        };
-    });
+    return r.json();
+}
+const wikiPages = d => ((d.query && d.query.pages) || []).filter(pg => !pg.missing).sort((x, y) => (x.index || 0) - (y.index || 0));
+function mapWikiFilm(pg) {
+    const desc = pg.description || '', text = pg.extract || '';
+    const year = ((desc + ' ' + text).match(/\b(18[89]\d|19\d\d|20\d\d)\b/) || [''])[0];
+    const by = desc.match(/\bby (.+)$/);
+    const lang = (text.match(/\b([A-Z][a-z]+)-language\b/) || [])[1] || '';
+    return {
+        src: 'wiki', extId: String(pg.pageid), title: pg.title, name: pg.title.replace(/\s*\([^)]*\bfilm\b[^)]*\)$/i, ''), year,
+        image: pg.thumbnail ? pg.thumbnail.source.replace(/\?.*$/, '') : '',
+        cast: by ? 'Directed by ' + by[1] : '', lang, genres: [], runtime: 0, summary: text,
+    };
+}
+const IMG = { prop: 'pageimages|description', piprop: 'thumbnail', pithumbsize: '400', pilicense: 'any' };
+async function wikiMovies(term) {
+    const d = await wiki(Object.assign({}, IMG, {
+        generator: 'search', gsrsearch: `${term} hastemplate:"Infobox film"`, gsrlimit: '15',
+        prop: 'pageimages|description|extracts', exintro: '1', explaintext: '1', exsentences: '3', exlimit: 'max',
+    }));
+    return wikiPages(d).map(mapWikiFilm);
 }
 async function itunesMovies(term) {
     const r = await fetch(`https://itunes.apple.com/search?media=movie&entity=movie&limit=25&term=${encodeURIComponent(term)}`);
@@ -938,6 +968,279 @@ function renderMovie() {
     box.querySelector('#m-notes').addEventListener('change', e => { m.notes = e.target.value; save(); });
 }
 
+/* ---------------- discover ---------------- */
+const DKEY = 'tvTracker.discover.v1';
+let dcache = (() => { try { return JSON.parse(localStorage.getItem(DKEY)) || {}; } catch (e) { return {}; } })();
+const dflight = {};
+function cached(key, hours, fn) {
+    const c = dcache[key];
+    if (c && Date.now() - c.t < hours * 3600e3) return Promise.resolve(c.data);
+    if (dflight[key]) return dflight[key];
+    return dflight[key] = fn().then(data => {
+        dcache[key] = { t: Date.now(), data };
+        for (const k in dcache) if (Date.now() - dcache[k].t > 7 * 864e5) delete dcache[k];
+        try { localStorage.setItem(DKEY, JSON.stringify(dcache)); } catch (e) {}
+        delete dflight[key]; return data;
+    }, err => { delete dflight[key]; if (c) return c.data; throw err; });
+}
+const isFilmDesc = d => /\bfilm\b/i.test(d) && !/\b(director|producer|actor|actress|maker|critic|editor|composer|cinematographer|festival|award|studio|company|franchise|series|character|soundtrack|song|album|novel|book|filmography|people)\b/i.test(d);
+const isTvDesc = d => /\b(television|TV|web|streaming|anime|animated|drama|comedy) (series|show|miniseries)\b|\bminiseries\b|\bsitcom\b/i.test(d) && !/\b(actor|actress|presenter|host|character|episode|season|journalist|personality|producer|writer|film)\b/i.test(d);
+function compactShow(sh) {
+    return {
+        kind: 'tv', tvmazeId: sh.id, name: sh.name, year: sh.premiered ? sh.premiered.slice(0, 4) : '',
+        image: sh.image ? (sh.image.medium || sh.image.original).replace(/^http:/, 'https:') : '',
+        genres: sh.genres || [], rating: (sh.rating && sh.rating.average) || 0, weight: sh.weight || 0, language: sh.language || '',
+        network: (sh.network && sh.network.name) || (sh.webChannel && sh.webChannel.name) || '', status: sh.status || '',
+        summary: stripHtml(sh.summary).slice(0, 400),
+    };
+}
+const filmItem = pg => Object.assign({ kind: 'movie' }, mapWikiFilm(pg));
+function ownedItem(it) {
+    if (!it) return null;
+    if (it.kind === 'movie') return state.movies.find(m => m.src === 'wiki' && m.extId === it.extId) || state.movies.find(m => m.name.toLowerCase() === it.name.toLowerCase() && (!m.year || !it.year || m.year === it.year));
+    return (it.tvmazeId && byId('tvm' + it.tvmazeId)) || state.shows.find(s => s.name.toLowerCase() === it.name.toLowerCase());
+}
+
+/* data sources */
+function tvPool() { // well-known shows with real viewer ratings (TVmaze)
+    return cached('tvpool', 96, async () => {
+        const out = [];
+        for (const page of [0, 1, 2]) {
+            const list = await api('/shows?page=' + page);
+            for (const sh of list) if ((sh.weight || 0) >= 85 && sh.rating && sh.rating.average) out.push(compactShow(sh));
+        }
+        return out;
+    });
+}
+function streamingWeek() { // scripted shows with new episodes on streaming services in the last 7 days
+    return cached('stream-' + todayStr(), 12, async () => {
+        const map = {};
+        let ok = 0;
+        for (let i = 0; i < 7; i++) {
+            const d = new Date(); d.setDate(d.getDate() - i);
+            const ds = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            let eps;
+            try { eps = await api('/schedule/web?date=' + ds); ok++; } catch (e) { continue; }
+            for (const e of eps) {
+                const sh = e._embedded && e._embedded.show; if (!sh || !/Scripted|Animation/.test(sh.type || '')) continue;
+                const premiere = e.number === 1;
+                const cur = map[sh.id] || Object.assign(compactShow(sh), { score: 0, badge: '' });
+                cur.score = Math.max(cur.score, (sh.weight || 0) + (premiere ? 15 : 0));
+                if (premiere) cur.badge = e.season === 1 ? 'NEW' : 'S' + e.season;
+                map[sh.id] = cur;
+            }
+        }
+        if (!ok) throw new Error('offline');
+        return Object.values(map).sort((a, b) => b.score - a.score).slice(0, 30);
+    });
+}
+function trending() { // the films and series people are reading about on Wikipedia right now
+    return cached('trend', 6, async () => {
+        const d = await wiki(Object.assign({}, IMG, { generator: 'mostviewed', gpvimlimit: '400' }));
+        const movies = [], tv = [];
+        for (const pg of wikiPages(d)) {
+            const desc = pg.description || '';
+            if (isFilmDesc(desc)) movies.push(filmItem(pg));
+            else if (isTvDesc(desc)) tv.push({
+                kind: 'tv', tvmazeId: null, name: pg.title.replace(/\s*\([^)]*\b(series|TV|miniseries)\b[^)]*\)$/i, ''),
+                year: (desc.match(/\b(19|20)\d\d\b/) || [''])[0], image: pg.thumbnail ? pg.thumbnail.source.replace(/\?.*$/, '') : '',
+                genres: [], summary: '', sub: desc,
+            });
+        }
+        return { movies: movies.slice(0, 20), tv: tv.slice(0, 20) };
+    });
+}
+function filmSearch(key, hours, search, extra) {
+    return cached(key, hours, async () => {
+        const d = await wiki(Object.assign({}, IMG, { generator: 'search', gsrsearch: search, gsrlimit: '30' }, extra || {}));
+        return wikiPages(d).filter(pg => !pg.description || isFilmDesc(pg.description)).map(filmItem);
+    });
+}
+
+/* taste profile */
+function movieSeeds() {
+    return state.movies.filter(m => m.src === 'wiki' && (m.list !== 'done' || m.rating === 0 || m.rating >= 3))
+        .sort((a, b) => (b.list === 'done') - (a.list === 'done') || (b.rating || 3) - (a.rating || 3) || lastSeen(b) - lastSeen(a))
+        .slice(0, 4);
+}
+function showSeeds() {
+    return state.shows.filter(s => s.tvmazeId && s.list !== 'dropped' && (s.rating === 0 || s.rating >= 3))
+        .sort((a, b) => (b.list !== 'plan') - (a.list !== 'plan') || (b.rating || 3) - (a.rating || 3) || lastActivity(b) - lastActivity(a));
+}
+function favLang() {
+    const c = {};
+    state.movies.forEach(m => { if (m.lang && m.lang !== 'English') c[m.lang] = (c[m.lang] || 0) + (m.list === 'done' ? 2 : 1) + (m.rating >= 4 ? 2 : 0); });
+    const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
+    return top ? top[0] : '';
+}
+function genreProfile() {
+    const g = {};
+    for (const s of showSeeds()) {
+        const w = (s.rating || 3) - 1 + (Object.keys(s.watched).length ? 1 : 0) - (s.list === 'plan' ? 1 : 0);
+        (s.genres || []).forEach(x => g[x] = (g[x] || 0) + Math.max(0.5, w));
+    }
+    return g;
+}
+async function seedTitles(seeds) {
+    const missing = seeds.filter(m => !m.title);
+    if (missing.length) {
+        const d = await wiki({ pageids: missing.map(m => m.extId).join('|') });
+        wikiPages(d).forEach(pg => { const m = missing.find(x => x.extId === String(pg.pageid)); if (m) m.title = pg.title; });
+        save();
+    }
+    return seeds.map(m => m.title).filter(Boolean);
+}
+
+/* rows */
+const YEAR = new Date().getFullYear();
+function discoverRows() {
+    const rows = [];
+    const ms = movieSeeds(), ss = showSeeds(), lang = favLang();
+    if (ms.length) rows.push({
+        id: 'fy-movies', title: 'Movies for you', sub: `Because you like ${ms.slice(0, 2).map(m => m.name).join(' and ')}`,
+        load: async () => {
+            const titles = await seedTitles(ms);
+            return titles.length ? filmSearch('fy-m-' + titles.join('|'), 24, 'morelike:' + titles.join('|')) : [];
+        },
+    });
+    if (ss.length) rows.push({
+        id: 'fy-tv', title: 'Shows for you', sub: `Because you watch ${ss.slice(0, 2).map(s => s.name).join(' and ')}`,
+        load: async () => {
+            const prof = genreProfile(), langs = {};
+            ss.forEach(s => { const l = s.language || 'English'; langs[l] = (langs[l] || 0) + 1; });
+            const pool = await tvPool();
+            let extra = []; try { extra = await streamingWeek(); } catch (e) {}
+            const seen = new Set(), max = Math.max(1, ...Object.values(prof));
+            return [...pool, ...extra].filter(it => !seen.has(it.tvmazeId) && seen.add(it.tvmazeId))
+                .filter(it => it.genres.some(g => prof[g]))
+                .map(it => ({ it, score: 2 * it.genres.reduce((a, g) => a + (prof[g] || 0), 0) / max + (it.rating || 6) / 2 + (langs[it.language] ? 1 : 0) + (it.weight || 0) / 50 }))
+                .sort((a, b) => b.score - a.score).map(x => x.it).slice(0, 40);
+        },
+    });
+    rows.push({ id: 'trend-m', title: 'Trending movies', sub: 'What everyone is looking up today', rank: true, load: async () => (await trending()).movies });
+    rows.push({ id: 'trend-tv', title: 'Trending shows', sub: 'The series people are talking about right now', rank: true, load: async () => (await trending()).tv });
+    if (lang) rows.push({
+        id: 'lang', title: `Popular ${lang} movies`, sub: `Recent ${lang} films people are talking about`,
+        load: () => filmSearch('lang-' + lang + YEAR, 24, `"${lang}-language" hastemplate:"Infobox film" incategory:"${YEAR} films|${YEAR - 1} films"`, { gsrsort: 'incoming_links_desc' }),
+    });
+    rows.push({ id: 'stream', title: 'New on streaming', sub: 'Premieres and fresh episodes this week', load: streamingWeek });
+    rows.push({
+        id: 'pop-m', title: 'Popular movies', sub: `The most talked-about films of ${YEAR - 1}–${YEAR}`,
+        load: () => filmSearch('pop-' + YEAR, 48, `hastemplate:"Infobox film" incategory:"${YEAR} films|${YEAR - 1} films"`, { gsrsort: 'incoming_links_desc' }),
+    });
+    rows.push({ id: 'top-tv', title: 'Top rated shows', sub: 'The highest-rated series of all time', rate: true, load: async () => (await tvPool()).filter(it => it.weight >= 90).sort((a, b) => b.rating - a.rating).slice(0, 40) });
+    rows.push({
+        id: 'oscar', title: 'Oscar Best Picture winners', sub: 'Award-winning classics worth your time',
+        load: () => filmSearch('oscar', 240, 'hastemplate:"Infobox film" incategory:"Best Picture Academy Award winners"', { gsrsort: 'incoming_links_desc' }),
+    });
+    return rows;
+}
+const rowData = {}, rowErr = {}, dItems = {};
+function dTile(it, key, i, row) {
+    const own = ownedItem(it);
+    const badge = own ? '<span class="badge good">✓</span>' : it.badge ? `<span class="badge">${esc(it.badge)}</span>` : '';
+    const rate = row.rate && it.rating ? `<span class="rate">★ ${it.rating.toFixed(1)}</span>` : '';
+    const rank = row.rank && i < 10 ? `<span class="rank">${i + 1}</span>` : '';
+    const sub = [it.year, it.kind === 'tv' ? it.network : it.lang].filter(Boolean).join(' · ') || (it.kind === 'tv' ? 'TV series' : 'Movie');
+    return `<div class="tile" data-act="dprev" data-k="${key}">
+        <div class="poster" ${posterStyle(it)}>${posterInner(it)}${badge}${rate}${rank}</div>
+        <div class="t">${esc(it.name)}</div><div class="sub">${esc(sub)}</div>
+    </div>`;
+}
+function rowBody(row) {
+    if (rowErr[row.id]) return `<div class="row-err" data-act="dretry" data-r="${row.id}">Couldn't load this right now. <b>Tap to try again</b></div>`;
+    const items = rowData[row.id];
+    if (!items) return `<div class="strip">${'<div class="tile skel"><div class="poster"></div><div class="t"></div></div>'.repeat(5)}</div>`;
+    const list = items.filter(it => !(row.id.startsWith('fy') && ownedItem(it))).slice(0, 20);
+    if (!list.length) return `<div class="row-err" style="cursor:default">Nothing to show here yet.</div>`;
+    return `<div class="strip">${list.map((it, i) => { const k = row.id + ':' + i; dItems[k] = it; return dTile(it, k, i, row); }).join('')}</div>`;
+}
+function loadRow(row) {
+    if (rowData[row.key] || row.loading) { rowData[row.id] = rowData[row.key]; return; }
+    row.loading = true; delete rowErr[row.id];
+    row.load().then(items => { rowData[row.key] = rowData[row.id] = items || []; }, () => { rowErr[row.id] = true; })
+        .finally(() => { row.loading = false; const el = document.getElementById('row-' + row.id); if (el && tab === 'discover') el.innerHTML = rowBody(row); });
+}
+let curRows = [];
+function renderDiscover() {
+    setHead('Discover', 'Picks for you, plus what the world is watching');
+    const prev = Object.fromEntries(curRows.map(r => [r.key, r]));
+    curRows = discoverRows().map(r => { r.key = r.id + '|' + r.sub; return prev[r.key] || r; });
+    curRows.forEach(r => { if (rowData[r.key]) rowData[r.id] = rowData[r.key]; else delete rowData[r.id]; });
+    const ms = movieSeeds(), ss = showSeeds(), lang = favLang();
+    const prof = Object.entries(genreProfile()).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
+    const pills = [...prof, lang].filter(Boolean);
+    const taste = (ms.length || ss.length)
+        ? `<div class="tasteline"><b>Your taste</b> — learned from what you watch and rate.${pills.length ? `<div class="pills">${pills.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}</div>`
+        : `<div class="tasteline"><b>Tip:</b> add and rate a few shows and movies you love, and this page will start picking things just for you.</div>`;
+    $('#view').innerHTML = taste + curRows.map(r => `<section class="row"><div class="row-h"><h3>${esc(r.title)}</h3></div><div class="row-sub">${esc(r.sub)}</div><div id="row-${r.id}">${rowBody(r)}</div></section>`).join('');
+    curRows.forEach(loadRow);
+}
+
+/* preview */
+let previewItem = null;
+async function openPreview(it) {
+    previewItem = it;
+    openSheet(`<div class="d-backdrop" id="p-bg"></div><div class="sheet-head"><h2></h2><button class="x-btn" data-act="close">✕</button></div><div class="sheet-body" id="pdetail"></div>`, () => { previewItem = null; });
+    renderPreview();
+    try {
+        if (it.kind === 'movie' && !it.summary) {
+            const d = await wiki({ pageids: it.extId, prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '4' });
+            const pg = wikiPages(d)[0];
+            if (pg && pg.extract) { it.summary = pg.extract; it.lang = it.lang || ((pg.extract.match(/\b([A-Z][a-z]+)-language\b/) || [])[1] || ''); }
+        } else if (it.kind === 'tv' && !it.tvmazeId) {
+            const sh = compactShow(await api('/singlesearch/shows?q=' + encodeURIComponent(it.name)));
+            Object.assign(it, sh, { image: sh.image || it.image });
+        }
+    } catch (e) { it.loadFailed = true; }
+    if (previewItem === it) renderPreview();
+}
+function renderPreview() {
+    const box = $('#pdetail'), it = previewItem; if (!box || !it) return;
+    const bg = $('#p-bg'); if (bg) bg.style.backgroundImage = posterStyle(it).match(/background-image:(.*)"$/)[1].replace(/&#39;/g, "'");
+    const own = ownedItem(it);
+    const meta = it.kind === 'tv' ? ['TV series', it.year, it.network] : ['Movie', it.year, it.lang];
+    let acts;
+    if (own) acts = `<button class="btn" data-act="p-open">${it.kind === 'tv' ? '✓ In your shows' : (own.list === 'done' ? '✓ Watched' : '✓ On your watchlist')} · Open</button>`;
+    else if (it.kind === 'tv') acts = `<button class="btn primary" data-act="p-add" data-list="watching">+ Watching</button><button class="btn" data-act="p-add" data-list="plan">+ Plan to watch</button>`;
+    else acts = `<button class="btn primary" data-act="p-add" data-list="plan">+ Watchlist</button><button class="btn" data-act="p-add" data-list="done">✓ Watched</button>`;
+    const about = it.summary ? `<div class="summary">${esc(it.summary)}</div>` : it.sub ? `<div class="summary">${esc(it.sub)}</div>` : it.loadFailed ? '' : '<div class="spinner"></div>';
+    box.innerHTML = `
+        <div class="hero">
+            <div class="poster" ${posterStyle(it)}>${posterInner(it)}</div>
+            <div style="min-width:0">
+                <h3>${esc(it.name)}</h3>
+                <div class="m">${esc(meta.filter(Boolean).join(' · '))}</div>
+                <div class="m">${esc((it.genres || []).join(', '))}</div>
+                ${it.rating ? `<span class="status live">★ ${it.rating.toFixed(1)} / 10</span>` : ''}
+            </div>
+        </div>
+        <div class="big-act">${acts}</div>
+        ${it.cast ? `<div class="cast">${esc(it.cast)}</div>` : ''}
+        ${about}`;
+}
+async function previewAdd(btn) {
+    const it = previewItem; if (!it || ownedItem(it)) return;
+    const list = btn.dataset.list;
+    if (it.kind === 'movie') {
+        const m = Object.assign({}, it); delete m.kind; delete m.loadFailed;
+        state.movies.push(Object.assign(m, { id: movieKey(it), list, watchedAt: list === 'done' ? [Date.now()] : [], rating: 0, notes: '', added: Date.now() }));
+        save(); renderPreview(); render();
+        toast(list === 'done' ? `Marked ${it.name} as watched` : `Added ${it.name} to your watchlist`);
+        return;
+    }
+    btn.disabled = true; btn.textContent = 'Adding…';
+    try {
+        if (!it.tvmazeId) Object.assign(it, compactShow(await api('/singlesearch/shows?q=' + encodeURIComponent(it.name))));
+        if (!byId('tvm' + it.tvmazeId)) {
+            const { meta, eps } = await fetchFull(it.tvmazeId);
+            addFromSearch(meta, eps, list);
+            toast(`Added ${meta.name} to ${LISTS[list]}`);
+        }
+        renderPreview(); render();
+    } catch (e) { renderPreview(); toast("Couldn't add that show. Try again."); }
+}
+
 /* detail */
 let detailId = null, openSeasons = new Set();
 function openDetail(id) {
@@ -1020,6 +1323,15 @@ document.addEventListener('click', async e => {
         case 'open-search': openSearch(t.dataset.m); break;
         case 'mode': setMode(t.dataset.m); setTimeout(() => $('#q') && $('#q').focus(), 0); break;
         case 'add-movie': addMovie(t); break;
+        case 'dprev': if (dItems[t.dataset.k]) openPreview(dItems[t.dataset.k]); break;
+        case 'dretry': { const r = curRows.find(x => x.id === t.dataset.r); if (r) { delete rowErr[r.id]; t.parentElement.innerHTML = rowBody(r); loadRow(r); } break; }
+        case 'p-add': previewAdd(t); break;
+        case 'p-open': {
+            const own = ownedItem(previewItem); if (!own) break;
+            history.back();
+            setTimeout(() => own.episodes ? openDetail(own.id) : openMovie(own.id), 320);
+            break;
+        }
         case 'movie': openMovie(t.dataset.id); break;
         case 'mfilter': movieFilter = t.dataset.f; renderMovies(); break;
         case 'm-rate': { const m = movieById(movieId); m.rating = m.rating === +t.dataset.n ? 0 : +t.dataset.n; save(); renderMovie(); render(); break; }
