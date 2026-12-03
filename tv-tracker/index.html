@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#12111a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TV Shows">
+<title>My TV Shows</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+    --bg: #12111a;
+    --panel: #1c1b27;
+    --panel-2: #262433;
+    --border: #322f42;
+    --text: #f1eff7;
+    --dim: #9a96ad;
+    --faint: #6b6780;
+    --accent: #f5b84a;
+    --accent-ink: #1a1405;
+    --accent-soft: rgba(245, 184, 74, 0.14);
+    --good: #5fd39a;
+    --good-soft: rgba(95, 211, 154, 0.14);
+    --bad: #ff6b6b;
+    --blue: #7aa7ff;
+    --radius: 18px;
+    --grad: linear-gradient(135deg, #ffd88a, #f5a524);
+    --shadow: 0 10px 30px rgba(0,0,0,0.35);
+}
+html { font-size: 16px; }
+body {
+    margin: 0; min-height: 100vh;
+    background:
+        radial-gradient(900px 420px at 85% -8%, rgba(245,184,74,0.13), transparent 60%),
+        radial-gradient(800px 480px at -15% 4%, rgba(124,92,255,0.16), transparent 60%),
+        var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: 'Outfit', system-ui, sans-serif; line-height: 1.4;
+    padding-bottom: calc(118px + env(safe-area-inset-bottom));
+}
+body.locked { overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+img { display: block; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+
+/* top bar */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(18px + env(safe-area-inset-top)) 0 10px; }
+.topbar h1 { margin: 0; font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.topbar .kicker { color: var(--accent); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 2px; }
+.topbar .kicker:empty { display: none; }
+.topbar .sub { color: var(--dim); font-size: 0.85rem; margin-top: 2px; }
+.add-btn { width: 48px; height: 48px; border-radius: 16px; background: var(--grad); color: var(--accent-ink); font-size: 1.7rem; font-weight: 700; display: grid; place-items: center; flex: none; box-shadow: 0 6px 20px rgba(245,184,74,0.3); }
+
+/* bottom nav */
+.nav { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; max-width: 460px; margin: 0 auto; background: rgba(28,27,39,0.78); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); border: 1px solid rgba(255,255,255,0.08); border-radius: 24px; box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
+.nav .wrap { display: flex; padding: 6px; }
+.nav button { flex: 1; padding: 8px 0 7px; color: var(--faint); font-size: 0.7rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; border-radius: 18px; transition: color .2s, background .2s; }
+.nav button svg { width: 23px; height: 23px; transition: transform .2s; }
+.nav button.on { color: var(--accent); background: var(--accent-soft); }
+.nav button.on svg { transform: translateY(-1px); filter: drop-shadow(0 0 8px rgba(245,184,74,0.55)); }
+
+/* generic */
+.section-title { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); margin: 22px 0 10px; }
+.empty { text-align: center; color: var(--dim); padding: 50px 20px; }
+.empty .big { font-size: 3rem; margin-bottom: 8px; }
+.empty b { color: var(--text); display: block; font-size: 1.1rem; margin-bottom: 6px; }
+.btn { border-radius: 12px; padding: 11px 16px; font-weight: 600; background: var(--panel-2); border: 1px solid var(--border); }
+.btn.primary { background: var(--grad); color: var(--accent-ink); border-color: transparent; box-shadow: 0 6px 18px rgba(245,184,74,0.25); }
+.btn.danger { color: var(--bad); }
+.btn:disabled { opacity: 0.5; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; padding: 8px 14px; border-radius: 999px; background: var(--panel); border: 1px solid var(--border); color: var(--dim); font-weight: 600; font-size: 0.9rem; }
+.chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.chip .n { opacity: 0.7; margin-left: 4px; }
+.poster { background: var(--panel-2) center/cover no-repeat; border-radius: 12px; flex: none; display: grid; place-items: center; color: rgba(255,255,255,0.9); font-weight: 800; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.06); text-shadow: 0 2px 10px rgba(0,0,0,0.35); letter-spacing: -0.02em; }
+.bar { height: 5px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--grad); border-radius: 99px; transition: width .4s cubic-bezier(.2,.8,.2,1); }
+.bar.done i { background: var(--good); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+#view.anim > * { animation: rise .4s cubic-bezier(.2,.8,.2,1) both; }
+#view.anim > *:nth-child(2) { animation-delay: .04s; } #view.anim > *:nth-child(3) { animation-delay: .08s; }
+#view.anim > *:nth-child(4) { animation-delay: .12s; } #view.anim > *:nth-child(5) { animation-delay: .16s; }
+#view.anim > *:nth-child(n+6) { animation-delay: .2s; }
+
+/* feature card */
+.feature { position: relative; overflow: hidden; border-radius: 24px; border: 1px solid rgba(255,255,255,0.08); margin: 6px 0 14px; cursor: pointer; box-shadow: var(--shadow); background: var(--panel); }
+.feature-bg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(34px) saturate(1.5); opacity: 0.55; transform: scale(1.1); }
+.feature::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(18,17,26,0.15), rgba(18,17,26,0.85)); }
+.feature-in { position: relative; z-index: 1; display: flex; gap: 16px; padding: 18px 18px 0; align-items: flex-end; }
+.feature .poster { width: 108px; height: 158px; font-size: 2rem; border-radius: 14px; box-shadow: 0 14px 30px rgba(0,0,0,0.5); }
+.f-info { flex: 1; min-width: 0; padding-bottom: 4px; }
+.f-kicker { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); }
+.f-name { font-size: 1.45rem; font-weight: 800; line-height: 1.15; margin: 4px 0 8px; letter-spacing: -0.02em; }
+.f-ep { font-size: 0.92rem; color: rgba(255,255,255,0.8); display: flex; gap: 8px; align-items: center; min-width: 0; }
+.f-ep span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.code { flex: none; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.14); padding: 2px 7px; border-radius: 7px; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.02em; }
+.f-meta { font-size: 0.78rem; color: rgba(255,255,255,0.6); margin-top: 6px; }
+.feature .bar { margin-top: 12px; background: rgba(255,255,255,0.14); }
+.f-btn { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 16px 18px 18px; width: calc(100% - 36px); padding: 14px; border-radius: 16px; font-size: 1rem; font-weight: 700; transition: transform .15s; }
+.f-btn svg { width: 20px; height: 20px; }
+.f-btn:active { transform: scale(0.97); }
+
+/* up next cards */
+.next-card { position: relative; overflow: hidden; display: flex; gap: 14px; background: var(--panel); border: 1px solid rgba(255,255,255,0.06); border-radius: var(--radius); padding: 12px; margin-bottom: 10px; align-items: center; }
+.next-card > * { position: relative; z-index: 1; }
+.next-card > .glow { position: absolute; z-index: 0; inset: -30px; background-size: cover; background-position: center; filter: blur(30px) saturate(1.4); opacity: 0.18; }
+.next-card .poster { width: 64px; height: 92px; }
+.next-card .info { flex: 1; min-width: 0; cursor: pointer; }
+.next-card .name { font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.next-card .ep { color: var(--accent); font-weight: 700; font-size: 0.85rem; margin-top: 3px; letter-spacing: 0.02em; }
+.next-card .ep-name { color: var(--dim); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.next-card .bar { margin-top: 8px; }
+.next-card .meta { color: var(--faint); font-size: 0.75rem; margin-top: 4px; }
+.check-btn { width: 50px; height: 50px; border-radius: 50%; border: 2px solid rgba(245,184,74,0.6); background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; flex: none; transition: transform .15s, background .15s; }
+.check-btn svg { width: 26px; height: 26px; }
+.check-btn:active { transform: scale(0.9); background: var(--accent); color: var(--accent-ink); }
+.check-btn.wait { border-color: var(--border); background: transparent; color: var(--faint); font-size: 0.7rem; font-weight: 700; text-align: center; line-height: 1.1; }
+.next-card.caught .ep { color: var(--good); }
+
+/* grid */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+@media (min-width: 520px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+.tile { cursor: pointer; min-width: 0; }
+.tile { transition: transform .15s; }
+.tile:active { transform: scale(0.96); }
+.tile .poster { width: 100%; aspect-ratio: 2/3; font-size: 1.6rem; position: relative; border-radius: 14px; }
+.tile .poster .pbar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(0,0,0,0.5); }
+.tile .poster .pbar i { display: block; height: 100%; background: var(--grad); }
+.tile .poster .pbar.done i { background: var(--good); }
+.tile .sub { color: var(--faint); font-size: 0.72rem; margin-top: 1px; }
+.tile .poster .badge { position: absolute; top: 7px; right: 7px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); background: rgba(0,0,0,0.6); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+.tile .poster .badge.good { background: var(--good); color: #062014; }
+.tile .t { font-weight: 600; font-size: 0.85rem; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .bar { margin-top: 5px; height: 4px; }
+.search-local { width: 100%; margin-top: 12px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); outline: none; }
+.search-local:focus { border-color: var(--accent); }
+
+/* upcoming */
+.day { margin-bottom: 6px; }
+.day-h { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; margin: 18px 0 8px; }
+.day-h span { color: var(--dim); font-weight: 500; font-size: 0.85rem; }
+.day-h.today { color: var(--accent); }
+.day-h.today::after { content: 'TODAY'; margin-left: 8px; font-size: 0.65rem; background: var(--accent); color: var(--accent-ink); padding: 2px 7px; border-radius: 6px; letter-spacing: 0.06em; margin-right: auto; }
+.up-row { display: flex; gap: 12px; align-items: center; background: var(--panel); border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 10px; margin-bottom: 8px; cursor: pointer; }
+.up-row .poster { width: 42px; height: 60px; font-size: 0.8rem; }
+.up-row .n { font-weight: 700; }
+.up-row .e { color: var(--dim); font-size: 0.85rem; }
+.up-row .time { margin-left: auto; color: var(--accent); font-weight: 700; font-size: 0.85rem; text-align: right; flex: none; }
+
+/* stats */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat { position: relative; overflow: hidden; background: linear-gradient(160deg, var(--panel-2), var(--panel)); border: 1px solid rgba(255,255,255,0.06); border-radius: var(--radius); padding: 16px; }
+.stat .ic { position: absolute; right: 12px; top: 12px; font-size: 1.3rem; opacity: 0.9; }
+.stat .v { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; }
+.stat:first-child .v, .stat:nth-child(2) .v { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stat .l { color: var(--dim); font-size: 0.85rem; }
+.week { display: flex; align-items: flex-end; gap: 8px; height: 120px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 14px 10px; }
+.week .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+.week .col i { width: 100%; max-width: 30px; background: var(--grad); border-radius: 6px 6px 3px 3px; min-height: 3px; }
+.week .col i.zero { background: var(--panel-2); }
+.week .col span { font-size: 0.7rem; color: var(--faint); }
+.week .col b { font-size: 0.7rem; color: var(--dim); font-weight: 600; }
+.genre-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 0.9rem; }
+.genre-row .g { width: 96px; flex: none; color: var(--dim); }
+.genre-row .bar { flex: 1; height: 8px; }
+.genre-row .c { width: 28px; text-align: right; color: var(--dim); }
+.backup { display: flex; gap: 10px; flex-wrap: wrap; }
+.backup .btn { flex: 1; }
+.note { color: var(--faint); font-size: 0.8rem; margin-top: 8px; }
+
+/* sheets */
+.sheet-bg { position: fixed; inset: 0; z-index: 40; background: rgba(5,4,10,0.6); opacity: 0; transition: opacity .2s; }
+.sheet { overflow: hidden; position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-width: 640px; margin: 0 auto; height: calc(100% - 28px - env(safe-area-inset-top)); background: var(--bg); border-radius: 22px 22px 0 0; border: 1px solid var(--border); border-bottom: 0; display: flex; flex-direction: column; transform: translateY(100%); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.sheet.open { transform: none; }
+.sheet-bg.open { opacity: 1; }
+.d-backdrop { position: absolute; top: -60px; left: -60px; right: -60px; height: 400px; background-size: cover; background-position: center; filter: blur(40px) saturate(1.5); opacity: 0.5; pointer-events: none; -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent); }
+.sheet-head, .sheet-body, .search-box { position: relative; z-index: 1; }
+.sheet-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
+.sheet-head h2 { margin: 0; font-size: 1.2rem; flex: 1; }
+.x-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--panel-2); display: grid; place-items: center; font-size: 1.2rem; color: var(--dim); flex: none; }
+.sheet-body { flex: 1; overflow-y: auto; padding: 0 16px calc(30px + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+
+.search-box { display: flex; gap: 8px; padding: 0 16px 10px; }
+.search-box input { flex: 1; padding: 13px 15px; border-radius: 14px; border: 1px solid var(--border); background: var(--panel); outline: none; font-size: 1rem; }
+.search-box input:focus { border-color: var(--accent); }
+.result { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); align-items: center; }
+.result .poster { width: 52px; height: 76px; font-size: 0.9rem; }
+.result .info { flex: 1; min-width: 0; }
+.result .n { font-weight: 700; }
+.result .m { color: var(--dim); font-size: 0.82rem; }
+.result .acts { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.result .acts button { font-size: 0.8rem; padding: 7px 10px; border-radius: 10px; }
+.result .in { color: var(--good); font-size: 0.82rem; font-weight: 700; }
+.manual-link { display: block; margin: 18px auto 0; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 0.85rem; color: var(--dim); margin-bottom: 6px; font-weight: 600; }
+.field input, .field textarea, .field select { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); outline: none; }
+.field input:focus, .field textarea:focus { border-color: var(--accent); }
+.field .hint { color: var(--faint); font-size: 0.78rem; margin-top: 5px; }
+.spinner { width: 28px; height: 28px; border: 3px solid var(--panel-2); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; margin: 30px auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* detail */
+.hero { display: flex; gap: 16px; margin-bottom: 14px; }
+.hero .poster { width: 120px; height: 176px; font-size: 2.2rem; border-radius: 16px; box-shadow: 0 16px 34px rgba(0,0,0,0.55); }
+.hero h3 { margin: 4px 0 6px; font-size: 1.55rem; line-height: 1.15; letter-spacing: -0.02em; }
+.hero .m { color: var(--dim); font-size: 0.85rem; }
+.hero .status { display: inline-block; margin-top: 8px; font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--panel-2); color: var(--dim); }
+.hero .status.live { background: var(--good-soft); color: var(--good); }
+.stars { display: flex; gap: 2px; margin-top: 10px; }
+.stars button { font-size: 1.5rem; color: rgba(255,255,255,0.18); line-height: 1; }
+.stars button.on { color: var(--accent); }
+.lists { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+.lists button { padding: 9px 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; color: var(--dim); }
+.lists button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.progress-line { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--dim); margin-bottom: 6px; }
+.progress-line b { color: var(--text); }
+.summary { color: var(--dim); font-size: 0.9rem; margin: 14px 0; }
+.summary.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+.season { background: var(--panel); border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; margin-bottom: 8px; overflow: hidden; }
+.season-h { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
+.season-h .t { font-weight: 700; flex: 1; }
+.season-h .c { color: var(--dim); font-size: 0.85rem; }
+.season-h .chev { color: var(--faint); transition: transform .2s; }
+.season.open .chev { transform: rotate(90deg); }
+.season-h .all { font-size: 0.75rem; font-weight: 700; color: var(--accent); padding: 5px 9px; border-radius: 8px; background: var(--accent-soft); }
+.season-h .all.undo { color: var(--dim); background: var(--panel-2); }
+.season .bar { margin: 0 14px 12px; height: 4px; }
+.eps { display: none; border-top: 1px solid var(--border); }
+.season.open .eps { display: block; }
+.ep-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.ep-row:last-child { border-bottom: 0; }
+.ep-row .num { color: var(--faint); font-weight: 700; font-size: 0.8rem; width: 30px; flex: none; }
+.ep-row .en { flex: 1; min-width: 0; }
+.ep-row .en div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.92rem; }
+.ep-row .en small { color: var(--faint); font-size: 0.75rem; }
+.ep-row.future .en { opacity: 0.5; }
+.box { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--border); display: grid; place-items: center; flex: none; color: transparent; transition: background .2s, border-color .2s, transform .15s; }
+.box:active { transform: scale(0.85); }
+.box svg { width: 18px; height: 18px; }
+.ep-row.seen .box { background: var(--good); border-color: var(--good); color: #062014; }
+.ep-row.seen .en div { color: var(--dim); }
+.detail-acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.detail-acts .btn { flex: 1; }
+
+/* toast */
+.toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); z-index: 60; background: #f1eff7; color: #12111a; padding: 11px 14px 11px 16px; border-radius: 14px; font-weight: 600; font-size: 0.9rem; display: flex; gap: 12px; align-items: center; opacity: 0; pointer-events: none; transition: all .2s; width: max-content; max-width: calc(100% - 32px); box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.toast button { color: #a86a00; font-weight: 800; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+    <header class="topbar">
+        <div>
+            <div class="kicker" id="kicker"></div>
+            <h1 id="title">Up Next</h1>
+            <div class="sub" id="subtitle"></div>
+        </div>
+        <button class="add-btn" data-act="open-search" aria-label="Add a show">+</button>
+    </header>
+    <main id="view"></main>
+</div>
+
+<nav class="nav">
+    <div class="wrap">
+        <button data-tab="next" class="on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>Up Next</button>
+        <button data-tab="shows">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>My Shows</button>
+        <button data-tab="upcoming">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Upcoming</button>
+        <button data-tab="stats">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
+    </div>
+</nav>
+
+<div class="toast" id="toast"><span id="toast-msg"></span><button id="toast-btn"></button></div>
+<input type="file" id="import-file" accept="application/json,.json" hidden>
+
+<script>
+'use strict';
+const STORE = 'tvTracker.v1';
+const API = 'https://api.tvmaze.com';
+const LISTS = { watching: 'Watching', plan: 'Plan to watch', done: 'Completed', dropped: 'Dropped' };
+const LIST_SHORT = { watching: 'Watching', plan: 'Plan', done: 'Done', dropped: 'Dropped' };
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+/* ---------------- storage ---------------- */
+let state = load();
+function load() {
+    try {
+        const d = JSON.parse(localStorage.getItem(STORE));
+        if (d && Array.isArray(d.shows)) return d;
+    } catch (e) {}
+    return { shows: [] };
+}
+function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); }
+    catch (e) { toast('Could not save — storage is full or blocked'); }
+}
+
+/* ---------------- helpers ---------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const stripHtml = s => { const d = document.createElement('div'); d.innerHTML = s || ''; return d.textContent.trim(); };
+const pad = n => String(n).padStart(2, '0');
+const code = ep => `S${pad(ep.s)}E${pad(ep.e)}`;
+const byId = id => state.shows.find(s => s.id === id);
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const localDate = at => { if (!at) return ''; if (at.length === 10) return at; const d = new Date(at); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+function aired(ep) {
+    if (!ep.at) return !ep.tba; // manual episodes have no date: treat as aired
+    return (ep.at.length === 10 ? new Date(ep.at + 'T23:59:59') : new Date(ep.at)) <= new Date();
+}
+function fmtDay(ds) {
+    const t = todayStr();
+    const d = new Date(ds + 'T12:00:00');
+    const diff = Math.round((d - new Date(t + 'T12:00:00')) / 864e5);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Tomorrow';
+    if (diff === -1) return 'Yesterday';
+    return d.toLocaleDateString(undefined, { weekday: diff > 0 && diff < 7 ? 'long' : 'short', day: 'numeric', month: 'short', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
+}
+function fmtTime(at) {
+    if (!at || at.length === 10) return '';
+    return new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+function initials(name) { return esc(name.split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase()); }
+function hue(name) { let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+function posterStyle(show) {
+    if (show.image) return `style="background-image:url('${esc(show.image)}')"`;
+    const h = hue(show.name);
+    return `style="background-image:linear-gradient(150deg,hsl(${h} 62% 50%),hsl(${(h + 45) % 360} 58% 22%))"`;
+}
+function posterInner(show) { return show.image ? '' : initials(show.name); }
+
+function progress(show) {
+    const airedEps = show.episodes.filter(aired);
+    const seen = airedEps.filter(ep => show.watched[ep.id]).length;
+    return { seen, total: airedEps.length, all: show.episodes.length, pct: airedEps.length ? Math.round(seen / airedEps.length * 100) : 0 };
+}
+function nextEp(show) { return show.episodes.find(ep => !show.watched[ep.id]) || null; }
+function lastActivity(show) {
+    let m = show.added || 0;
+    for (const k in show.watched) if (show.watched[k] > m) m = show.watched[k];
+    return m;
+}
+
+/* ---------------- TVmaze ---------------- */
+async function api(path) {
+    const r = await fetch(API + path);
+    if (r.status === 429) { await new Promise(res => setTimeout(res, 1500)); return api(path); }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+}
+function mapShowMeta(s) {
+    return {
+        tvmazeId: s.id,
+        name: s.name,
+        image: s.image ? (s.image.medium || s.image.original).replace(/^http:/, 'https:') : '',
+        year: s.premiered ? s.premiered.slice(0, 4) : '',
+        network: (s.network && s.network.name) || (s.webChannel && s.webChannel.name) || '',
+        status: s.status || '',
+        genres: s.genres || [],
+        runtime: s.averageRuntime || s.runtime || 0,
+        summary: stripHtml(s.summary),
+    };
+}
+async function fetchFull(tvmazeId) {
+    const s = await api(`/shows/${tvmazeId}?embed[]=episodes`);
+    const meta = mapShowMeta(s);
+    const eps = ((s._embedded && s._embedded.episodes) || [])
+        .filter(e => e.number != null && e.season != null)
+        .map(e => ({ id: String(e.id), s: e.season, e: e.number, name: e.name || '', at: e.airstamp || e.airdate || '', rt: e.runtime || 0, tba: !e.airdate }))
+        .sort((a, b) => a.s - b.s || a.e - b.e);
+    return { meta, eps };
+}
+async function refreshShow(show) {
+    if (!show.tvmazeId) return false;
+    const { meta, eps } = await fetchFull(show.tvmazeId);
+    Object.assign(show, meta, { episodes: eps, refreshed: Date.now() });
+    return true;
+}
+
+/* ---------------- actions ---------------- */
+function addFromSearch(meta, eps, list) {
+    const show = Object.assign({ id: 'tvm' + meta.tvmazeId, list, rating: 0, notes: '', added: Date.now(), refreshed: Date.now(), watched: {}, episodes: eps }, meta);
+    state.shows.push(show);
+    save();
+    return show;
+}
+function setWatched(show, ids, on) {
+    const t = Date.now();
+    ids.forEach(id => { if (on) show.watched[id] = show.watched[id] || t; else delete show.watched[id]; });
+    let msg = '';
+    if (on && (show.list === 'plan' || show.list === 'dropped')) { show.list = 'watching'; msg = `Moved to Watching`; }
+    const p = progress(show);
+    if (on && show.list === 'watching' && p.seen === p.all && p.all > 0 && show.status !== 'Running' && show.status !== 'To Be Determined' && show.status !== 'In Development') {
+        show.list = 'done'; msg = `🎉 Finished ${show.name}!`;
+    }
+    save();
+    return msg;
+}
+function markNext(id) {
+    const show = byId(id); if (!show) return;
+    const ep = nextEp(show); if (!ep) return;
+    const msg = setWatched(show, [ep.id], true);
+    render();
+    toast(msg || `Watched ${code(ep)}`, 'Undo', () => { delete show.watched[ep.id]; save(); render(); });
+}
+function toggleEp(show, epId) {
+    const ep = show.episodes.find(e => e.id === epId); if (!ep) return;
+    if (show.watched[epId]) { delete show.watched[epId]; save(); renderDetail(); render(); return; }
+    const msg = setWatched(show, [epId], true);
+    const idx = show.episodes.indexOf(ep);
+    const earlier = show.episodes.slice(0, idx).filter(e => !show.watched[e.id] && aired(e));
+    renderDetail(); render();
+    if (earlier.length) {
+        toast(`Mark ${earlier.length} earlier episode${earlier.length > 1 ? 's' : ''} too?`, 'Yes', () => {
+            const m = setWatched(show, earlier.map(e => e.id), true); renderDetail(); render(); if (m) setTimeout(() => toast(m), 50);
+        });
+    } else if (msg) toast(msg);
+}
+
+/* ---------------- views ---------------- */
+let tab = 'next', showFilter = 'watching', localQuery = '';
+
+function render() {
+    document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    ({ next: renderNext, shows: renderShows, upcoming: renderUpcoming, stats: renderStats })[tab]();
+}
+let lastView = '';
+function setHead(title, sub, kicker) {
+    $('#title').textContent = title; $('#subtitle').textContent = sub || ''; $('#kicker').textContent = kicker || '';
+    const v = $('#view');
+    if (lastView !== tab) { v.classList.remove('anim'); void v.offsetWidth; v.classList.add('anim'); lastView = tab; }
+    else v.classList.remove('anim');
+}
+function greeting() { const h = new Date().getHours(); return h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
+
+function emptyLibrary() {
+    return `<div class="empty"><div class="big">📺</div><b>No shows yet</b>Tap <b style="display:inline;color:var(--accent)">+</b> to search for a show and start tracking.<br><br><button class="btn primary" data-act="open-search">Find a show</button></div>`;
+}
+
+function renderNext() {
+    const watching = state.shows.filter(s => s.list === 'watching');
+    const ready = [], waiting = [], caught = [];
+    for (const s of watching) {
+        const ep = nextEp(s);
+        if (!ep) caught.push(s); else if (aired(ep)) ready.push(s); else waiting.push(s);
+    }
+    ready.sort((a, b) => lastActivity(b) - lastActivity(a));
+    waiting.sort((a, b) => (nextEp(a).at || '9').localeCompare(nextEp(b).at || '9'));
+    const unseen = ready.reduce((n, s) => n + s.episodes.filter(e => aired(e) && !s.watched[e.id]).length, 0);
+    setHead('Up Next', ready.length ? `${unseen} episode${unseen === 1 ? '' : 's'} to watch across ${ready.length} show${ready.length === 1 ? '' : 's'}` : '', greeting());
+
+    if (!state.shows.length) { $('#view').innerHTML = emptyLibrary(); return; }
+    if (!watching.length) {
+        $('#view').innerHTML = `<div class="empty"><div class="big">🍿</div><b>Nothing in Watching</b>Pick something from your list, or add a new show.<br><br><button class="btn" data-tab="shows">Open My Shows</button></div>`;
+        return;
+    }
+    let h = '';
+    if (ready.length) {
+        h += featureCard(ready[0]);
+        if (ready.length > 1) h += `<div class="section-title">Also watching</div>` + ready.slice(1).map(s => nextCard(s)).join('');
+    }
+    if (waiting.length) h += `<div class="section-title">Waiting for new episodes</div>` + waiting.map(s => nextCard(s)).join('');
+    if (caught.length) h += `<div class="section-title">All caught up</div>` + caught.map(s => nextCard(s)).join('');
+    $('#view').innerHTML = h;
+}
+function featureCard(s) {
+    const ep = nextEp(s), p = progress(s);
+    const left = s.episodes.filter(e => aired(e) && !s.watched[e.id]).length;
+    return `<div class="feature" data-act="detail" data-id="${s.id}">
+        <div class="feature-bg" ${posterStyle(s)}></div>
+        <div class="feature-in">
+            <div class="poster" ${posterStyle(s)}>${posterInner(s)}</div>
+            <div class="f-info">
+                <div class="f-kicker">Continue watching</div>
+                <div class="f-name">${esc(s.name)}</div>
+                <div class="f-ep"><span class="code">${code(ep)}</span><span>${esc(ep.name || 'Episode ' + ep.e)}</span></div>
+                <div class="bar ${p.pct === 100 ? 'done' : ''}"><i style="width:${p.pct}%"></i></div>
+                <div class="f-meta">${p.seen} of ${p.total} watched · ${left} left</div>
+            </div>
+        </div>
+        <button class="btn primary f-btn" data-act="mark-next" data-id="${s.id}">${CHECK_SVG}Mark ${code(ep)} as watched</button>
+    </div>`;
+}
+function nextCard(s) {
+    const ep = nextEp(s), p = progress(s);
+    const left = s.episodes.filter(e => aired(e) && !s.watched[e.id]).length;
+    let epLine, btn, meta;
+    if (!ep) {
+        epLine = `<div class="ep">✓ All caught up</div><div class="ep-name">${esc(s.status === 'Running' ? 'New episodes not announced yet' : s.status || '')}</div>`;
+        btn = '';
+        meta = `${p.seen} episodes watched`;
+    } else if (aired(ep)) {
+        epLine = `<div class="ep">${code(ep)}</div><div class="ep-name">${esc(ep.name || 'Episode ' + ep.e)}</div>`;
+        btn = `<button class="check-btn" data-act="mark-next" data-id="${s.id}" aria-label="Mark ${code(ep)} watched">${CHECK_SVG}</button>`;
+        meta = left > 1 ? `${left} left to watch` : 'Last aired episode';
+    } else {
+        epLine = `<div class="ep">${code(ep)}</div><div class="ep-name">${esc(ep.name || 'Episode ' + ep.e)}</div>`;
+        btn = `<div class="check-btn wait">${ep.at ? esc(fmtDay(localDate(ep.at))).replace(' ', '<br>') : 'TBA'}</div>`;
+        meta = ep.at ? `Airs ${fmtDay(localDate(ep.at))}${fmtTime(ep.at) ? ' · ' + fmtTime(ep.at) : ''}` : 'Air date not announced';
+    }
+    return `<div class="next-card ${!ep ? 'caught' : ''}">
+        <div class="glow" ${posterStyle(s)}></div>
+        <div class="poster" ${posterStyle(s)} data-act="detail" data-id="${s.id}">${posterInner(s)}</div>
+        <div class="info" data-act="detail" data-id="${s.id}">
+            <div class="name">${esc(s.name)}</div>${epLine}
+            <div class="bar ${p.pct === 100 ? 'done' : ''}"><i style="width:${p.pct}%"></i></div>
+            <div class="meta">${esc(meta)}</div>
+        </div>${btn}
+    </div>`;
+}
+
+function renderShows() {
+    const counts = { all: state.shows.length };
+    Object.keys(LISTS).forEach(k => counts[k] = state.shows.filter(s => s.list === k).length);
+    setHead('My Shows', `${state.shows.length} show${state.shows.length === 1 ? '' : 's'} in your library`);
+    if (!state.shows.length) { $('#view').innerHTML = emptyLibrary(); return; }
+    const q = localQuery.trim().toLowerCase();
+    const list = state.shows
+        .filter(s => showFilter === 'all' || s.list === showFilter)
+        .filter(s => !q || s.name.toLowerCase().includes(q))
+        .sort((a, b) => showFilter === 'watching' ? lastActivity(b) - lastActivity(a) : a.name.localeCompare(b.name));
+    const chips = ['watching', 'plan', 'done', 'dropped', 'all'].map(k =>
+        `<button class="chip ${showFilter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${k === 'all' ? 'All' : LISTS[k]}<span class="n">${counts[k]}</span></button>`).join('');
+    const tiles = list.map(s => {
+        const p = progress(s);
+        const badge = s.list === 'done' ? '<span class="badge good">✓</span>' : (p.total - p.seen > 0 && s.list === 'watching' ? `<span class="badge">${p.total - p.seen}</span>` : '');
+        return `<div class="tile" data-act="detail" data-id="${s.id}">
+            <div class="poster" ${posterStyle(s)}>${posterInner(s)}${badge}${p.total ? `<div class="pbar ${p.pct === 100 ? 'done' : ''}"><i style="width:${p.pct}%"></i></div>` : ''}</div>
+            <div class="t">${esc(s.name)}</div>
+            <div class="sub">${s.rating ? '★'.repeat(s.rating) : p.total ? `${p.seen}/${p.total} episodes` : esc(s.year || '')}</div>
+        </div>`;
+    }).join('');
+    const focused = document.activeElement && document.activeElement.id === 'local-q';
+    $('#view').innerHTML = `<div class="chips">${chips}</div>
+        ${state.shows.length > 8 ? `<input class="search-local" id="local-q" placeholder="Filter your shows…" value="${esc(localQuery)}">` : ''}
+        ${list.length ? `<div class="grid">${tiles}</div>` : `<div class="empty">${q ? 'No matches.' : 'No shows in this list yet.'}</div>`}`;
+    if (focused) { const i = $('#local-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+
+function renderUpcoming() {
+    const t = todayStr();
+    const horizon = new Date(); horizon.setDate(horizon.getDate() + 60);
+    const hz = localDate(horizon.toISOString());
+    const items = [];
+    for (const s of state.shows) {
+        if (s.list === 'dropped' || s.list === 'done') continue;
+        for (const ep of s.episodes) {
+            if (!ep.at) continue;
+            const d = localDate(ep.at);
+            if (d >= t && d <= hz) items.push({ s, ep, d });
+        }
+    }
+    items.sort((a, b) => a.ep.at.localeCompare(b.ep.at));
+    setHead('Upcoming', 'New episodes in the next 60 days');
+    if (!state.shows.length) { $('#view').innerHTML = emptyLibrary(); return; }
+    if (!items.length) {
+        $('#view').innerHTML = `<div class="empty"><div class="big">🗓️</div><b>No upcoming episodes</b>Nothing announced for the shows you're watching or planning to watch.</div>`;
+        return;
+    }
+    let h = '', cur = '';
+    for (const { s, ep, d } of items) {
+        if (d !== cur) {
+            cur = d;
+            const dt = new Date(d + 'T12:00:00');
+            h += `<div class="day-h ${d === t ? 'today' : ''}">${esc(fmtDay(d))}<span>${dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span></div>`;
+        }
+        h += `<div class="up-row" data-act="detail" data-id="${s.id}">
+            <div class="poster" ${posterStyle(s)}>${posterInner(s)}</div>
+            <div style="min-width:0"><div class="n">${esc(s.name)}</div><div class="e">${code(ep)} · ${esc(ep.name || 'Episode ' + ep.e)}</div></div>
+            <div class="time">${esc(fmtTime(ep.at))}${s.network ? `<div style="color:var(--faint);font-weight:500;font-size:.75rem">${esc(s.network)}</div>` : ''}</div>
+        </div>`;
+    }
+    $('#view').innerHTML = h;
+}
+
+function renderStats() {
+    let eps = 0, mins = 0;
+    const genres = {}, days = {};
+    for (const s of state.shows) {
+        for (const ep of s.episodes) {
+            const w = s.watched[ep.id]; if (!w) continue;
+            eps++; mins += ep.rt || s.runtime || 30;
+            const d = new Date(w); const k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            days[k] = (days[k] || 0) + 1;
+        }
+        if (Object.keys(s.watched).length) (s.genres || []).forEach(g => genres[g] = (genres[g] || 0) + 1);
+    }
+    const hours = mins / 60;
+    const timeStr = hours >= 48 ? `${(hours / 24).toFixed(1)}d` : `${Math.round(hours)}h`;
+    const done = state.shows.filter(s => s.list === 'done').length;
+    const watching = state.shows.filter(s => s.list === 'watching').length;
+    const week = [];
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date(); d.setDate(d.getDate() - i);
+        const k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        week.push({ n: days[k] || 0, l: i === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' }) });
+    }
+    const maxW = Math.max(1, ...week.map(w => w.n));
+    const weekTotal = week.reduce((a, w) => a + w.n, 0);
+    const gl = Object.entries(genres).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const maxG = gl.length ? gl[0][1] : 1;
+    const rated = state.shows.filter(s => s.rating >= 4).sort((a, b) => b.rating - a.rating).slice(0, 5);
+
+    setHead('Stats', '');
+    $('#view').innerHTML = `
+        <div class="stat-grid">
+            <div class="stat"><span class="ic">🎬</span><div class="v">${eps.toLocaleString()}</div><div class="l">Episodes watched</div></div>
+            <div class="stat"><span class="ic">⏱️</span><div class="v">${timeStr}</div><div class="l">Time watched${hours >= 48 ? ` (${Math.round(hours).toLocaleString()} hours)` : ''}</div></div>
+            <div class="stat"><span class="ic">📺</span><div class="v">${watching}</div><div class="l">Watching now</div></div>
+            <div class="stat"><span class="ic">🏆</span><div class="v">${done}</div><div class="l">Shows completed</div></div>
+        </div>
+        <div class="section-title">Last 7 days · ${weekTotal} episode${weekTotal === 1 ? '' : 's'}</div>
+        <div class="week">${week.map(w => `<div class="col"><b>${w.n || ''}</b><i class="${w.n ? '' : 'zero'}" style="height:${Math.max(3, w.n / maxW * 70)}px"></i><span>${esc(w.l)}</span></div>`).join('')}</div>
+        ${gl.length ? `<div class="section-title">Top genres</div>${gl.map(([g, c]) => `<div class="genre-row"><span class="g">${esc(g)}</span><div class="bar"><i style="width:${c / maxG * 100}%"></i></div><span class="c">${c}</span></div>`).join('')}` : ''}
+        ${rated.length ? `<div class="section-title">Your favourites</div>${rated.map(s => `<div class="up-row" data-act="detail" data-id="${s.id}"><div class="poster" ${posterStyle(s)}>${posterInner(s)}</div><div class="n">${esc(s.name)}</div><div class="time">${'★'.repeat(s.rating)}</div></div>`).join('')}` : ''}
+        <div class="section-title">Backup</div>
+        <div class="backup">
+            <button class="btn" data-act="export">Export backup</button>
+            <button class="btn" data-act="import">Import backup</button>
+        </div>
+        <div class="note">Your list is saved on this device only. Export a backup now and then so you don't lose it. Show data from TVmaze.</div>`;
+}
+
+/* ---------------- sheets ---------------- */
+const sheets = [];
+function openSheet(html, onClose) {
+    const bg = document.createElement('div'); bg.className = 'sheet-bg';
+    const el = document.createElement('div'); el.className = 'sheet'; el.innerHTML = html;
+    document.body.append(bg, el);
+    requestAnimationFrame(() => { bg.classList.add('open'); el.classList.add('open'); });
+    bg.addEventListener('click', () => history.back());
+    sheets.push({ el, bg, onClose });
+    document.body.classList.add('locked');
+    history.pushState({ sheet: sheets.length }, '');
+    return el;
+}
+function closeTopSheet() {
+    const s = sheets.pop(); if (!s) return;
+    s.el.classList.remove('open'); s.bg.classList.remove('open');
+    setTimeout(() => { s.el.remove(); s.bg.remove(); }, 260);
+    if (!sheets.length) document.body.classList.remove('locked');
+    if (s.onClose) s.onClose();
+}
+window.addEventListener('popstate', () => {
+    const level = (history.state && history.state.sheet) || 0;
+    while (sheets.length > level) closeTopSheet();
+});
+
+/* search */
+let searchTimer, searchSeq = 0, searchCache = [];
+function openSearch() {
+    const el = openSheet(`
+        <div class="sheet-head"><h2>Add a show</h2><button class="x-btn" data-act="close">✕</button></div>
+        <div class="search-box"><input id="q" type="search" placeholder="Search TV shows…" autocomplete="off" enterkeyhint="search"></div>
+        <div class="sheet-body" id="results"><div class="empty" style="padding:30px 10px">Type a show name to search.<button class="manual-link" data-act="manual">Or add one manually</button></div></div>`);
+    const q = el.querySelector('#q');
+    setTimeout(() => q.focus(), 280);
+    q.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => doSearch(q.value), 350); });
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(searchTimer); doSearch(q.value); q.blur(); } });
+}
+async function doSearch(term) {
+    const box = $('#results'); if (!box) return;
+    term = term.trim();
+    if (!term) { box.innerHTML = `<div class="empty" style="padding:30px 10px">Type a show name to search.<button class="manual-link" data-act="manual">Or add one manually</button></div>`; return; }
+    const seq = ++searchSeq;
+    box.innerHTML = '<div class="spinner"></div>';
+    try {
+        const res = await api('/search/shows?q=' + encodeURIComponent(term));
+        if (seq !== searchSeq) return;
+        searchCache = res.map(r => mapShowMeta(r.show));
+        renderResults();
+    } catch (e) {
+        if (seq !== searchSeq) return;
+        box.innerHTML = `<div class="empty" style="padding:30px 10px"><b>Couldn't reach the show database</b>Check your internet connection and try again.<button class="manual-link" data-act="manual">Add the show manually instead</button></div>`;
+    }
+}
+function renderResults() {
+    const box = $('#results'); if (!box) return;
+    if (!searchCache.length) { box.innerHTML = `<div class="empty" style="padding:30px 10px">No shows found.<button class="manual-link" data-act="manual">Add it manually</button></div>`; return; }
+    box.innerHTML = searchCache.map((m, i) => {
+        const have = byId('tvm' + m.tvmazeId);
+        return `<div class="result">
+            <div class="poster" ${posterStyle(m)}>${posterInner(m)}</div>
+            <div class="info"><div class="n">${esc(m.name)}</div><div class="m">${esc([m.year, m.network, m.status].filter(Boolean).join(' · '))}</div><div class="m">${esc(m.genres.slice(0, 3).join(', '))}</div></div>
+            <div class="acts">${have
+                ? `<span class="in">✓ ${esc(LIST_SHORT[have.list])}</span><button class="btn" data-act="detail" data-id="${have.id}">Open</button>`
+                : `<button class="btn primary" data-act="add" data-i="${i}" data-list="watching">+ Watching</button><button class="btn" data-act="add" data-i="${i}" data-list="plan">+ Plan</button>`}</div>
+        </div>`;
+    }).join('') + `<button class="manual-link" data-act="manual">Can't find it? Add manually</button>`;
+}
+async function addResult(btn) {
+    const m = searchCache[+btn.dataset.i]; if (!m || byId('tvm' + m.tvmazeId)) return;
+    btn.closest('.acts').querySelectorAll('button').forEach(b => b.disabled = true);
+    btn.textContent = 'Adding…';
+    try {
+        const { meta, eps } = await fetchFull(m.tvmazeId);
+        addFromSearch(meta, eps, btn.dataset.list);
+        renderResults(); render();
+        toast(`Added ${meta.name} to ${LISTS[btn.dataset.list]}`);
+    } catch (e) {
+        renderResults();
+        toast("Couldn't load episodes. Try again.");
+    }
+}
+
+/* manual */
+function openManual() {
+    const el = openSheet(`
+        <div class="sheet-head"><h2>Add manually</h2><button class="x-btn" data-act="close">✕</button></div>
+        <div class="sheet-body">
+            <div class="field"><label>Show name</label><input id="m-name" placeholder="e.g. My favourite drama"></div>
+            <div class="field"><label>Episodes per season</label><input id="m-eps" inputmode="numeric" placeholder="10, 10, 8"><div class="hint">One number per season, separated by commas. "12" means one season of 12 episodes.</div></div>
+            <div class="field"><label>Minutes per episode</label><input id="m-rt" inputmode="numeric" value="45"></div>
+            <div class="field"><label>List</label><select id="m-list">${Object.entries(LISTS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+            <button class="btn primary" style="width:100%" data-act="manual-save">Add show</button>
+        </div>`);
+    setTimeout(() => el.querySelector('#m-name').focus(), 280);
+}
+function saveManual() {
+    const name = $('#m-name').value.trim();
+    const counts = $('#m-eps').value.split(/[,\s]+/).map(n => parseInt(n, 10)).filter(n => n > 0 && n < 1000);
+    if (!name) return toast('Give the show a name');
+    if (!counts.length) return toast('Enter how many episodes each season has');
+    const id = 'm' + Date.now().toString(36);
+    const episodes = [];
+    counts.forEach((c, si) => { for (let e = 1; e <= c; e++) episodes.push({ id: `${id}-${si + 1}-${e}`, s: si + 1, e, name: '', at: '', rt: 0 }); });
+    const show = { id, tvmazeId: null, name, image: '', year: '', network: '', status: '', genres: [], runtime: parseInt($('#m-rt').value, 10) || 45, summary: '', list: $('#m-list').value, rating: 0, notes: '', added: Date.now(), watched: {}, episodes, manual: true };
+    state.shows.push(show); save();
+    history.go(-sheets.length);
+    setTimeout(() => { render(); toast(`Added ${name}`); }, 50);
+}
+
+/* detail */
+let detailId = null, openSeasons = new Set();
+function openDetail(id) {
+    const show = byId(id); if (!show) return;
+    detailId = id;
+    const ne = nextEp(show);
+    openSeasons = new Set(ne ? [ne.s] : []);
+    openSheet(`<div class="d-backdrop" id="d-bg"></div><div class="sheet-head"><h2 id="d-title"></h2><button class="x-btn" data-act="close">✕</button></div><div class="sheet-body" id="detail"></div>`, () => { detailId = null; });
+    renderDetail();
+    if (show.tvmazeId && Date.now() - (show.refreshed || 0) > 12 * 3600e3) {
+        refreshShow(show).then(() => { save(); if (detailId === id) renderDetail(); render(); }).catch(() => {});
+    }
+}
+function renderDetail() {
+    const box = $('#detail'); const show = byId(detailId); if (!box || !show) return;
+    const scroll = box.scrollTop;
+    const p = progress(show);
+    const seasons = [];
+    show.episodes.forEach(ep => { (seasons[ep.s] = seasons[ep.s] || []).push(ep); });
+    const live = show.status === 'Running';
+    $('#d-title').textContent = '';
+    const bg = $('#d-bg'); if (bg) bg.style.backgroundImage = posterStyle(show).match(/background-image:(.*)"$/)[1].replace(/&#39;/g, "'");
+    box.innerHTML = `
+        <div class="hero">
+            <div class="poster" ${posterStyle(show)}>${posterInner(show)}</div>
+            <div style="min-width:0">
+                <h3>${esc(show.name)}</h3>
+                <div class="m">${esc([show.year, show.network].filter(Boolean).join(' · '))}</div>
+                <div class="m">${esc((show.genres || []).join(', '))}</div>
+                ${show.status ? `<span class="status ${live ? 'live' : ''}">${esc(show.status === 'Running' ? 'Airing' : show.status)}</span>` : ''}
+                <div class="stars">${[1, 2, 3, 4, 5].map(n => `<button class="${show.rating >= n ? 'on' : ''}" data-act="rate" data-n="${n}" aria-label="${n} stars">★</button>`).join('')}</div>
+            </div>
+        </div>
+        <div class="lists">${Object.keys(LISTS).map(k => `<button class="${show.list === k ? 'on' : ''}" data-act="set-list" data-l="${k}">${LIST_SHORT[k]}</button>`).join('')}</div>
+        <div class="progress-line"><span><b>${p.seen}</b> of ${p.total} aired episodes watched</span><span>${p.pct}%</span></div>
+        <div class="bar ${p.pct === 100 ? 'done' : ''}"><i style="width:${p.pct}%"></i></div>
+        ${show.summary ? `<div class="summary clamp" data-act="unclamp">${esc(show.summary)}</div>` : '<div style="height:14px"></div>'}
+        ${seasons.map((eps, s) => {
+            if (!eps) return '';
+            const airedEps = eps.filter(aired);
+            const seen = eps.filter(e => show.watched[e.id]).length;
+            const allSeen = airedEps.length > 0 && airedEps.every(e => show.watched[e.id]);
+            const pct = airedEps.length ? Math.round(airedEps.filter(e => show.watched[e.id]).length / airedEps.length * 100) : 0;
+            return `<div class="season ${openSeasons.has(s) ? 'open' : ''}">
+                <div class="season-h" data-act="toggle-season" data-s="${s}">
+                    <span class="chev">▶</span><span class="t">${s === 0 ? 'Specials' : 'Season ' + s}</span>
+                    <span class="c">${seen}/${eps.length}</span>
+                    ${airedEps.length ? `<button class="all ${allSeen ? 'undo' : ''}" data-act="season-all" data-s="${s}">${allSeen ? 'Unmark' : 'Mark all'}</button>` : ''}
+                </div>
+                <div class="bar ${pct === 100 ? 'done' : ''}"><i style="width:${pct}%"></i></div>
+                <div class="eps">${eps.map(ep => {
+                    const isAired = aired(ep);
+                    const date = ep.at ? fmtDay(localDate(ep.at)) : '';
+                    return `<div class="ep-row ${show.watched[ep.id] ? 'seen' : ''} ${isAired ? '' : 'future'}">
+                        <span class="num">E${pad(ep.e)}</span>
+                        <div class="en"><div>${esc(ep.name || 'Episode ' + ep.e)}</div>${date ? `<small>${isAired ? '' : 'Airs '}${esc(date)}</small>` : ''}</div>
+                        <button class="box" data-act="ep" data-ep="${esc(ep.id)}" aria-label="Toggle watched">${CHECK_SVG}</button>
+                    </div>`;
+                }).join('')}</div>
+            </div>`;
+        }).join('')}
+        <div class="field" style="margin-top:18px"><label>Notes</label><textarea id="d-notes" rows="2" placeholder="Where you're watching, who recommended it…">${esc(show.notes)}</textarea></div>
+        <div class="detail-acts">
+            ${show.tvmazeId ? `<button class="btn" data-act="refresh">↻ Refresh episodes</button>` : `<button class="btn" data-act="add-season">+ Add a season</button>`}
+            <button class="btn danger" data-act="delete">Remove show</button>
+        </div>`;
+    box.scrollTop = scroll;
+    box.querySelector('#d-notes').addEventListener('change', e => { show.notes = e.target.value; save(); });
+}
+
+/* ---------------- events ---------------- */
+document.addEventListener('click', async e => {
+    const t = e.target.closest('[data-act],[data-tab]'); if (!t) return;
+    if (t.dataset.tab && !t.dataset.act) {
+        if (sheets.length) history.go(-sheets.length);
+        tab = t.dataset.tab; render(); window.scrollTo(0, 0); return;
+    }
+    const show = byId(detailId);
+    switch (t.dataset.act) {
+        case 'open-search': openSearch(); break;
+        case 'close': history.back(); break;
+        case 'mark-next': markNext(t.dataset.id); break;
+        case 'detail': openDetail(t.dataset.id); break;
+        case 'filter': showFilter = t.dataset.f; renderShows(); break;
+        case 'add': addResult(t); break;
+        case 'manual': openManual(); break;
+        case 'manual-save': saveManual(); break;
+        case 'unclamp': t.classList.toggle('clamp'); break;
+        case 'rate': show.rating = show.rating === +t.dataset.n ? 0 : +t.dataset.n; save(); renderDetail(); break;
+        case 'set-list': show.list = t.dataset.l; save(); renderDetail(); render(); toast(`Moved to ${LISTS[show.list]}`); break;
+        case 'toggle-season': {
+            const s = +t.dataset.s;
+            openSeasons.has(s) ? openSeasons.delete(s) : openSeasons.add(s);
+            t.parentElement.classList.toggle('open');
+            break;
+        }
+        case 'season-all': {
+            e.stopPropagation();
+            const s = +t.dataset.s;
+            const eps = show.episodes.filter(ep => ep.s === s && aired(ep));
+            const allSeen = eps.every(ep => show.watched[ep.id]);
+            const msg = setWatched(show, eps.map(ep => ep.id), !allSeen);
+            renderDetail(); render();
+            toast(msg || (allSeen ? `Season ${s} unmarked` : `Season ${s} watched`));
+            break;
+        }
+        case 'ep': toggleEp(show, t.dataset.ep); break;
+        case 'refresh': {
+            t.disabled = true; t.textContent = 'Refreshing…';
+            try { const before = show.episodes.length; await refreshShow(show); save(); renderDetail(); render(); const d = show.episodes.length - before; toast(d > 0 ? `${d} new episode${d > 1 ? 's' : ''} added` : 'Up to date'); }
+            catch (err) { t.disabled = false; t.textContent = '↻ Refresh episodes'; toast("Couldn't refresh. Check your connection."); }
+            break;
+        }
+        case 'add-season': {
+            const n = parseInt(prompt('How many episodes in the new season?', '10'), 10);
+            if (!(n > 0 && n < 1000)) break;
+            const s = Math.max(0, ...show.episodes.map(ep => ep.s)) + 1;
+            for (let i = 1; i <= n; i++) show.episodes.push({ id: `${show.id}-${s}-${i}-${Date.now().toString(36)}`, s, e: i, name: '', at: '', rt: 0 });
+            if (show.list === 'done') show.list = 'watching';
+            openSeasons.add(s); save(); renderDetail(); render();
+            break;
+        }
+        case 'delete': {
+            if (!confirm(`Remove ${show.name} and its watch history?`)) break;
+            const idx = state.shows.indexOf(show), copy = show;
+            state.shows.splice(idx, 1); save();
+            history.back(); render();
+            toast(`Removed ${copy.name}`, 'Undo', () => { state.shows.splice(idx, 0, copy); save(); render(); });
+            break;
+        }
+        case 'export': {
+            const blob = new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); a.download = `tv-shows-backup-${todayStr()}.json`;
+            document.body.append(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+            break;
+        }
+        case 'import': $('#import-file').click(); break;
+    }
+});
+document.addEventListener('input', e => { if (e.target.id === 'local-q') { localQuery = e.target.value; renderShows(); } });
+$('#import-file').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+        const d = JSON.parse(await f.text());
+        if (!d || !Array.isArray(d.shows)) throw 0;
+        if (!confirm(`Replace your current list (${state.shows.length} shows) with this backup (${d.shows.length} shows)?`)) return;
+        state = d; save(); render(); toast('Backup restored');
+    } catch (err) { toast("That file isn't a TV Shows backup"); }
+});
+
+/* ---------------- toast ---------------- */
+let toastTimer, toastFn;
+function toast(msg, btnLabel, fn) {
+    const el = $('#toast');
+    $('#toast-msg').textContent = msg;
+    const b = $('#toast-btn');
+    b.textContent = btnLabel || ''; b.style.display = btnLabel ? '' : 'none';
+    toastFn = fn;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), btnLabel ? 5000 : 2500);
+}
+$('#toast-btn').addEventListener('click', () => { const fn = toastFn; toastFn = null; $('#toast').classList.remove('show'); if (fn) fn(); });
+
+/* ---------------- start ---------------- */
+render();
+// Quietly pick up new episodes for shows you're following (once a day each)
+(async () => {
+    const stale = state.shows.filter(s => s.tvmazeId && (s.list === 'watching' || s.list === 'plan') && Date.now() - (s.refreshed || 0) > 24 * 3600e3);
+    for (const s of stale) {
+        try { await refreshShow(s); save(); if (!sheets.length) render(); } catch (e) { break; }
+    }
+})();
+</script>
+</body>
+</html>
