@@ -264,6 +264,12 @@ img { display: block; }
 .big-act { display: flex; gap: 10px; margin: 4px 0 14px; }
 .big-act .btn { flex: 1; padding: 14px; border-radius: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .big-act .btn svg { width: 20px; height: 20px; }
+.backup-card { display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg, rgba(122,167,255,0.16), rgba(124,92,255,0.14)); border: 1px solid rgba(122,167,255,0.3); border-radius: 18px; padding: 14px; margin: 4px 0 14px; }
+.backup-card .ic { font-size: 1.8rem; flex: none; }
+.backup-card .tx { flex: 1; min-width: 0; font-size: 0.88rem; color: var(--dim); }
+.backup-card .tx b { display: block; color: var(--text); font-size: 0.98rem; margin-bottom: 2px; }
+.backup-card .bacts { display: flex; gap: 8px; margin-top: 10px; }
+.backup-card .bacts .btn { padding: 8px 14px; font-size: 0.85rem; }
 .seen-line { display: flex; align-items: center; gap: 10px; background: var(--good-soft); color: var(--good); border-radius: 14px; padding: 12px 14px; font-weight: 600; margin-bottom: 10px; }
 .seen-line svg { width: 20px; height: 20px; flex: none; }
 .cast { color: var(--dim); font-size: 0.88rem; margin: 10px 0 0; }
@@ -502,6 +508,32 @@ function emptyLibrary() {
     return `<div class="empty"><div class="big">📺</div><b>Nothing here yet</b>Tap <b style="display:inline;color:var(--accent)">+</b> to search for a TV show or movie and start tracking.<br><br><button class="btn primary" data-act="open-search">Find something to watch</button></div>`;
 }
 
+/* backup reminder: monthly, or a week after you start if you've never backed up */
+function libraryStart() { return Math.min(Date.now(), ...state.shows.map(s => s.added || Date.now()), ...state.movies.map(m => m.added || Date.now())); }
+function backupDue() {
+    if (!state.shows.length && !state.movies.length) return false;
+    if (state.backupSnooze && Date.now() < state.backupSnooze) return false;
+    const last = state.lastBackup || 0;
+    return last ? Date.now() - last > 30 * 864e5 : Date.now() - libraryStart() > 7 * 864e5;
+}
+function daysAgo(t) { const d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; }
+function backupCard() {
+    if (!backupDue()) return '';
+    const n = state.shows.length + state.movies.length;
+    return `<div class="backup-card"><div class="ic">💾</div><div class="tx"><b>Time for a backup</b>${state.lastBackup ? `Your last backup was ${daysAgo(state.lastBackup)}.` : "You haven't backed up yet."} Save a copy of your list (${n} title${n === 1 ? '' : 's'}) so you never lose it.
+        <div class="bacts"><button class="btn primary" data-act="export">Back up now</button><button class="btn" data-act="backup-later">Later</button></div></div></div>`;
+}
+function doExport() {
+    state.lastBackup = Date.now(); delete state.backupSnooze; save();
+    const blob = new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `tv-shows-backup-${todayStr()}.json`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    render();
+    toast('Backup saved — keep the file somewhere safe like Google Drive');
+}
+
 function renderNext() {
     const watching = state.shows.filter(s => s.list === 'watching');
     const ready = [], waiting = [], caught = [];
@@ -515,7 +547,7 @@ function renderNext() {
     setHead('Up Next', ready.length ? `${unseen} episode${unseen === 1 ? '' : 's'} to watch across ${ready.length} show${ready.length === 1 ? '' : 's'}` : '', greeting());
 
     if (!state.shows.length && !state.movies.length) { $('#view').innerHTML = emptyLibrary(); return; }
-    let h = '';
+    let h = backupCard();
     if (!watching.length) h += `<div class="empty" style="padding:36px 20px"><div class="big">🍿</div><b>No shows in Watching</b>Pick something from your list, or add a new show.<br><br><button class="btn" data-tab="shows">Open My Shows</button></div>`;
     if (ready.length) {
         h += featureCard(ready[0]);
@@ -692,7 +724,7 @@ function renderStats() {
             <button class="btn" data-act="export">Export backup</button>
             <button class="btn" data-act="import">Import backup</button>
         </div>
-        <div class="note">Your list is saved on this device only. Export a backup now and then so you don't lose it. Show data from TVmaze, movie data from Wikipedia.</div>`;
+        <div class="note">${state.lastBackup ? `Last backup: ${daysAgo(state.lastBackup)}. ` : 'No backup yet. '}Your list is saved on this device only, so export a backup now and then — the app will remind you once a month. Show data from TVmaze, movie data from Wikipedia.</div>`;
 }
 
 /* ---------------- sheets ---------------- */
@@ -1400,14 +1432,8 @@ document.addEventListener('click', async e => {
             toast(`Removed ${copy.name}`, 'Undo', () => { state.shows.splice(idx, 0, copy); save(); render(); });
             break;
         }
-        case 'export': {
-            const blob = new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob); a.download = `tv-shows-backup-${todayStr()}.json`;
-            document.body.append(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-            break;
-        }
+        case 'export': doExport(); break;
+        case 'backup-later': state.backupSnooze = Date.now() + 7 * 864e5; save(); render(); toast("OK, I'll remind you in a week"); break;
         case 'import': $('#import-file').click(); break;
     }
 });
