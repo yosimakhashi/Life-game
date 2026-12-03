@@ -270,7 +270,7 @@ main { padding-bottom: 120px; }
   <section class="view on" id="v-unlockables">
     <div class="card">
       <h2>Anime Unlockables</h2>
-      <p class="hint">Ten original adult heroines, one for each level. The first is yours from the beginning. Clear each level to reveal the next character and add her to your gallery.</p>
+      <p class="hint">Unlocked by points: every 6,000 points reveals the next character. The first ones are yours from the beginning. (Heroines in the Heroines tab still unlock by beating levels.)</p>
       <div class="unlock-grid" id="unlockList"></div>
       <input type="file" id="mineFile" accept="image/*" hidden>
       <p class="hint" id="unlockCount" style="margin-top:12px"></p>
@@ -533,7 +533,7 @@ const ACH = [
 // ---------- State ----------
 const KEY = "sakuraRise.v2";
 const EXTRA_KEYS = ["sakuraRise.streaks.v1", "sakuraRise.todo.v1", "sakuraRise.year.v1"];
-const blank = () => ({ points: 0, prog: {}, lastTap: {}, rewards: {}, claimed: {}, daily: {}, streak: 0, best: 0, lastOath: "", oathDays: 0, reports: [], ach: {}, bonus: [] });
+const blank = () => ({ points: 0, prog: {}, lastTap: {}, rewards: {}, claimed: {}, daily: {}, streak: 0, best: 0, lastOath: "", oathDays: 0, reports: [], ach: {}, bonus: [], unlockTier: 0 });
 let S;
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch { S = blank(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
@@ -660,7 +660,25 @@ document.addEventListener("keydown", e => {
 });
 
 let bigSound = false;   // set when an action already played a big sound
+// ---------- Unlocks gallery: points based ----------
+// Every 6,000 points reveals the next card. Aiko (0), Veda (10) and My photo are free.
+// Card i (1-9) needs i x 6,000; Anika (11) needs 60,000. Never relocks after a deduction.
+const UNLOCK_STEP = 6000;
+const unlockNeed = i => i === 11 ? 10 * UNLOCK_STEP : i * UNLOCK_STEP;
+const unlockTier = () => Math.max(S.unlockTier || 0, Math.min(10, Math.floor(S.points / UNLOCK_STEP)));
+const unlockOwned = (i, t = unlockTier()) => i === 10 || (i === 11 ? t >= 10 : i <= t);
+function checkUnlocks() {
+  const t = unlockTier();
+  if (t <= (S.unlockTier || 0)) return;
+  const fresh = UNLOCKABLES.filter((_, i) => unlockOwned(i, t) && !unlockOwned(i, S.unlockTier || 0)).map(h => h.name);
+  S.unlockTier = t;
+  if (fresh.length) {
+    toast("💎 New unlock: " + fresh.join(", "));
+    if (!bigSound) { SFX.unlock(); bigSound = true; }
+  }
+}
 function checkAch() {
+  checkUnlocks();
   const s = summary();
   ACH.forEach(a => { if (!S.ach[a.id] && a.ok(s)) { S.ach[a.id] = dayKey(); toast("🏆 Achievement: " + a.n); if (!bigSound) { SFX.achieve(); bigSound = true; } } });
   bigSound = false;
@@ -744,21 +762,22 @@ function render() {
   }).join("");
   $("#legCount").textContent = Math.min(cl, HEROES.length) + " / " + HEROES.length + " unlocked.";
 
-  // Original anime unlockables: character 1 is free; each cleared level reveals the next.
-  const baseUnlockedCount = Math.min(10, Math.max(1, cl + 1));
-  const unlockedCount = baseUnlockedCount + 1 + (cl >= 10 ? 1 : 0);
+  // Unlocks gallery: points based (see unlockOwned).
+  const tier = unlockTier();
+  const unlockedCount = UNLOCKABLES.filter((_, i) => unlockOwned(i, tier)).length;
+  const nextIdx = UNLOCKABLES.map((_, i) => i).filter(i => !unlockOwned(i, tier)).sort((a, b) => unlockNeed(a) - unlockNeed(b))[0];
   $("#unlockList").innerHTML = UNLOCKABLES.map((h, i) => {
-    const got = i < 10 ? i < baseUnlockedCount : i === 10 || (i === 11 && cl >= 10);
+    const got = unlockOwned(i, tier);
     return `<button class="unlock-card ${got ? "owned" : "locked"}" data-unlock="${i}" style="--u1:${h.accent};--u2:${h.bg}" aria-label="${got ? h.name : "Locked character"}">
       <span class="unlock-ribbon">${got ? h.rarity : "LOCKED"}</span>
       <span class="unlock-art">${unlockIllustration(h)}
-        ${got ? "" : `<span class="unlock-lock">🔒<small>${esc(h.lockText || "CLEAR LEVEL " + i)}</small></span>`}
+        ${got ? "" : `<span class="unlock-lock">🔒<small>${unlockNeed(i).toLocaleString()} PTS</small></span>`}
       </span>
-      <span class="unlock-meta"><span class="unlock-name">${got ? esc(h.name) : "??? · Hidden Heroine"}</span><span class="unlock-sub">${got ? esc(h.title) : (h.unlockText || "Unlock at Level " + (i + 1))}</span></span>
+      <span class="unlock-meta"><span class="unlock-name">${got ? esc(h.name) : "??? · Hidden Heroine"}</span><span class="unlock-sub">${got ? esc(h.title) : "Unlock at " + unlockNeed(i).toLocaleString() + " points"}</span></span>
     </button>`;
   }).join("");
   $("#unlockList").insertAdjacentHTML("afterbegin", mineCard());
-  $("#unlockCount").textContent = unlockedCount + " / " + UNLOCKABLES.length + " heroines revealed. Clear levels to collect the full set.";
+  $("#unlockCount").textContent = unlockedCount + " / " + UNLOCKABLES.length + " revealed. " + (nextIdx === undefined ? "Full set collected!" : "Next at " + unlockNeed(nextIdx).toLocaleString() + " points (" + Math.max(0, unlockNeed(nextIdx) - S.points).toLocaleString() + " to go).");
 
   // Achievements
   $("#achList").innerHTML = ACH.map(a => `<div class="badge ${S.ach[a.id] ? "got" : ""}"><div class="i">${a.i}</div><div class="n">${esc(a.n)}</div><div class="d">${S.ach[a.id] ? "Earned " + S.ach[a.id] : esc(a.d)}</div></div>`).join("");
@@ -779,14 +798,9 @@ document.addEventListener("click", e => {
     return;
   }
   if (b.dataset.unlock !== undefined) {
-    const i = +b.dataset.unlock, cl = curLevel(), base = Math.min(10, Math.max(1, cl + 1));
-    const got = i < 10 ? i < base : i === 10 || (i === 11 && cl >= 10);
-    const h = UNLOCKABLES[i];
-    if (got) {
-      openUnlockLightbox(b, h.name);
-    } else {
-      toast("🔒 " + (h.lockText || "Clear Level " + i + " to reveal this heroine"));
-    }
+    const i = +b.dataset.unlock, h = UNLOCKABLES[i];
+    if (unlockOwned(i)) openUnlockLightbox(b, h.name);
+    else toast("🔒 Reach " + unlockNeed(i).toLocaleString() + " points to reveal this one");
     return;
   }
   if (b.dataset.hero !== undefined) {
