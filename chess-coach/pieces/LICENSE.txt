@@ -1,0 +1,4 @@
+Chess piece images ("cburnett" set) by Colin M.L. Burnett.
+Source: https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces
+(as distributed by lichess-org/lila, public/piece/cburnett)
+Licensed under GPLv2+ (also available under the BSD and GFDL licenses per the author).

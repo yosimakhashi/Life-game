@@ -16,7 +16,7 @@
   --bg: #14121c; --panel: #1e1b29; --panel2: #282436; --border: #363149;
   --text: #f2eff8; --dim: #a29db6; --faint: #6e6984;
   --accent: #f2b544; --accent-ink: #1b1405;
-  --light: #ecdcbf; --dark: #a8794f;
+  --light: #ebecd0; --dark: #779556;
   --best: #5fd39a; --good: #8fc2ff; --inacc: #f2d14a; --mistake: #f59a3c; --blunder: #ff5f6d;
   --r: 16px;
 }
@@ -78,7 +78,7 @@ h2 { font-size: 18px; margin: 22px 0 10px; }
 .playTop .iconBtn { width: 36px; height: 36px; border-radius: 10px; font-size: 16px; }
 :root { --vh: 100vh; }
 @supports (height: 100dvh) { :root { --vh: 100dvh; } }
-.playGrid { --bsz: max(280px, min(100vw, calc(var(--vh) - 354px - env(safe-area-inset-top) - env(safe-area-inset-bottom))));
+.playGrid { --bsz: max(280px, min(100vw, calc(var(--vh) - 349px - env(safe-area-inset-top) - env(safe-area-inset-bottom))));
   display: grid; grid-template-columns: 1fr; justify-items: center;
   grid-template-areas: "strip" "coach" "top" "board" "bottom" "side"; }
 .right { display: contents; }
@@ -111,15 +111,20 @@ h2 { font-size: 18px; margin: 22px 0 10px; }
 .pName { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pName .pRat { color: var(--faint); font-weight: 600; margin-left: 4px; }
 .pCaps { display: flex; align-items: center; height: 16px; margin-top: 1px; }
-.pCaps .pc { font-size: 15px !important; margin-right: -3px; }
+.pCaps .pc { width: 17px; height: 17px; margin-right: -4px; }
 .pCaps .adv { font-size: 11.5px; font-weight: 700; margin-left: 7px; color: var(--dim); }
 .pTurn { font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: var(--panel2); color: var(--dim); visibility: hidden; display: flex; align-items: center; gap: 5px; }
 .pTurn.on { visibility: visible; background: rgba(242, 181, 68, .16); color: var(--accent); }
 .pTurn .dots span { width: 4px; height: 4px; margin-right: 2px; background: var(--accent); }
 .boardWrap { grid-area: board; width: var(--bsz); }
-.evalBar { height: 5px; background: #1d1a22; position: relative; overflow: hidden; }
-.evalBar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: #f4f1ea; transition: width .4s; }
-.evalBar.hidden { visibility: hidden; }
+.evalMini { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--dim); }
+.evalMini .track { width: 54px; height: 7px; border-radius: 4px; background: #111; overflow: hidden; border: 1px solid #444; }
+.evalMini .fill { display: block; height: 100%; width: 50%; background: #f4f1ea; transition: width .4s; }
+.evalMini.hidden { display: none; }
+.themes { display: flex; gap: 10px; margin: 8px 0 14px; }
+.themes button { flex: 1; border-radius: 10px; overflow: hidden; border: 2px solid transparent; padding: 0; height: 44px; display: grid; grid-template-columns: 1fr 1fr; }
+.themes button.sel { border-color: var(--accent); }
+.themes button i { display: block; }
 .board { position: relative; width: var(--bsz); height: var(--bsz); overflow: hidden; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); touch-action: none; user-select: none; -webkit-user-select: none; }
 @media (min-width: 560px) { .board { border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.4); } }
 .sq { position: relative; display: grid; place-items: center; }
@@ -133,13 +138,11 @@ h2 { font-size: 18px; margin: 22px 0 10px; }
 .coord { position: absolute; font-size: max(9px, 2.6cqw); font-weight: 700; pointer-events: none; }
 .coord.f { right: 3px; bottom: 1px; } .coord.r { left: 3px; top: 1px; }
 .sq.l .coord { color: var(--dark); } .sq.d .coord { color: var(--light); }
-.pc { position: relative; z-index: 2; line-height: 1; font-family: "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols2", "Arial Unicode MS", sans-serif; pointer-events: none; }
+.pc { display: inline-block; position: relative; z-index: 2; pointer-events: none; background: center / contain no-repeat; width: 1em; height: 1em; flex: none; }
 .board, .mini { container-type: inline-size; }
-.board .pc, .mini .pc { font-size: 11.4cqw; }
-.pc.w { color: #fbfaf6; text-shadow: 1px 0 0 #222, -1px 0 0 #222, 0 1px 0 #222, 0 -1px 0 #222, 1px 1px 0 #222, -1px -1px 0 #222, 1px -1px 0 #222, -1px 1px 0 #222, 0 3px 4px rgba(0,0,0,.35); }
-.pc.b { color: #1d1a22; text-shadow: 0 0 1px rgba(255,255,255,.55), 0 3px 4px rgba(0,0,0,.35); }
+.board .pc, .mini .pc { width: 100%; height: 100%; }
 .pc.drag { opacity: .25; }
-.ghost { position: fixed; z-index: 100; pointer-events: none; transform: translate(-50%, -50%) scale(1.15); }
+.ghost { position: fixed; z-index: 100; pointer-events: none; transform: translate(-50%, -50%) scale(1.12); filter: drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
 .arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 
 .toolbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(24, 21, 34, .97); border-top: 1px solid var(--border); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); backdrop-filter: blur(8px); }
@@ -193,7 +196,8 @@ h2 { font-size: 18px; margin: 22px 0 10px; }
 
 /* Promotion */
 .promo { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
-.promo button { width: 70px; height: 70px; border-radius: 14px; background: var(--light); font-size: 48px; }
+.promo button { width: 70px; height: 70px; border-radius: 14px; background: var(--light); padding: 6px; display: grid; place-items: center; }
+.promo .pc { width: 58px; height: 58px; }
 
 /* End card */
 .endIcon { font-size: 44px; text-align: center; }
@@ -236,6 +240,7 @@ h2 { font-size: 18px; margin: 22px 0 10px; }
     <button class="tile" id="goPuzzles"><span class="big">🧩</span><b>Puzzles</b><span id="puzzleCount">Find the winning move with a coach's hints</span></button>
     <button class="tile" id="goLessons"><span class="big">📖</span><b>Lessons</b><span>Short coach lessons: values, openings, tactics, mates</span></button>
   </div>
+  <p class="hintText" style="margin-top:22px">Piece artwork: "cburnett" set by Colin M.L. Burnett (GPLv2+/BSD).</p>
 </section>
 
 <!-- ============ PLAY (games + puzzles) ============ -->
@@ -248,7 +253,6 @@ h2 { font-size: 18px; margin: 22px 0 10px; }
     <div class="moveStrip" id="moveStrip"></div>
     <div class="pBar top" id="barTop"></div>
     <div class="boardWrap">
-      <div class="evalBar" id="evalBar" title="Coach's evaluation: light = White is better"><div class="fill" id="evalFill"></div></div>
       <div class="board" id="board"></div>
     </div>
     <div class="pBar bottom" id="barBottom"></div>
@@ -256,7 +260,8 @@ h2 { font-size: 18px; margin: 22px 0 10px; }
       <div class="coachBox">
         <div class="avatar" id="coachAvatar">🐣</div>
         <div class="bubble">
-          <div class="who"><span id="coachName">Pip</span><span id="coachTag"></span></div>
+          <div class="who"><span id="coachName">Pip</span><span id="coachTag"></span>
+            <span class="evalMini" id="evalBar" title="Coach's evaluation (light = White is better)"><span class="track"><span class="fill" id="evalFill"></span></span><span id="evalNum">0.0</span></span></div>
           <div class="msg" id="coachMsg"></div>
           <div class="acts" id="coachActs"></div>
         </div>
@@ -346,6 +351,8 @@ h2 { font-size: 18px; margin: 22px 0 10px; }
       <div class="seg guideSeg"><button data-g="full">Full</button><button data-g="light">Light</button><button data-g="off">Off</button></div>
       <div class="hintText guideHint"></div>
     </div>
+    <div class="label">Board</div>
+    <div class="themes" id="themePick"></div>
     <div class="settingsRow"><span>🔊 Move sounds</span><button class="btn small" id="soundBtn">On</button></div>
     <div class="settingsRow"><span>🗣 Coach reads messages aloud</span><button class="btn small" id="voiceBtn">Off</button></div>
     <button class="btn" id="optClose" style="width:100%;margin-top:12px">Close</button>
@@ -375,9 +382,12 @@ const { Position, Searcher, P, N, B, R, Q, K, WHITE, BLACK, TYPE, VALUE, NAMES, 
 const $ = id => document.getElementById(id);
 const sqn = E.sqName;
 const pick = a => a[Math.floor(Math.random() * a.length)];
-const GLYPH = { 1: '♟', 2: '♞', 3: '♝', 4: '♜', 5: '♛', 6: '♚' };
-const VS = '︎';
-const glyph = p => GLYPH[p & TYPE] + VS;
+const PLETTER = { 1: 'P', 2: 'N', 3: 'B', 4: 'R', 5: 'Q', 6: 'K' };
+// piece image; p may include the colour bit, or pass the colour separately
+const pieceHTML = (p, color) => `<span class="pc" style="background-image:url(pieces/${((color || p) & WHITE) ? 'w' : 'b'}${PLETTER[p & TYPE]}.svg)"></span>`;
+['w', 'b'].forEach(c => Object.values(PLETTER).forEach(l => { const i = new Image(); i.src = `pieces/${c}${l}.svg`; }));
+const THEMES = { green: ['#ebecd0', '#779556'], brown: ['#f0d9b5', '#b58863'], blue: ['#dee3e6', '#8ca2ad'], purple: ['#e8e1f2', '#8f7bb0'] };
+function applyTheme() { const t = THEMES[settings.theme] || THEMES.green; document.documentElement.style.setProperty('--light', t[0]); document.documentElement.style.setProperty('--dark', t[1]); }
 const colorName = c => c === WHITE ? 'White' : 'Black';
 
 // ======================= COACHES =======================
@@ -517,7 +527,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('chessCoach.' + k, JSON.stringify(v)); } catch (e) {} },
   del(k) { try { localStorage.removeItem('chessCoach.' + k); } catch (e) {} }
 };
-const settings = Object.assign({ sound: true, voice: false, guidance: 'full', color: 'w' }, store.get('settings', {}));
+const settings = Object.assign({ sound: true, voice: false, guidance: 'full', color: 'w', theme: 'green' }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
 
 // ======================= STATE =======================
@@ -631,7 +641,7 @@ function render() {
     if (t) cls += ' tgt' + (pos.b[s] || t.flag === E.F_EP ? ' cap' : '');
     el.className = cls;
     const p = pos.b[s];
-    let html = p ? `<span class="pc ${p & WHITE ? 'w' : 'b'}">${glyph(p)}</span>` : '';
+    let html = p ? pieceHTML(p) : '';
     const row = i >> 3, col = i & 7;
     if (row === 7) html += `<span class="coord f">${'abcdefgh'[s & 7]}</span>`;
     if (col === 0) html += `<span class="coord r">${(s >> 4) + 1}</span>`;
@@ -667,7 +677,7 @@ function renderBars(pos, bc) {
     let h = '';
     if (S.mode === 'game') for (const t of [5, 4, 3, 2, 1]) {
       const n = Math.max(0, start[t] - cnt[color][t]);
-      for (let i = 0; i < n; i++) h += `<span class="pc ${color === WHITE ? 'w' : 'b'}">${glyph(t)}</span>`;
+      for (let i = 0; i < n; i++) h += pieceHTML(t, color);
     }
     return h;
   };
@@ -732,6 +742,7 @@ function renderEval() {
   const cp = S.evalWhite;
   const pct = Math.abs(cp) > MATE - 1000 ? (cp > 0 ? 100 : 0) : 50 + 50 * (2 / (1 + Math.exp(-cp / 350)) - 1);
   $('evalFill').style.width = pct + '%';
+  $('evalNum').textContent = Math.abs(cp) > MATE - 1000 ? (cp > 0 ? '+M' : '−M') + mateIn(cp) : (cp >= 0 ? '+' : '−') + (Math.abs(cp) / 100).toFixed(1);
 }
 
 function renderTally() {
@@ -757,6 +768,7 @@ function renderControls() {
   $('settingsPanel').style.display = game ? '' : 'none';
   document.querySelectorAll('.guideSeg button').forEach(b => b.classList.toggle('sel', b.dataset.g === S.guidance));
   document.querySelectorAll('.guideHint').forEach(el => { el.textContent = GUIDE_TEXT[S.guidance]; });
+  $('themePick').innerHTML = Object.entries(THEMES).map(([k, [l, d]]) => `<button data-t="${k}" class="${settings.theme === k ? 'sel' : ''}" title="${k}"><i style="background:${l}"></i><i style="background:${d}"></i></button>`).join('');
   $('soundBtn').textContent = settings.sound ? 'On' : 'Off';
   $('soundBtn').classList.toggle('primary', settings.sound);
   $('voiceBtn').textContent = settings.voice ? 'On' : 'Off';
@@ -796,7 +808,7 @@ boardEl.addEventListener('pointerdown', e => {
     const pc = squares[idx].querySelector('.pc');
     if (pc) {
       const g = pc.cloneNode(true); g.classList.add('ghost');
-      g.style.fontSize = getComputedStyle(pc).fontSize;
+      const sz = squares[idx].getBoundingClientRect().width; g.style.width = sz + 'px'; g.style.height = sz + 'px';
       g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px';
       document.body.appendChild(g); pc.classList.add('drag');
       drag = { from: s, ghost: g, pc, moved: false, x: e.clientX, y: e.clientY };
@@ -829,7 +841,7 @@ function tryMove(from, to) {
     for (const t of [Q, R, B, N]) {
       const m = opts.find(o => (o.promo & TYPE) === t);
       const b = document.createElement('button');
-      b.innerHTML = `<span class="pc ${S.pos.turn === WHITE ? 'w' : 'b'}" style="font-size:48px">${glyph(t)}</span>`;
+      b.innerHTML = pieceHTML(t, S.pos.turn);
       b.onclick = () => { $('promoOv').classList.remove('show'); playerMove(m); };
       box.appendChild(b);
     }
@@ -1375,7 +1387,7 @@ function miniBoard(fen) {
   let h = '<div class="mini">';
   for (let r = 7; r >= 0; r--) for (let f = 0; f < 8; f++) {
     const s = r * 16 + f, q = p.b[s];
-    h += `<div class="sq ${(r + f) % 2 ? 'l' : 'd'}">${q ? `<span class="pc ${q & WHITE ? 'w' : 'b'}">${glyph(q)}</span>` : ''}</div>`;
+    h += `<div class="sq ${(r + f) % 2 ? 'l' : 'd'}">${q ? pieceHTML(q) : ''}</div>`;
   }
   return h + '</div>';
 }
@@ -1455,6 +1467,7 @@ $('undoBtn').onclick = () => { if (S.mode === 'puzzle') openPuzzle(S.puzzle.idx)
 const closeOpt = () => $('optOv').classList.remove('show');
 $('optBtn').onclick = () => { renderControls(); $('optOv').classList.add('show'); };
 $('optClose').onclick = closeOpt;
+$('themePick').onclick = e => { const b = e.target.closest('button'); if (!b) return; settings.theme = b.dataset.t; saveSettings(); applyTheme(); renderControls(); };
 $('optOv').onclick = e => { if (e.target.id === 'optOv') closeOpt(); };
 $('flipBtn').onclick = () => { closeOpt(); S.flipped = !S.flipped; render(); };
 $('puzListBtn').onclick = () => { closeOpt(); openPuzzleList(); };
@@ -1496,6 +1509,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'End') { S.view = null; render(); }
 });
 
+applyTheme();
 buildBoard();
 goHome();
 </script>
