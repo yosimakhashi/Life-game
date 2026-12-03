@@ -71,32 +71,57 @@ h2 { font-size: 18px; margin: 22px 0 10px; }
 .row { display: flex; gap: 10px; }
 .row > * { flex: 1; }
 
-/* Game layout */
-.gameWrap { display: grid; gap: 14px; grid-template-columns: 1fr; }
-@media (min-width: 900px) { .gameWrap { grid-template-columns: minmax(0, 560px) 1fr; align-items: start; } }
-.coachBox { display: flex; gap: 10px; align-items: flex-start; background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); padding: 12px; min-height: 86px; }
-.coachBox .avatar { width: 46px; height: 46px; font-size: 25px; }
-.bubble { flex: 1; min-width: 0; }
-.bubble .who { font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 8px; }
-.bubble .msg { font-size: 14.5px; line-height: 1.45; margin-top: 3px; color: #e6e2f0; }
+/* ===== Play screen ===== */
+#play { padding: 0 0 calc(76px + env(safe-area-inset-bottom)); max-width: none; }
+.playTop { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 10px; }
+.playTop .title { flex: 1; font-weight: 700; font-size: 16px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.playTop .iconBtn { width: 36px; height: 36px; border-radius: 10px; font-size: 16px; }
+:root { --vh: 100vh; }
+@supports (height: 100dvh) { :root { --vh: 100dvh; } }
+.playGrid { --bsz: max(280px, min(100vw, calc(var(--vh) - 354px - env(safe-area-inset-top) - env(safe-area-inset-bottom))));
+  display: grid; grid-template-columns: 1fr; justify-items: center;
+  grid-template-areas: "strip" "coach" "top" "board" "bottom" "side"; }
+.right { display: contents; }
+.moveStrip { grid-area: strip; width: 100%; display: flex; gap: 2px; overflow-x: auto; white-space: nowrap; padding: 5px 10px; background: var(--panel); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 13.5px; scrollbar-width: none; min-height: 33px; align-items: center; }
+.moveStrip::-webkit-scrollbar { display: none; }
+.moveStrip .n { color: var(--faint); padding: 2px 2px 2px 6px; font-variant-numeric: tabular-nums; }
+.moveStrip .mv { padding: 2px 6px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+.moveStrip .mv.cur { background: var(--accent); color: var(--accent-ink); }
+.moveStrip .mv.cur sup { color: var(--accent-ink) !important; }
+.moveStrip .empty { color: var(--faint); padding-left: 4px; }
+.coachBox { grid-area: coach; width: 100%; display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; }
+.coachBox .avatar { width: 38px; height: 38px; font-size: 21px; }
+.bubble { flex: 1; min-width: 0; position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: 4px 14px 14px 14px; padding: 7px 11px; }
+.bubble .who { font-weight: 800; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.bubble .msg { font-size: 13.5px; line-height: 1.4; margin-top: 2px; color: #e6e2f0; max-height: 4.3em; overflow-y: auto; }
 .bubble .msg b { color: #fff; }
-.bubble .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.tag { display: inline-block; font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; color: #111; }
+.bubble .acts { display: flex; gap: 8px; margin-top: 7px; flex-wrap: wrap; }
+.bubble .acts:empty { display: none; }
+.tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; color: #111; }
 .q-best { background: var(--best); } .q-good { background: var(--good); } .q-inacc { background: var(--inacc); } .q-mistake { background: var(--mistake); } .q-blunder { background: var(--blunder); }
 .c-best { color: var(--best); } .c-good { color: var(--good); } .c-inacc { color: var(--inacc); } .c-mistake { color: var(--mistake); } .c-blunder { color: var(--blunder); }
 .dots span { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--dim); animation: blink 1s infinite; }
 .dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
 @keyframes blink { 0%, 100% { opacity: .2 } 50% { opacity: 1 } }
 
-.boardArea { display: flex; gap: 8px; align-items: stretch; }
-.evalBar { width: 14px; border-radius: 7px; background: #222; overflow: hidden; position: relative; flex: none; border: 1px solid var(--border); }
-.evalBar .fill { position: absolute; left: 0; right: 0; bottom: 0; background: #f4f1ea; transition: height .4s; }
-.evalBar.hidden { display: none; }
-.boardCol { flex: 1; min-width: 0; }
-.capRow { display: flex; align-items: center; gap: 1px; min-height: 24px; font-size: 18px; color: var(--dim); padding: 2px 2px; }
-.capRow .adv { font-size: 12px; font-weight: 700; margin-left: 6px; color: var(--dim); }
-.capRow .nm { font-size: 12.5px; font-weight: 700; color: var(--text); margin-right: 8px; }
-.board { position: relative; width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.pBar { width: var(--bsz); display: flex; align-items: center; gap: 9px; padding: 5px 8px; min-height: 46px; }
+.pBar.top { grid-area: top; } .pBar.bottom { grid-area: bottom; }
+.pAv { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; font-size: 19px; flex: none; background: var(--panel2); }
+.pInfo { flex: 1; min-width: 0; }
+.pName { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pName .pRat { color: var(--faint); font-weight: 600; margin-left: 4px; }
+.pCaps { display: flex; align-items: center; height: 16px; margin-top: 1px; }
+.pCaps .pc { font-size: 15px !important; margin-right: -3px; }
+.pCaps .adv { font-size: 11.5px; font-weight: 700; margin-left: 7px; color: var(--dim); }
+.pTurn { font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: var(--panel2); color: var(--dim); visibility: hidden; display: flex; align-items: center; gap: 5px; }
+.pTurn.on { visibility: visible; background: rgba(242, 181, 68, .16); color: var(--accent); }
+.pTurn .dots span { width: 4px; height: 4px; margin-right: 2px; background: var(--accent); }
+.boardWrap { grid-area: board; width: var(--bsz); }
+.evalBar { height: 5px; background: #1d1a22; position: relative; overflow: hidden; }
+.evalBar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: #f4f1ea; transition: width .4s; }
+.evalBar.hidden { visibility: hidden; }
+.board { position: relative; width: var(--bsz); height: var(--bsz); overflow: hidden; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); touch-action: none; user-select: none; -webkit-user-select: none; }
+@media (min-width: 560px) { .board { border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.4); } }
 .sq { position: relative; display: grid; place-items: center; }
 .sq.l { background: var(--light); } .sq.d { background: var(--dark); }
 .sq.last::before { content: ""; position: absolute; inset: 0; background: rgba(255, 214, 64, .42); }
@@ -105,37 +130,65 @@ h2 { font-size: 18px; margin: 22px 0 10px; }
 .sq.check::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, rgba(255, 40, 40, .95) 0%, rgba(255, 40, 40, .5) 40%, transparent 72%); }
 .sq.tgt::after { content: ""; position: absolute; width: 30%; height: 30%; border-radius: 50%; background: rgba(20, 20, 20, .28); }
 .sq.tgt.cap::after { width: 86%; height: 86%; background: transparent; border: 5px solid rgba(20, 20, 20, .28); }
-.coord { position: absolute; font-size: 10px; font-weight: 700; pointer-events: none; }
+.coord { position: absolute; font-size: max(9px, 2.6cqw); font-weight: 700; pointer-events: none; }
 .coord.f { right: 3px; bottom: 1px; } .coord.r { left: 3px; top: 1px; }
 .sq.l .coord { color: var(--dark); } .sq.d .coord { color: var(--light); }
-.pc { position: relative; z-index: 2; font-size: min(10.2vw, 56px); line-height: 1; font-family: "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols2", "Arial Unicode MS", sans-serif; pointer-events: none; }
+.pc { position: relative; z-index: 2; line-height: 1; font-family: "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols2", "Arial Unicode MS", sans-serif; pointer-events: none; }
 .board, .mini { container-type: inline-size; }
-.board .pc, .mini .pc { font-size: 11.2cqw; }
-@media (min-width: 900px) { .boardCol { max-width: max(340px, calc(100vh - 340px)); } .boardArea { justify-content: center; } }
+.board .pc, .mini .pc { font-size: 11.4cqw; }
 .pc.w { color: #fbfaf6; text-shadow: 1px 0 0 #222, -1px 0 0 #222, 0 1px 0 #222, 0 -1px 0 #222, 1px 1px 0 #222, -1px -1px 0 #222, 1px -1px 0 #222, -1px 1px 0 #222, 0 3px 4px rgba(0,0,0,.35); }
 .pc.b { color: #1d1a22; text-shadow: 0 0 1px rgba(255,255,255,.55), 0 3px 4px rgba(0,0,0,.35); }
 .pc.drag { opacity: .25; }
 .ghost { position: fixed; z-index: 100; pointer-events: none; transform: translate(-50%, -50%) scale(1.15); }
 .arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 
-.controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
-.ctl { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 9px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--dim); }
-.ctl .i { font-size: 19px; color: var(--text); }
-.ctl:disabled { opacity: .35; }
-.side { display: flex; flex-direction: column; gap: 12px; }
+.toolbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(24, 21, 34, .97); border-top: 1px solid var(--border); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); backdrop-filter: blur(8px); }
+.tb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px 2px; border-radius: 10px; font-size: 11px; font-weight: 600; color: var(--dim); min-height: 52px; }
+.tb .i { font-size: 21px; line-height: 1.1; color: var(--text); }
+.tb.big .i { font-size: 30px; line-height: .8; }
+.tb:active { background: var(--panel2); }
+.tb:disabled { opacity: .3; }
+.side { grid-area: side; width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 12px; padding: 14px 10px 0; }
+#movesPanel { display: none; }
 .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); padding: 12px; }
 .panel h4 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--faint); }
-.moves { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 2px 6px; font-size: 14px; max-height: 260px; overflow: auto; font-variant-numeric: tabular-nums; }
+.moves { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 2px 6px; font-size: 14px; max-height: 300px; overflow: auto; font-variant-numeric: tabular-nums; }
 .moves .n { color: var(--faint); }
-.moves .mv { padding: 2px 6px; border-radius: 6px; cursor: default; }
+.moves .mv { padding: 2px 6px; border-radius: 6px; cursor: pointer; }
 .moves .mv.cur { background: var(--panel2); outline: 1px solid var(--accent); }
-.moves .mv.click { cursor: pointer; }
-.moves .mv sup { font-weight: 800; margin-left: 2px; }
-.reviewNav { display: none; gap: 8px; margin-top: 10px; }
-.reviewNav.show { display: flex; }
-.reviewNav button { flex: 1; }
+.moves .mv sup, .moveStrip .mv sup { font-weight: 800; margin-left: 2px; }
 .tally { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; text-align: center; font-size: 11px; color: var(--dim); }
 .tally b { display: block; font-size: 18px; }
+.optList { display: grid; gap: 8px; margin: 12px 0 16px; }
+.optItem { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--border); font-weight: 600; text-align: left; }
+.optItem span { width: 22px; text-align: center; font-size: 18px; }
+
+@media (max-width: 899px) and (max-height: 720px) {
+  .playTop { height: 42px; }
+  .playGrid { --bsz: max(260px, min(100vw, calc(var(--vh) - 318px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))); }
+  .bubble .msg { max-height: 2.9em; font-size: 13px; }
+  .coachBox { padding: 6px 10px; }
+  .pBar { min-height: 40px; padding: 3px 8px; }
+  .pAv { width: 30px; height: 30px; }
+}
+/* Desktop / tablet landscape: big board left, coach + tools right */
+@media (min-width: 900px) {
+  #play { padding-bottom: 20px; }
+  .playTop { max-width: 1200px; margin: 0 auto; height: 56px; padding: 0 20px; }
+  .playGrid { --bsz: max(360px, min(calc(100vh - 170px), 780px, calc(100vw - 480px)));
+    grid-template-columns: var(--bsz) minmax(320px, 400px); justify-content: center; column-gap: 22px; justify-items: stretch;
+    grid-template-areas: "top right" "board right" "bottom right"; align-items: start; }
+  .moveStrip { display: none; }
+  .right { grid-area: right; display: flex; flex-direction: column; gap: 12px; padding-top: 6px; }
+  .coachBox { padding: 0; }
+  .coachBox .avatar { width: 46px; height: 46px; font-size: 25px; }
+  .bubble { padding: 10px 13px; }
+  .bubble .msg { font-size: 14.5px; max-height: 9em; }
+  .toolbar { position: static; border: 1px solid var(--border); border-radius: var(--r); background: var(--panel); padding: 4px; order: 1; }
+  .side { order: 2; padding: 0; max-width: none; }
+  #movesPanel { display: block; }
+  .pBar { padding: 6px 0; }
+}
 .settingsRow { display: flex; align-items: center; justify-content: space-between; font-size: 14px; padding: 6px 0; }
 
 /* Promotion */
@@ -187,14 +240,19 @@ h2 { font-size: 18px; margin: 22px 0 10px; }
 
 <!-- ============ PLAY (games + puzzles) ============ -->
 <section class="screen" id="play">
-  <div class="topbar">
+  <div class="playTop">
     <button class="iconBtn" id="backBtn" title="Back">←</button>
     <div class="title" id="playTitle">Game</div>
-    <button class="iconBtn" id="soundBtn" title="Move sounds">🔊</button>
-    <button class="iconBtn" id="voiceBtn" title="Coach reads messages aloud">🗣</button>
   </div>
-  <div class="gameWrap">
-    <div>
+  <div class="playGrid">
+    <div class="moveStrip" id="moveStrip"></div>
+    <div class="pBar top" id="barTop"></div>
+    <div class="boardWrap">
+      <div class="evalBar" id="evalBar" title="Coach's evaluation: light = White is better"><div class="fill" id="evalFill"></div></div>
+      <div class="board" id="board"></div>
+    </div>
+    <div class="pBar bottom" id="barBottom"></div>
+    <div class="right">
       <div class="coachBox">
         <div class="avatar" id="coachAvatar">🐣</div>
         <div class="bubble">
@@ -203,42 +261,29 @@ h2 { font-size: 18px; margin: 22px 0 10px; }
           <div class="acts" id="coachActs"></div>
         </div>
       </div>
-      <div class="boardArea" style="margin-top:10px">
-        <div class="evalBar" id="evalBar" title="Coach's evaluation"><div class="fill" id="evalFill" style="height:50%"></div></div>
-        <div class="boardCol">
-          <div class="capRow" id="capTop"></div>
-          <div class="board" id="board"></div>
-          <div class="capRow" id="capBottom"></div>
+      <nav class="toolbar">
+        <button class="tb" id="optBtn"><span class="i">☰</span>Options</button>
+        <button class="tb" id="hintBtn"><span class="i">💡</span>Hint</button>
+        <button class="tb" id="undoBtn"><span class="i">↶</span>Take back</button>
+        <button class="tb big" id="revPrev" title="Previous move (←)"><span class="i">‹</span>Back</button>
+        <button class="tb big" id="revNext" title="Next move (→)"><span class="i">›</span>Forward</button>
+      </nav>
+      <div class="side">
+        <div class="panel" id="movesPanel">
+          <h4>Moves</h4>
+          <div class="moves" id="moveList"></div>
         </div>
-      </div>
-      <div class="controls" id="gameControls">
-        <button class="ctl" id="hintBtn"><span class="i">💡</span>Hint</button>
-        <button class="ctl" id="undoBtn"><span class="i">↶</span>Take back</button>
-        <button class="ctl" id="flipBtn"><span class="i">⇅</span>Flip</button>
-        <button class="ctl" id="resignBtn"><span class="i">🏳</span>Resign</button>
-      </div>
-    </div>
-    <div class="side">
-      <div class="panel" id="movesPanel">
-        <h4>Moves</h4>
-        <div class="moves" id="moveList"></div>
-        <div class="reviewNav" id="reviewNav">
-          <button class="btn small" id="revStart">⏮</button>
-          <button class="btn small" id="revPrev">◀</button>
-          <button class="btn small" id="revNext">▶</button>
-          <button class="btn small" id="revEnd">⏭</button>
+        <div class="panel" id="tallyPanel">
+          <h4>Your moves this game</h4>
+          <div class="tally" id="tally"></div>
         </div>
-      </div>
-      <div class="panel" id="tallyPanel">
-        <h4>Your moves this game</h4>
-        <div class="tally" id="tally"></div>
-      </div>
-      <div class="panel" id="settingsPanel">
-        <h4>Coaching</h4>
-        <div class="seg" id="guideSeg" style="margin:0">
-          <button data-g="full">Full</button><button data-g="light">Light</button><button data-g="off">Off</button>
+        <div class="panel" id="settingsPanel">
+          <h4>Coaching</h4>
+          <div class="seg guideSeg" style="margin:0">
+            <button data-g="full">Full</button><button data-g="light">Light</button><button data-g="off">Off</button>
+          </div>
+          <div class="hintText guideHint" style="margin:8px 0 0"></div>
         </div>
-        <div class="hintText" id="guideHint" style="margin:8px 0 0"></div>
       </div>
     </div>
   </div>
@@ -283,6 +328,27 @@ h2 { font-size: 18px; margin: 22px 0 10px; }
       <button class="btn" id="setupCancel">Cancel</button>
       <button class="btn primary" id="setupStart">Start game</button>
     </div>
+  </div>
+</div>
+
+<!-- Options -->
+<div class="overlay" id="optOv">
+  <div class="sheet">
+    <h3>Options</h3>
+    <div class="optList">
+      <button class="optItem" id="flipBtn"><span>⇅</span>Flip board</button>
+      <button class="optItem" id="resignBtn"><span>🏳</span>Resign</button>
+      <button class="optItem" id="puzListBtn"><span>🧩</span>All puzzles</button>
+      <button class="optItem" id="homeBtn2"><span>🏠</span>Back to coaches</button>
+    </div>
+    <div id="optGuide">
+      <div class="label">Coaching level</div>
+      <div class="seg guideSeg"><button data-g="full">Full</button><button data-g="light">Light</button><button data-g="off">Off</button></div>
+      <div class="hintText guideHint"></div>
+    </div>
+    <div class="settingsRow"><span>🔊 Move sounds</span><button class="btn small" id="soundBtn">On</button></div>
+    <div class="settingsRow"><span>🗣 Coach reads messages aloud</span><button class="btn small" id="voiceBtn">Off</button></div>
+    <button class="btn" id="optClose" style="width:100%;margin-top:12px">Close</button>
   </div>
 </div>
 
@@ -572,7 +638,7 @@ function render() {
     el.innerHTML = html;
   }
   drawArrows();
-  renderCaptured(pos, bc);
+  renderBars(pos, bc);
   renderMoves();
   renderEval();
   renderControls();
@@ -593,65 +659,79 @@ function drawArrows() {
   svg.innerHTML = h;
 }
 
-function renderCaptured(pos, bc) {
-  const start = { [WHITE]: { 1: 8, 2: 2, 3: 2, 4: 2, 5: 1 }, [BLACK]: { 1: 8, 2: 2, 3: 2, 4: 2, 5: 1 } };
+function renderBars(pos, bc) {
+  const start = { 1: 8, 2: 2, 3: 2, 4: 2, 5: 1 };
   const cnt = { [WHITE]: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, [BLACK]: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } };
   for (let s = 0; s < 128; s++) { if (s & 0x88) { s += 7; continue; } const p = pos.b[s]; if (p && (p & TYPE) !== K) cnt[p & 24][p & TYPE]++; }
-  const row = (color) => { // pieces of `color` that were captured
+  const lost = color => { // pieces of `color` that have been captured
     let h = '';
     if (S.mode === 'game') for (const t of [5, 4, 3, 2, 1]) {
-      const n = Math.max(0, start[color][t] - cnt[color][t]);
-      for (let i = 0; i < n; i++) h += `<span class="pc ${color === WHITE ? 'w' : 'b'}" style="font-size:18px">${glyph(t)}</span>`;
+      const n = Math.max(0, start[t] - cnt[color][t]);
+      for (let i = 0; i < n; i++) h += `<span class="pc ${color === WHITE ? 'w' : 'b'}">${glyph(t)}</span>`;
     }
     return h;
   };
   const diff = pos.material(WHITE) - pos.material(BLACK);
   const adv = c => { const d = c === WHITE ? diff : -diff; return d > 0 ? `<span class="adv">+${Math.round(d / 100)}</span>` : ''; };
-  const top = bc ^ 24, bot = bc;
-  const nameOf = c => S.mode === 'puzzle' ? (c === S.puzzle.side ? 'You' : colorName(c)) : (c === S.player ? 'You' : S.coach.name);
-  // pieces captured BY the top player = bottom player's pieces lost
-  $('capTop').innerHTML = `<span class="nm">${esc(nameOf(top))}</span>` + row(bot) + adv(top);
-  $('capBottom').innerHTML = `<span class="nm">${esc(nameOf(bot))}</span>` + row(top) + adv(bot);
+  const bar = (c) => {
+    const isYou = S.mode === 'puzzle' ? c === S.puzzle.side : c === S.player;
+    let name, rating = '', av, bg = '';
+    if (isYou) { name = 'You'; av = c === WHITE ? '♔' : '♚'; }
+    else if (S.mode === 'puzzle') { name = colorName(c); av = c === WHITE ? '♔' : '♚'; }
+    else { name = S.coach.name; rating = `(${S.coach.rating})`; av = S.coach.emoji; bg = S.coach.bg; }
+    const live = S.view === null && !S.over;
+    const toMove = live && pos.turn === c;
+    const thinkingNow = toMove && !isYou && S.busy;
+    const turn = thinkingNow ? 'Thinking <span class="dots"><span></span><span></span><span></span></span>' : (isYou ? 'Your move' : 'To move');
+    return `<div class="pAv" style="${bg ? 'background:' + bg : ''}">${av}</div>
+      <div class="pInfo"><div class="pName">${esc(name)}<span class="pRat">${rating}</span></div>
+      <div class="pCaps">${lost(c ^ 24)}${adv(c)}</div></div>
+      <div class="pTurn ${toMove ? 'on' : ''}">${turn}</div>`;
+  };
+  $('barTop').innerHTML = bar(bc ^ 24);
+  $('barBottom').innerHTML = bar(bc);
 }
 
 function renderMoves() {
-  const el = $('moveList');
-  let h = '';
-  const startBlack = new Position(S.startFen).turn === BLACK;
-  const offset = startBlack ? 1 : 0;
+  const startPos = new Position(S.startFen);
+  const offset = startPos.turn === BLACK ? 1 : 0;
   const total = S.sans.length + offset;
   const cur = S.view === null ? S.sans.length - 1 : S.view - 1;
-  const firstNo = new Position(S.startFen).full;
+  let grid = '', strip = '';
   for (let i = 0; i < total; i += 2) {
-    h += `<div class="n">${firstNo + i / 2}.</div>`;
+    const no = startPos.full + i / 2;
+    grid += `<div class="n">${no}.</div>`;
+    strip += `<span class="n">${no}.</span>`;
     for (let j = 0; j < 2; j++) {
       const ply = i + j - offset;
-      if (ply < 0 || ply >= S.sans.length) { h += '<div></div>'; continue; }
+      if (ply < 0 || ply >= S.sans.length) { grid += '<div></div>'; if (ply < 0) strip += '<span class="mv">…</span>'; continue; }
       const q = S.quals[ply];
       const sup = q ? `<sup class="c-${q}">${QUAL[q].sym}</sup>` : '';
-      h += `<div class="mv ${ply === cur ? 'cur' : ''} ${S.over ? 'click' : ''}" data-ply="${ply}">${esc(S.sans[ply])}${sup}</div>`;
+      const item = `class="mv ${ply === cur ? 'cur' : ''}" data-ply="${ply}">${esc(S.sans[ply])}${sup}`;
+      grid += `<div ${item}</div>`;
+      strip += `<span ${item}</span>`;
     }
   }
-  el.innerHTML = h || '<div style="grid-column:1/-1;color:var(--faint)">No moves yet</div>';
-  el.scrollTop = el.scrollHeight;
-  $('reviewNav').classList.toggle('show', !!S.over && S.mode === 'game');
+  const el = $('moveList');
+  el.innerHTML = grid || '<div style="grid-column:1/-1;color:var(--faint)">No moves yet</div>';
+  const st = $('moveStrip');
+  st.innerHTML = strip || '<span class="empty">No moves yet — your coach is ready.</span>';
+  const c1 = el.querySelector('.mv.cur'), c2 = st.querySelector('.mv.cur');
+  if (S.view === null) { el.scrollTop = el.scrollHeight; st.scrollLeft = st.scrollWidth; }
+  else {
+    if (c1) el.scrollTop = c1.offsetTop - el.clientHeight / 2;
+    if (c2) st.scrollLeft = c2.offsetLeft - st.clientWidth / 2;
+  }
 }
 
 function renderEval() {
   const bar = $('evalBar');
   const showBar = S.mode === 'game' && S.guidance === 'full';
   bar.classList.toggle('hidden', !showBar);
-  if (!showBar || !S.evalWhite && S.evalWhite !== 0) return;
-  let cp = S.evalWhite;
-  let pct;
-  if (Math.abs(cp) > MATE - 1000) pct = cp > 0 ? 100 : 0;
-  else pct = 50 + 50 * (2 / (1 + Math.exp(-cp / 350)) - 1);
-  // bar shows white from the bottom when white is at the bottom
-  const whiteBottom = bottomColor() === WHITE;
-  const fill = $('evalFill');
-  fill.style.height = (whiteBottom ? pct : 100 - pct) + '%';
-  fill.style.background = whiteBottom ? '#f4f1ea' : '#1d1a22';
-  bar.style.background = whiteBottom ? '#1d1a22' : '#f4f1ea';
+  if (!showBar || typeof S.evalWhite !== 'number') return;
+  const cp = S.evalWhite;
+  const pct = Math.abs(cp) > MATE - 1000 ? (cp > 0 ? 100 : 0) : 50 + 50 * (2 / (1 + Math.exp(-cp / 350)) - 1);
+  $('evalFill').style.width = pct + '%';
 }
 
 function renderTally() {
@@ -663,17 +743,24 @@ function renderTally() {
 
 function renderControls() {
   const game = S.mode === 'game';
-  $('resignBtn').innerHTML = game ? (S.over ? '<span class="i">↻</span>New game' : '<span class="i">🏳</span>Resign') : '<span class="i">⏭</span>Next';
+  $('resignBtn').innerHTML = game ? (S.over ? '<span>↻</span>New game vs ' + esc(S.coach.name) : '<span>🏳</span>Resign') : '<span>⏭</span>Next puzzle';
+  $('homeBtn2').innerHTML = game ? '<span>🏠</span>Back to coaches' : '<span>🏠</span>Home';
+  $('puzListBtn').style.display = game ? 'none' : '';
+  $('optGuide').style.display = game ? '' : 'none';
   $('undoBtn').innerHTML = game ? '<span class="i">↶</span>Take back' : '<span class="i">↺</span>Reset';
   const canUndo = game ? S.ucis.some((u, i) => isPlayerPly(i)) && !S.busy : !S.busy;
   $('undoBtn').disabled = !canUndo;
   $('hintBtn').disabled = !canAct();
+  const shown = S.view === null ? S.sans.length : S.view;
+  $('revPrev').disabled = shown <= 0;
+  $('revNext').disabled = S.view === null;
   $('settingsPanel').style.display = game ? '' : 'none';
-  $('movesPanel').style.display = '';
-  document.querySelectorAll('#guideSeg button').forEach(b => b.classList.toggle('sel', b.dataset.g === S.guidance));
-  $('guideHint').textContent = GUIDE_TEXT[S.guidance];
-  $('voiceBtn').classList.toggle('on', settings.voice);
-  $('soundBtn').classList.toggle('on', settings.sound);
+  document.querySelectorAll('.guideSeg button').forEach(b => b.classList.toggle('sel', b.dataset.g === S.guidance));
+  document.querySelectorAll('.guideHint').forEach(el => { el.textContent = GUIDE_TEXT[S.guidance]; });
+  $('soundBtn').textContent = settings.sound ? 'On' : 'Off';
+  $('soundBtn').classList.toggle('primary', settings.sound);
+  $('voiceBtn').textContent = settings.voice ? 'On' : 'Off';
+  $('voiceBtn').classList.toggle('primary', settings.voice);
   renderTally();
 }
 
@@ -698,6 +785,7 @@ function sqAt(x, y) {
   return gridToSq(row * 8 + col);
 }
 boardEl.addEventListener('pointerdown', e => {
+  if (S.view !== null) { S.view = null; render(); return; } // tap the board to jump back to the live position
   if (!canAct()) return;
   const s = sqAt(e.clientX, e.clientY); if (s < 0) return;
   const p = S.pos.b[s];
@@ -1017,7 +1105,6 @@ function newGame(coach, colorChoice, guidance, restore) {
   }
   setCoach(coach);
   $('playTitle').textContent = `vs ${coach.name} · ${coach.rating}`;
-  $('gameControls').style.display = '';
   show('play');
   S.legal = S.pos.legal();
   render();
@@ -1038,6 +1125,7 @@ function applyMove(m) {
   S.sans.push(san); S.ucis.push(S.pos.uci(m));
   S.pos.make(m);
   S.legal = S.pos.legal();
+  S.view = null;
   sound(san.includes('+') || san.includes('#') ? 'check' : m.cap ? 'capture' : 'move');
   S.arrows = []; S.hintSq = -1; S.hintStage = 0;
   return san;
@@ -1064,7 +1152,7 @@ function playerMove(m) {
     if (S.lastBest) S.arrows = [{ from: S.lastBest.from, to: S.lastBest.to }];
     if (S.lastReply) S.arrows.push({ from: S.lastReply.from, to: S.lastReply.to, red: true });
     render();
-    say(fb.text + '<br><span style="color:var(--dim)">Blue arrow: the better move. Red arrow: my threat.</span>', {
+    say(fb.text + '<br><span style="color:var(--dim)">🔵 better move · 🔴 my threat</span>', {
       tag: fb.q, buttons: [
         { label: '↶ Take it back', primary: true, onClick: () => { S.paused = false; takeBack(); } },
         { label: 'Play on ▶', onClick: () => { S.paused = false; S.arrows = []; S.lastFeedback = { text: fb.text, q: fb.q }; render(); coachMove(); } }
@@ -1079,7 +1167,7 @@ function playerMove(m) {
 
 function coachMove() {
   if (S.over || S.mode !== 'game' || S.pos.turn === S.player) return;
-  S.busy = true; renderControls();
+  S.busy = true; render();
   const fbk = S.lastFeedback; S.lastFeedback = null;
   const head = fbk ? `${fbk.text}<div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--border)">` : '<div>';
   say(head + `<span style="color:var(--dim)">${esc(S.coach.name)} is thinking</span> <span class="dots"><span></span><span></span><span></span></span></div>`, { tag: fbk && fbk.q, silent: true });
@@ -1347,7 +1435,7 @@ document.addEventListener('click', e => {
   const pi = e.target.closest('.pItem'); if (pi) return openPuzzle(+pi.dataset.p);
   const lp = e.target.closest('[data-lp]'); if (lp) return openPuzzle(+lp.dataset.lp);
   const bk = e.target.closest('[data-back]'); if (bk) return goHome();
-  const mv = e.target.closest('.mv.click'); if (mv && S.over) { const v = +mv.dataset.ply + 1; S.view = v >= S.sans.length ? null : v; render(); }
+  const mv = e.target.closest('.mv[data-ply]'); if (mv) { const v = +mv.dataset.ply + 1; S.view = v >= S.sans.length ? null : v; S.selected = -1; render(); }
 });
 $('colorSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; settings.color = b.dataset.c; saveSettings(); openSetup.sync(); };
 $('setupGuideSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; settings.guidance = b.dataset.g; saveSettings(); openSetup.sync(); };
@@ -1364,8 +1452,15 @@ $('goLessons').onclick = openLessons;
 $('backBtn').onclick = () => { if (S.mode === 'puzzle') openPuzzleList(); else goHome(); };
 $('hintBtn').onclick = () => { if (S.paused) return; hint(); };
 $('undoBtn').onclick = () => { if (S.mode === 'puzzle') openPuzzle(S.puzzle.idx); else takeBack(); };
-$('flipBtn').onclick = () => { S.flipped = !S.flipped; render(); };
+const closeOpt = () => $('optOv').classList.remove('show');
+$('optBtn').onclick = () => { renderControls(); $('optOv').classList.add('show'); };
+$('optClose').onclick = closeOpt;
+$('optOv').onclick = e => { if (e.target.id === 'optOv') closeOpt(); };
+$('flipBtn').onclick = () => { closeOpt(); S.flipped = !S.flipped; render(); };
+$('puzListBtn').onclick = () => { closeOpt(); openPuzzleList(); };
+$('homeBtn2').onclick = () => { closeOpt(); goHome(); };
 $('resignBtn').onclick = () => {
+  closeOpt();
   if (S.mode === 'puzzle') return openPuzzle((S.puzzle.idx + 1) % PUZZLES.length);
   if (S.over) return openSetup(S.coach);
   if (!S.ucis.length) return goHome();
@@ -1373,12 +1468,12 @@ $('resignBtn').onclick = () => {
   S.token++;
   endGame({ result: S.player === WHITE ? '0-1' : '1-0', reason: 'resignation' }, true);
 };
-$('guideSeg').onclick = e => {
+document.querySelectorAll('.guideSeg').forEach(seg => seg.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   S.guidance = b.dataset.g; settings.guidance = S.guidance; saveSettings(); saveGame();
   render(); if (canAct()) schedulePre();
   toast(`Coaching: ${b.textContent}`);
-};
+});
 $('soundBtn').onclick = () => { settings.sound = !settings.sound; saveSettings(); renderControls(); toast(settings.sound ? 'Move sounds on' : 'Move sounds off'); };
 $('voiceBtn').onclick = () => {
   settings.voice = !settings.voice; saveSettings(); renderControls();
@@ -1386,15 +1481,19 @@ $('voiceBtn').onclick = () => {
   toast(settings.voice ? 'Coach will read messages aloud' : 'Coach voice off');
   if (settings.voice) speak($('coachMsg').innerHTML); else speechSynthesis.cancel();
 };
-const step = d => { if (!S.over) return; const n = S.sans.length; const v = Math.max(0, Math.min(n, (S.view === null ? n : S.view) + d)); S.view = v === n ? null : v; render(); };
-$('revStart').onclick = () => { if (S.over) { S.view = S.sans.length ? 0 : null; render(); } };
+const step = d => {
+  const n = S.sans.length;
+  const v = Math.max(0, Math.min(n, (S.view === null ? n : S.view) + d));
+  S.view = v === n ? null : v; S.selected = -1; render();
+};
 $('revPrev').onclick = () => step(-1);
 $('revNext').onclick = () => step(1);
-$('revEnd').onclick = () => { S.view = null; render(); };
 document.addEventListener('keydown', e => {
-  if (!S.over || S.mode !== 'game') return;
-  if (e.key === 'ArrowLeft') $('revPrev').click();
-  if (e.key === 'ArrowRight') $('revNext').click();
+  if (!$('play').classList.contains('active') || e.target.closest('input, textarea')) return;
+  if (e.key === 'ArrowLeft') step(-1);
+  else if (e.key === 'ArrowRight') step(1);
+  else if (e.key === 'Home') { S.view = S.sans.length ? 0 : null; render(); }
+  else if (e.key === 'End') { S.view = null; render(); }
 });
 
 buildBoard();
