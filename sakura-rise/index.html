@@ -134,6 +134,9 @@
 .unlock-card.mine .mine-empty small { font-size:.72rem; font-weight:700; letter-spacing:.06em; color:var(--dim); }
 .unlock-card.mine .mine-acts { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
 .unlock-card.mine .unlock-art .unlock-photo { object-position:50% 12%; }
+.unlock-card .card-acts { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+.unlock-card .card-acts button { font-size:.7rem; padding:4px 8px; border-radius:99px; }
+.unlock-card[data-unlock] .unlock-art .unlock-photo { object-position:50% 12%; }
 .unlock-card.mine .mine-acts button { font-size:.7rem; padding:4px 8px; border-radius:99px; }
 .unlock-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:12px; }
 .unlock-card { position:relative; overflow:hidden; border:1px solid rgba(255,214,231,.2); border-radius:18px; padding:0; background:#10091b; color:var(--fg); text-align:left; }
@@ -573,13 +576,14 @@ $("#mClose").onclick = () => $("#modal").classList.remove("show");
 
 // ---------- My photo (private) ----------
 // Stored only in this browser; never part of the website files.
-const MINE_KEYS = { u: "sakuraRise.myPhoto" };
-const MINE_DEFAULT = { u: "My photo" };
+// Slot "u" = the "My photo" card; slot "c<i>" = your own photo on unlocked card i.
+const mineKey = slot => slot === "u" ? "sakuraRise.myPhoto" : "sakuraRise.cardPhoto." + slot.slice(1);
+const mineName = slot => slot === "u" ? "My photo" : UNLOCKABLES[+slot.slice(1)].name;
 try { localStorage.removeItem("sakuraRise.heroPhoto"); } catch {} // old Heroines-tab photo slot, removed
 let mineSlot = "u";
-const readMine = (slot = "u") => { try { return JSON.parse(localStorage.getItem(MINE_KEYS[slot])) || {}; } catch { return {}; } };
+const readMine = (slot = "u") => { try { return JSON.parse(localStorage.getItem(mineKey(slot))) || {}; } catch { return {}; } };
 function mineCard(slot = "u") {
-  const m = readMine(slot), def = MINE_DEFAULT[slot];
+  const m = readMine(slot), def = mineName(slot);
   const art = m.img ? `<img class="unlock-photo" src="${m.img}" alt="${esc(def)}">`
                     : `<span class="mine-empty">＋<small>ADD YOUR PHOTO</small></span>`;
   return `<div class="unlock-card owned mine" data-slot="${slot}" style="--u1:#ff6fae;--u2:#35102b">
@@ -592,7 +596,7 @@ function mineCard(slot = "u") {
   </div>`;
 }
 function saveMine(m, slot = "u") {
-  try { localStorage.setItem(MINE_KEYS[slot], JSON.stringify(m)); return true; }
+  try { localStorage.setItem(mineKey(slot), JSON.stringify(m)); return true; }
   catch { toast("Not enough space in this browser for that photo"); return false; }
 }
 // Shrink the chosen photo so it fits comfortably in browser storage.
@@ -627,9 +631,9 @@ document.addEventListener("click", e => {
   const slot = b.closest("[data-slot]")?.dataset.slot || "u";
   const m = readMine(slot), act = b.dataset.mine;
   if (act === "pick") { mineSlot = slot; $("#mineFile").click(); }
-  else if (act === "view") openUnlockLightbox(b.closest(".unlock-card"), MINE_DEFAULT[slot]);
+  else if (act === "view") openUnlockLightbox(b.closest(".unlock-card"), mineName(slot));
   else if (act === "remove" && confirm("Remove this photo from this device?")) {
-    try { localStorage.removeItem(MINE_KEYS[slot]); } catch {}
+    try { localStorage.removeItem(mineKey(slot)); } catch {}
     render();
   }
 }, true);
@@ -658,6 +662,7 @@ $("#unlockLightbox").addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && $("#unlockLightbox").classList.contains("show")) closeUnlockLightbox();
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.('div[data-unlock][role="button"]')) { e.preventDefault(); e.target.click(); }
 });
 
 let bigSound = false;   // set when an action already played a big sound
@@ -769,8 +774,17 @@ function render() {
   const nextIdx = UNLOCKABLES.map((_, i) => i).filter(i => !unlockOwned(i, tier)).sort((a, b) => unlockNeed(a) - unlockNeed(b))[0];
   $("#unlockList").innerHTML = UNLOCKABLES.map((h, i) => {
     const got = unlockOwned(i, tier);
-    return `<button class="unlock-card ${got ? "owned" : "locked"}" data-unlock="${i}" style="--u1:${h.accent};--u2:${h.bg}" aria-label="${got ? h.name : "Locked character"}">
-      <span class="unlock-ribbon">${got ? h.rarity : "LOCKED"}</span>
+    if (got) {
+      const slot = "c" + i, mine = readMine(slot).img;
+      return `<div class="unlock-card owned" role="button" tabindex="0" data-unlock="${i}" data-slot="${slot}" style="--u1:${h.accent};--u2:${h.bg}" aria-label="${esc(h.name)}">
+      <span class="unlock-ribbon">${h.rarity}</span>
+      <span class="unlock-art">${mine ? `<img class="unlock-photo" src="${mine}" alt="${esc(h.name)}">` : unlockIllustration(h)}</span>
+      <span class="unlock-meta"><span class="unlock-name">${esc(h.name)}</span><span class="unlock-sub">${mine ? "Your photo · only on this device" : esc(h.title)}</span>
+        <span class="card-acts">${mine ? `<button data-mine="pick">Change</button><button data-mine="remove">Remove</button>` : `<button data-mine="pick">＋ My photo</button>`}</span></span>
+    </div>`;
+    }
+    return `<button class="unlock-card locked" data-unlock="${i}" style="--u1:${h.accent};--u2:${h.bg}" aria-label="Locked character">
+      <span class="unlock-ribbon">LOCKED</span>
       <span class="unlock-art">${unlockIllustration(h)}
         ${got ? "" : `<span class="unlock-lock">🔒<small>${unlockNeed(i).toLocaleString()} PTS</small></span>`}
       </span>
