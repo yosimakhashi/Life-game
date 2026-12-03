@@ -254,6 +254,22 @@ img { display: block; }
 .detail-acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
 .detail-acts .btn { flex: 1; }
 
+/* movies */
+.seg { display: flex; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 4px; margin: 0 16px 10px; position: relative; z-index: 1; }
+.seg button { flex: 1; padding: 9px 0; border-radius: 10px; font-weight: 700; font-size: 0.9rem; color: var(--dim); transition: background .2s, color .2s; }
+.seg button.on { background: var(--grad); color: var(--accent-ink); }
+.strip { display: flex; gap: 12px; overflow-x: auto; padding: 2px 16px 6px; margin: 0 -16px; scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.strip .tile { width: 104px; flex: none; }
+.big-act { display: flex; gap: 10px; margin: 4px 0 14px; }
+.big-act .btn { flex: 1; padding: 14px; border-radius: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.big-act .btn svg { width: 20px; height: 20px; }
+.seen-line { display: flex; align-items: center; gap: 10px; background: var(--good-soft); color: var(--good); border-radius: 14px; padding: 12px 14px; font-weight: 600; margin-bottom: 10px; }
+.seen-line svg { width: 20px; height: 20px; flex: none; }
+.cast { color: var(--dim); font-size: 0.88rem; margin: 10px 0 0; }
+.cast b { color: var(--text); font-weight: 600; }
+.ext-link { display: inline-block; margin-top: 12px; color: var(--accent); font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+
 /* toast */
 .toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); z-index: 60; background: #f1eff7; color: #12111a; padding: 11px 14px 11px 16px; border-radius: 14px; font-weight: 600; font-size: 0.9rem; display: flex; gap: 12px; align-items: center; opacity: 0; pointer-events: none; transition: all .2s; width: max-content; max-width: calc(100% - 32px); box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
@@ -269,7 +285,7 @@ img { display: block; }
             <h1 id="title">Up Next</h1>
             <div class="sub" id="subtitle"></div>
         </div>
-        <button class="add-btn" data-act="open-search" aria-label="Add a show">+</button>
+        <button class="add-btn" data-act="open-search" aria-label="Add a show or movie">+</button>
     </header>
     <main id="view"></main>
 </div>
@@ -280,6 +296,8 @@ img { display: block; }
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>Up Next</button>
         <button data-tab="shows">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>My Shows</button>
+        <button data-tab="movies">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>Movies</button>
         <button data-tab="upcoming">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Upcoming</button>
         <button data-tab="stats">
@@ -303,9 +321,9 @@ let state = load();
 function load() {
     try {
         const d = JSON.parse(localStorage.getItem(STORE));
-        if (d && Array.isArray(d.shows)) return d;
+        if (d && Array.isArray(d.shows)) { if (!Array.isArray(d.movies)) d.movies = []; return d; }
     } catch (e) {}
-    return { shows: [] };
+    return { shows: [], movies: [] };
 }
 function save() {
     try { localStorage.setItem(STORE, JSON.stringify(state)); }
@@ -319,6 +337,9 @@ const stripHtml = s => { const d = document.createElement('div'); d.innerHTML = 
 const pad = n => String(n).padStart(2, '0');
 const code = ep => `S${pad(ep.s)}E${pad(ep.e)}`;
 const byId = id => state.shows.find(s => s.id === id);
+const movieById = id => state.movies.find(m => m.id === id);
+const lastSeen = m => m.watchedAt && m.watchedAt.length ? m.watchedAt[m.watchedAt.length - 1] : 0;
+const fmtRuntime = min => min ? (min >= 60 ? `${Math.floor(min / 60)}h ${min % 60 ? (min % 60) + 'm' : ''}`.trim() : `${min}m`) : '';
 const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const localDate = at => { if (!at) return ''; if (at.length === 10) return at; const d = new Date(at); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 function aired(ep) {
@@ -338,7 +359,7 @@ function fmtTime(at) {
     if (!at || at.length === 10) return '';
     return new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
-function initials(name) { return esc(name.split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase()); }
+function initials(name) { return esc(String(name).replace(/[^\p{L}\p{N}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => [...w][0]).join('').toUpperCase()); }
 function hue(name) { let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
 function posterStyle(show) {
     if (show.image) return `style="background-image:url('${esc(show.image)}')"`;
@@ -440,7 +461,7 @@ let tab = 'next', showFilter = 'watching', localQuery = '';
 
 function render() {
     document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-    ({ next: renderNext, shows: renderShows, upcoming: renderUpcoming, stats: renderStats })[tab]();
+    ({ next: renderNext, shows: renderShows, movies: renderMovies, upcoming: renderUpcoming, stats: renderStats })[tab]();
 }
 let lastView = '';
 function setHead(title, sub, kicker) {
@@ -452,7 +473,7 @@ function setHead(title, sub, kicker) {
 function greeting() { const h = new Date().getHours(); return h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
 
 function emptyLibrary() {
-    return `<div class="empty"><div class="big">📺</div><b>No shows yet</b>Tap <b style="display:inline;color:var(--accent)">+</b> to search for a show and start tracking.<br><br><button class="btn primary" data-act="open-search">Find a show</button></div>`;
+    return `<div class="empty"><div class="big">📺</div><b>Nothing here yet</b>Tap <b style="display:inline;color:var(--accent)">+</b> to search for a TV show or movie and start tracking.<br><br><button class="btn primary" data-act="open-search">Find something to watch</button></div>`;
 }
 
 function renderNext() {
@@ -467,18 +488,17 @@ function renderNext() {
     const unseen = ready.reduce((n, s) => n + s.episodes.filter(e => aired(e) && !s.watched[e.id]).length, 0);
     setHead('Up Next', ready.length ? `${unseen} episode${unseen === 1 ? '' : 's'} to watch across ${ready.length} show${ready.length === 1 ? '' : 's'}` : '', greeting());
 
-    if (!state.shows.length) { $('#view').innerHTML = emptyLibrary(); return; }
-    if (!watching.length) {
-        $('#view').innerHTML = `<div class="empty"><div class="big">🍿</div><b>Nothing in Watching</b>Pick something from your list, or add a new show.<br><br><button class="btn" data-tab="shows">Open My Shows</button></div>`;
-        return;
-    }
+    if (!state.shows.length && !state.movies.length) { $('#view').innerHTML = emptyLibrary(); return; }
     let h = '';
+    if (!watching.length) h += `<div class="empty" style="padding:36px 20px"><div class="big">🍿</div><b>No shows in Watching</b>Pick something from your list, or add a new show.<br><br><button class="btn" data-tab="shows">Open My Shows</button></div>`;
     if (ready.length) {
         h += featureCard(ready[0]);
         if (ready.length > 1) h += `<div class="section-title">Also watching</div>` + ready.slice(1).map(s => nextCard(s)).join('');
     }
     if (waiting.length) h += `<div class="section-title">Waiting for new episodes</div>` + waiting.map(s => nextCard(s)).join('');
     if (caught.length) h += `<div class="section-title">All caught up</div>` + caught.map(s => nextCard(s)).join('');
+    const wl = state.movies.filter(m => m.list === 'plan').sort((a, b) => b.added - a.added);
+    if (wl.length) h += `<div class="section-title">Movies to watch · ${wl.length}</div><div class="strip">${wl.slice(0, 15).map(movieTile).join('')}</div>`;
     $('#view').innerHTML = h;
 }
 function featureCard(s) {
@@ -603,6 +623,15 @@ function renderStats() {
         }
         if (Object.keys(s.watched).length) (s.genres || []).forEach(g => genres[g] = (genres[g] || 0) + 1);
     }
+    let films = 0;
+    for (const m of state.movies) {
+        for (const w of (m.watchedAt || [])) {
+            films++; mins += m.runtime || 120;
+            const d = new Date(w); const k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            days[k] = (days[k] || 0) + 1;
+        }
+        if (m.list === 'done') (m.genres || []).forEach(g => genres[g] = (genres[g] || 0) + 1);
+    }
     const hours = mins / 60;
     const timeStr = hours >= 48 ? `${(hours / 24).toFixed(1)}d` : `${Math.round(hours)}h`;
     const done = state.shows.filter(s => s.list === 'done').length;
@@ -617,26 +646,27 @@ function renderStats() {
     const weekTotal = week.reduce((a, w) => a + w.n, 0);
     const gl = Object.entries(genres).sort((a, b) => b[1] - a[1]).slice(0, 6);
     const maxG = gl.length ? gl[0][1] : 1;
-    const rated = state.shows.filter(s => s.rating >= 4).sort((a, b) => b.rating - a.rating).slice(0, 5);
+    const rated = [...state.shows.map(s => ({ s, act: 'detail' })), ...state.movies.map(s => ({ s, act: 'movie' }))]
+        .filter(x => x.s.rating >= 4).sort((a, b) => b.s.rating - a.s.rating).slice(0, 6);
 
     setHead('Stats', '');
     $('#view').innerHTML = `
         <div class="stat-grid">
             <div class="stat"><span class="ic">🎬</span><div class="v">${eps.toLocaleString()}</div><div class="l">Episodes watched</div></div>
             <div class="stat"><span class="ic">⏱️</span><div class="v">${timeStr}</div><div class="l">Time watched${hours >= 48 ? ` (${Math.round(hours).toLocaleString()} hours)` : ''}</div></div>
-            <div class="stat"><span class="ic">📺</span><div class="v">${watching}</div><div class="l">Watching now</div></div>
-            <div class="stat"><span class="ic">🏆</span><div class="v">${done}</div><div class="l">Shows completed</div></div>
+            <div class="stat"><span class="ic">🍿</span><div class="v">${films}</div><div class="l">Movies watched</div></div>
+            <div class="stat"><span class="ic">🏆</span><div class="v">${done}</div><div class="l">Shows completed · ${watching} watching</div></div>
         </div>
-        <div class="section-title">Last 7 days · ${weekTotal} episode${weekTotal === 1 ? '' : 's'}</div>
+        <div class="section-title">Last 7 days · ${weekTotal} watched</div>
         <div class="week">${week.map(w => `<div class="col"><b>${w.n || ''}</b><i class="${w.n ? '' : 'zero'}" style="height:${Math.max(3, w.n / maxW * 70)}px"></i><span>${esc(w.l)}</span></div>`).join('')}</div>
         ${gl.length ? `<div class="section-title">Top genres</div>${gl.map(([g, c]) => `<div class="genre-row"><span class="g">${esc(g)}</span><div class="bar"><i style="width:${c / maxG * 100}%"></i></div><span class="c">${c}</span></div>`).join('')}` : ''}
-        ${rated.length ? `<div class="section-title">Your favourites</div>${rated.map(s => `<div class="up-row" data-act="detail" data-id="${s.id}"><div class="poster" ${posterStyle(s)}>${posterInner(s)}</div><div class="n">${esc(s.name)}</div><div class="time">${'★'.repeat(s.rating)}</div></div>`).join('')}` : ''}
+        ${rated.length ? `<div class="section-title">Your favourites</div>${rated.map(({ s, act }) => `<div class="up-row" data-act="${act}" data-id="${s.id}"><div class="poster" ${posterStyle(s)}>${posterInner(s)}</div><div class="n">${esc(s.name)}</div><div class="time">${'★'.repeat(s.rating)}</div></div>`).join('')}` : ''}
         <div class="section-title">Backup</div>
         <div class="backup">
             <button class="btn" data-act="export">Export backup</button>
             <button class="btn" data-act="import">Import backup</button>
         </div>
-        <div class="note">Your list is saved on this device only. Export a backup now and then so you don't lose it. Show data from TVmaze.</div>`;
+        <div class="note">Your list is saved on this device only. Export a backup now and then so you don't lose it. Show data from TVmaze, movie data from IMDb.</div>`;
 }
 
 /* ---------------- sheets ---------------- */
@@ -665,36 +695,97 @@ window.addEventListener('popstate', () => {
 });
 
 /* search */
-let searchTimer, searchSeq = 0, searchCache = [];
-function openSearch() {
+let searchTimer, searchSeq = 0, searchCache = [], searchMode = 'tv', lastTerm = '';
+const searchHint = () => `<div class="empty" style="padding:30px 10px">Type a ${searchMode === 'tv' ? 'show' : 'movie'} name to search.<button class="manual-link" data-act="manual">Or add one manually</button></div>`;
+function openSearch(mode) {
+    searchMode = mode || (tab === 'movies' ? 'movie' : 'tv');
+    searchCache = []; lastTerm = '';
     const el = openSheet(`
-        <div class="sheet-head"><h2>Add a show</h2><button class="x-btn" data-act="close">✕</button></div>
-        <div class="search-box"><input id="q" type="search" placeholder="Search TV shows…" autocomplete="off" enterkeyhint="search"></div>
-        <div class="sheet-body" id="results"><div class="empty" style="padding:30px 10px">Type a show name to search.<button class="manual-link" data-act="manual">Or add one manually</button></div></div>`);
+        <div class="sheet-head"><h2>Add to your list</h2><button class="x-btn" data-act="close">✕</button></div>
+        <div class="seg"><button data-act="mode" data-m="tv">📺 TV Shows</button><button data-act="mode" data-m="movie">🎬 Movies</button></div>
+        <div class="search-box"><input id="q" type="search" autocomplete="off" enterkeyhint="search"></div>
+        <div class="sheet-body" id="results"></div>`);
+    setMode(searchMode);
     const q = el.querySelector('#q');
     setTimeout(() => q.focus(), 280);
     q.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => doSearch(q.value), 350); });
     q.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(searchTimer); doSearch(q.value); q.blur(); } });
 }
+function setMode(m) {
+    searchMode = m;
+    document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    const q = $('#q'); if (!q) return;
+    q.placeholder = m === 'tv' ? 'Search TV shows…' : 'Search movies…';
+    lastTerm = ''; searchCache = [];
+    if (q.value.trim()) doSearch(q.value); else $('#results').innerHTML = searchHint();
+}
+async function searchMovies(term) {
+    // 1) IMDb's public search suggestions (great coverage, posters)  2) Apple iTunes as a backup
+    try {
+        const t = term.toLowerCase();
+        const first = /[a-z0-9]/.test(t[0]) ? t[0] : 'x';
+        const r = await fetch(`https://v3.sg.media-imdb.com/suggestion/${first}/${encodeURIComponent(t)}.json`);
+        if (!r.ok) throw 0;
+        const d = await r.json();
+        const out = (d.d || [])
+            .filter(x => /^tt/.test(x.id) && (['movie', 'tvMovie', 'video', 'short'].includes(x.qid) || /feature|tv movie/i.test(x.q || '')))
+            .map(x => ({
+                src: 'imdb', extId: x.id, name: x.l, year: x.y ? String(x.y) : '',
+                image: x.i && x.i.imageUrl ? x.i.imageUrl.replace(/\._V1_.*\.(jpg|png)$/i, '._V1_QL75_UY450_.$1') : '',
+                cast: x.s || '', genres: [], runtime: 0, summary: '',
+            }));
+        return out;
+    } catch (e) {
+        const r = await fetch(`https://itunes.apple.com/search?media=movie&entity=movie&limit=25&term=${encodeURIComponent(term)}`);
+        if (!r.ok) throw new Error('search failed');
+        const d = await r.json();
+        return (d.results || []).map(x => ({
+            src: 'itunes', extId: String(x.trackId), name: x.trackName, year: (x.releaseDate || '').slice(0, 4),
+            image: (x.artworkUrl100 || '').replace(/\/\d+x\d+bb\./, '/400x600bb.'),
+            cast: x.artistName && x.artistName !== 'Unknown' ? 'Directed by ' + x.artistName : '',
+            genres: x.primaryGenreName ? [x.primaryGenreName] : [], runtime: x.trackTimeMillis ? Math.round(x.trackTimeMillis / 60000) : 0,
+            summary: x.longDescription || '',
+        }));
+    }
+}
 async function doSearch(term) {
     const box = $('#results'); if (!box) return;
     term = term.trim();
-    if (!term) { box.innerHTML = `<div class="empty" style="padding:30px 10px">Type a show name to search.<button class="manual-link" data-act="manual">Or add one manually</button></div>`; return; }
-    const seq = ++searchSeq;
+    if (!term) { lastTerm = ''; box.innerHTML = searchHint(); return; }
+    if (term === lastTerm) return;
+    lastTerm = term;
+    const seq = ++searchSeq, mode = searchMode;
     box.innerHTML = '<div class="spinner"></div>';
     try {
-        const res = await api('/search/shows?q=' + encodeURIComponent(term));
+        const res = mode === 'tv'
+            ? (await api('/search/shows?q=' + encodeURIComponent(term))).map(r => mapShowMeta(r.show))
+            : await searchMovies(term);
         if (seq !== searchSeq) return;
-        searchCache = res.map(r => mapShowMeta(r.show));
+        searchCache = res;
         renderResults();
     } catch (e) {
         if (seq !== searchSeq) return;
-        box.innerHTML = `<div class="empty" style="padding:30px 10px"><b>Couldn't reach the show database</b>Check your internet connection and try again.<button class="manual-link" data-act="manual">Add the show manually instead</button></div>`;
+        lastTerm = '';
+        box.innerHTML = `<div class="empty" style="padding:30px 10px"><b>Couldn't reach the ${mode === 'tv' ? 'show' : 'movie'} database</b>Check your internet connection and try again.<button class="manual-link" data-act="manual">Add it manually instead</button></div>`;
     }
 }
+const movieKey = m => `${m.src}-${m.extId}`;
 function renderResults() {
     const box = $('#results'); if (!box) return;
-    if (!searchCache.length) { box.innerHTML = `<div class="empty" style="padding:30px 10px">No shows found.<button class="manual-link" data-act="manual">Add it manually</button></div>`; return; }
+    if (!searchCache.length) { box.innerHTML = `<div class="empty" style="padding:30px 10px">Nothing found.<button class="manual-link" data-act="manual">Add it manually</button></div>`; return; }
+    if (searchMode === 'movie') {
+        box.innerHTML = searchCache.map((m, i) => {
+            const have = movieById(movieKey(m));
+            return `<div class="result">
+                <div class="poster" ${posterStyle(m)}>${posterInner(m)}</div>
+                <div class="info"><div class="n">${esc(m.name)}</div><div class="m">${esc([m.year, fmtRuntime(m.runtime), m.genres[0]].filter(Boolean).join(' · '))}</div><div class="m">${esc(m.cast)}</div></div>
+                <div class="acts">${have
+                    ? `<span class="in">✓ ${have.list === 'done' ? 'Watched' : 'Watchlist'}</span><button class="btn" data-act="movie" data-id="${esc(have.id)}">Open</button>`
+                    : `<button class="btn primary" data-act="add-movie" data-i="${i}" data-list="plan">+ Watchlist</button><button class="btn" data-act="add-movie" data-i="${i}" data-list="done">✓ Watched</button>`}</div>
+            </div>`;
+        }).join('') + `<button class="manual-link" data-act="manual">Can't find it? Add manually</button>`;
+        return;
+    }
     box.innerHTML = searchCache.map((m, i) => {
         const have = byId('tvm' + m.tvmazeId);
         return `<div class="result">
@@ -720,11 +811,27 @@ async function addResult(btn) {
         toast("Couldn't load episodes. Try again.");
     }
 }
+function addMovie(btn) {
+    const m = searchCache[+btn.dataset.i]; if (!m || movieById(movieKey(m))) return;
+    const list = btn.dataset.list;
+    state.movies.push(Object.assign({}, m, { id: movieKey(m), list, watchedAt: list === 'done' ? [Date.now()] : [], rating: 0, notes: '', added: Date.now() }));
+    save(); renderResults(); render();
+    toast(list === 'done' ? `Marked ${m.name} as watched` : `Added ${m.name} to your watchlist`);
+}
 
 /* manual */
 function openManual() {
-    const el = openSheet(`
-        <div class="sheet-head"><h2>Add manually</h2><button class="x-btn" data-act="close">✕</button></div>
+    const movie = searchMode === 'movie';
+    const el = openSheet(movie ? `
+        <div class="sheet-head"><h2>Add a movie</h2><button class="x-btn" data-act="close">✕</button></div>
+        <div class="sheet-body">
+            <div class="field"><label>Movie title</label><input id="m-name" placeholder="e.g. A film I love"></div>
+            <div class="field"><label>Year</label><input id="m-year" inputmode="numeric" placeholder="2024"></div>
+            <div class="field"><label>Length in minutes</label><input id="m-rt" inputmode="numeric" placeholder="120"></div>
+            <div class="field"><label>List</label><select id="m-list"><option value="plan">Watchlist</option><option value="done">Watched</option></select></div>
+            <button class="btn primary" style="width:100%" data-act="manual-save">Add movie</button>
+        </div>` : `
+        <div class="sheet-head"><h2>Add a show</h2><button class="x-btn" data-act="close">✕</button></div>
         <div class="sheet-body">
             <div class="field"><label>Show name</label><input id="m-name" placeholder="e.g. My favourite drama"></div>
             <div class="field"><label>Episodes per season</label><input id="m-eps" inputmode="numeric" placeholder="10, 10, 8"><div class="hint">One number per season, separated by commas. "12" means one season of 12 episodes.</div></div>
@@ -736,6 +843,15 @@ function openManual() {
 }
 function saveManual() {
     const name = $('#m-name').value.trim();
+    if ($('#m-year')) {
+        if (!name) return toast('Give the movie a title');
+        const list = $('#m-list').value;
+        state.movies.push({ id: 'mm' + Date.now().toString(36), src: 'manual', extId: '', name, year: ($('#m-year').value.match(/\d{4}/) || [''])[0], image: '', cast: '', genres: [], runtime: parseInt($('#m-rt').value, 10) || 0, summary: '', list, watchedAt: list === 'done' ? [Date.now()] : [], rating: 0, notes: '', added: Date.now() });
+        save();
+        history.go(-sheets.length);
+        setTimeout(() => { render(); toast(`Added ${name}`); }, 50);
+        return;
+    }
     const counts = $('#m-eps').value.split(/[,\s]+/).map(n => parseInt(n, 10)).filter(n => n > 0 && n < 1000);
     if (!name) return toast('Give the show a name');
     if (!counts.length) return toast('Enter how many episodes each season has');
@@ -746,6 +862,66 @@ function saveManual() {
     state.shows.push(show); save();
     history.go(-sheets.length);
     setTimeout(() => { render(); toast(`Added ${name}`); }, 50);
+}
+
+/* movies tab + detail */
+let movieFilter = 'plan', movieId = null;
+function movieTile(m) {
+    const sub = m.list === 'done'
+        ? (m.rating ? '★'.repeat(m.rating) : lastSeen(m) ? 'Watched ' + fmtDay(localDate(new Date(lastSeen(m)).toISOString())) : 'Watched')
+        : (m.year || '');
+    const badge = m.list === 'done' ? `<span class="badge good">✓${m.watchedAt.length > 1 ? ' ×' + m.watchedAt.length : ''}</span>` : '';
+    return `<div class="tile" data-act="movie" data-id="${esc(m.id)}">
+        <div class="poster" ${posterStyle(m)}>${posterInner(m)}${badge}</div>
+        <div class="t">${esc(m.name)}</div><div class="sub">${esc(sub)}</div>
+    </div>`;
+}
+function renderMovies() {
+    const plan = state.movies.filter(m => m.list === 'plan').length, done = state.movies.length - plan;
+    setHead('Movies', state.movies.length ? `${plan} to watch · ${done} watched` : '');
+    if (!state.movies.length) {
+        $('#view').innerHTML = `<div class="empty"><div class="big">🎬</div><b>No movies yet</b>Build a watchlist and keep track of every movie you've seen.<br><br><button class="btn primary" data-act="open-search" data-m="movie">Find a movie</button></div>`;
+        return;
+    }
+    const list = state.movies.filter(m => m.list === movieFilter)
+        .sort((a, b) => movieFilter === 'done' ? lastSeen(b) - lastSeen(a) : b.added - a.added);
+    $('#view').innerHTML = `<div class="chips">
+            <button class="chip ${movieFilter === 'plan' ? 'on' : ''}" data-act="mfilter" data-f="plan">Watchlist<span class="n">${plan}</span></button>
+            <button class="chip ${movieFilter === 'done' ? 'on' : ''}" data-act="mfilter" data-f="done">Watched<span class="n">${done}</span></button>
+        </div>
+        ${list.length ? `<div class="grid">${list.map(movieTile).join('')}</div>` : `<div class="empty">${movieFilter === 'plan' ? 'Your watchlist is empty.' : "You haven't marked any movies as watched yet."}</div>`}`;
+}
+function openMovie(id) {
+    if (!movieById(id)) return;
+    movieId = id;
+    openSheet(`<div class="d-backdrop" id="m-bg"></div><div class="sheet-head"><h2></h2><button class="x-btn" data-act="close">✕</button></div><div class="sheet-body" id="mdetail"></div>`, () => { movieId = null; });
+    renderMovie();
+}
+function renderMovie() {
+    const box = $('#mdetail'), m = movieById(movieId); if (!box || !m) return;
+    const bg = $('#m-bg'); if (bg) bg.style.backgroundImage = posterStyle(m).match(/background-image:(.*)"$/)[1].replace(/&#39;/g, "'");
+    const seen = m.watchedAt || [];
+    const link = m.src === 'imdb' ? `https://www.imdb.com/title/${encodeURIComponent(m.extId)}/` : '';
+    box.innerHTML = `
+        <div class="hero">
+            <div class="poster" ${posterStyle(m)}>${posterInner(m)}</div>
+            <div style="min-width:0">
+                <h3>${esc(m.name)}</h3>
+                <div class="m">${esc(['Movie', m.year, fmtRuntime(m.runtime)].filter(Boolean).join(' · '))}</div>
+                <div class="m">${esc((m.genres || []).join(', '))}</div>
+                <div class="stars">${[1, 2, 3, 4, 5].map(n => `<button class="${m.rating >= n ? 'on' : ''}" data-act="m-rate" data-n="${n}" aria-label="${n} stars">★</button>`).join('')}</div>
+            </div>
+        </div>
+        ${seen.length ? `<div class="seen-line">${CHECK_SVG}<span>${seen.length > 1 ? `Watched ${seen.length} times · last ` : 'Watched '}${esc(fmtDay(localDate(new Date(seen[seen.length - 1]).toISOString())))}</span></div>` : ''}
+        <div class="big-act">${m.list === 'plan'
+            ? `<button class="btn primary" data-act="m-watched">${CHECK_SVG}Mark as watched</button>`
+            : `<button class="btn" data-act="m-watched">↻ Watched it again</button><button class="btn" data-act="m-unwatch">Back to watchlist</button>`}</div>
+        ${m.cast ? `<div class="cast"><b>${m.src === 'imdb' ? 'Starring' : ''}</b> ${esc(m.cast)}</div>` : ''}
+        ${m.summary ? `<div class="summary clamp" data-act="unclamp">${esc(m.summary)}</div>` : ''}
+        ${link ? `<a class="ext-link" href="${link}" target="_blank" rel="noopener">Open on IMDb ↗</a>` : ''}
+        <div class="field" style="margin-top:18px"><label>Notes</label><textarea id="m-notes" rows="2" placeholder="Where you watched it, who with, what you thought…">${esc(m.notes)}</textarea></div>
+        <div class="detail-acts"><button class="btn danger" data-act="m-delete">Remove movie</button></div>`;
+    box.querySelector('#m-notes').addEventListener('change', e => { m.notes = e.target.value; save(); });
 }
 
 /* detail */
@@ -827,7 +1003,27 @@ document.addEventListener('click', async e => {
     }
     const show = byId(detailId);
     switch (t.dataset.act) {
-        case 'open-search': openSearch(); break;
+        case 'open-search': openSearch(t.dataset.m); break;
+        case 'mode': setMode(t.dataset.m); setTimeout(() => $('#q') && $('#q').focus(), 0); break;
+        case 'add-movie': addMovie(t); break;
+        case 'movie': openMovie(t.dataset.id); break;
+        case 'mfilter': movieFilter = t.dataset.f; renderMovies(); break;
+        case 'm-rate': { const m = movieById(movieId); m.rating = m.rating === +t.dataset.n ? 0 : +t.dataset.n; save(); renderMovie(); render(); break; }
+        case 'm-watched': {
+            const m = movieById(movieId), again = m.list === 'done';
+            m.list = 'done'; m.watchedAt = (m.watchedAt || []).concat(Date.now()); save(); renderMovie(); render();
+            toast(again ? `Watched ${m.name} again` : `🍿 Watched ${m.name}`, 'Undo', () => { m.watchedAt.pop(); if (!m.watchedAt.length) m.list = 'plan'; save(); renderMovie(); render(); });
+            break;
+        }
+        case 'm-unwatch': { const m = movieById(movieId); m.list = 'plan'; save(); renderMovie(); render(); toast('Moved back to your watchlist'); break; }
+        case 'm-delete': {
+            const m = movieById(movieId);
+            if (!confirm(`Remove ${m.name}?`)) break;
+            const idx = state.movies.indexOf(m);
+            state.movies.splice(idx, 1); save(); history.back(); render();
+            toast(`Removed ${m.name}`, 'Undo', () => { state.movies.splice(idx, 0, m); save(); render(); });
+            break;
+        }
         case 'close': history.back(); break;
         case 'mark-next': markNext(t.dataset.id); break;
         case 'detail': openDetail(t.dataset.id); break;
@@ -895,7 +1091,8 @@ $('#import-file').addEventListener('change', async e => {
     try {
         const d = JSON.parse(await f.text());
         if (!d || !Array.isArray(d.shows)) throw 0;
-        if (!confirm(`Replace your current list (${state.shows.length} shows) with this backup (${d.shows.length} shows)?`)) return;
+        if (!Array.isArray(d.movies)) d.movies = [];
+        if (!confirm(`Replace your current list (${state.shows.length} shows) with this backup (${d.shows.length} shows, ${d.movies.length} movies)?`)) return;
         state = d; save(); render(); toast('Backup restored');
     } catch (err) { toast("That file isn't a TV Shows backup"); }
 });
