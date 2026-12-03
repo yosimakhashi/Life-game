@@ -666,7 +666,7 @@ function renderStats() {
             <button class="btn" data-act="export">Export backup</button>
             <button class="btn" data-act="import">Import backup</button>
         </div>
-        <div class="note">Your list is saved on this device only. Export a backup now and then so you don't lose it. Show data from TVmaze, movie data from IMDb.</div>`;
+        <div class="note">Your list is saved on this device only. Export a backup now and then so you don't lose it. Show data from TVmaze, movie data from Wikipedia.</div>`;
 }
 
 /* ---------------- sheets ---------------- */
@@ -719,34 +719,48 @@ function setMode(m) {
     lastTerm = ''; searchCache = [];
     if (q.value.trim()) doSearch(q.value); else $('#results').innerHTML = searchHint();
 }
+async function wikiMovies(term, retry) {
+    const params = new URLSearchParams({
+        action: 'query', format: 'json', formatversion: '2', origin: '*',
+        generator: 'search', gsrsearch: `${term} hastemplate:"Infobox film"`, gsrlimit: '15',
+        prop: 'pageimages|description|extracts', piprop: 'thumbnail', pithumbsize: '400', pilicense: 'any',
+        exintro: '1', explaintext: '1', exsentences: '3', exlimit: 'max',
+    });
+    const r = await fetch('https://en.wikipedia.org/w/api.php?' + params);
+    if (r.status === 429 && !retry) { await new Promise(res => setTimeout(res, 1200)); return wikiMovies(term, true); }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    return ((d.query && d.query.pages) || []).sort((x, y) => x.index - y.index).map(pg => {
+        const desc = pg.description || '', text = pg.extract || '';
+        const year = ((desc + ' ' + text).match(/\b(18[89]\d|19\d\d|20\d\d)\b/) || [''])[0];
+        const by = desc.match(/\bby (.+)$/);
+        const lang = (text.match(/\b([A-Z][a-z]+)-language\b/) || [])[1] || '';
+        return {
+            src: 'wiki', extId: String(pg.pageid), name: pg.title.replace(/\s*\([^)]*\bfilm\b[^)]*\)$/i, ''), year,
+            image: pg.thumbnail ? pg.thumbnail.source.replace(/\?.*$/, '') : '',
+            cast: by ? 'Directed by ' + by[1] : '', lang, genres: [], runtime: 0, summary: text,
+        };
+    });
+}
+async function itunesMovies(term) {
+    const r = await fetch(`https://itunes.apple.com/search?media=movie&entity=movie&limit=25&term=${encodeURIComponent(term)}`);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    return (d.results || []).map(x => ({
+        src: 'itunes', extId: String(x.trackId), name: x.trackName, year: (x.releaseDate || '').slice(0, 4),
+        image: (x.artworkUrl100 || '').replace(/\/\d+x\d+bb\./, '/400x600bb.'),
+        cast: x.artistName && x.artistName !== 'Unknown' ? 'Directed by ' + x.artistName : '', lang: '',
+        genres: x.primaryGenreName ? [x.primaryGenreName] : [], runtime: x.trackTimeMillis ? Math.round(x.trackTimeMillis / 60000) : 0,
+        summary: x.longDescription || '',
+    }));
+}
 async function searchMovies(term) {
-    // 1) IMDb's public search suggestions (great coverage, posters)  2) Apple iTunes as a backup
-    try {
-        const t = term.toLowerCase();
-        const first = /[a-z0-9]/.test(t[0]) ? t[0] : 'x';
-        const r = await fetch(`https://v3.sg.media-imdb.com/suggestion/${first}/${encodeURIComponent(t)}.json`);
-        if (!r.ok) throw 0;
-        const d = await r.json();
-        const out = (d.d || [])
-            .filter(x => /^tt/.test(x.id) && (['movie', 'tvMovie', 'video', 'short'].includes(x.qid) || /feature|tv movie/i.test(x.q || '')))
-            .map(x => ({
-                src: 'imdb', extId: x.id, name: x.l, year: x.y ? String(x.y) : '',
-                image: x.i && x.i.imageUrl ? x.i.imageUrl.replace(/\._V1_.*\.(jpg|png)$/i, '._V1_QL75_UY450_.$1') : '',
-                cast: x.s || '', genres: [], runtime: 0, summary: '',
-            }));
-        return out;
-    } catch (e) {
-        const r = await fetch(`https://itunes.apple.com/search?media=movie&entity=movie&limit=25&term=${encodeURIComponent(term)}`);
-        if (!r.ok) throw new Error('search failed');
-        const d = await r.json();
-        return (d.results || []).map(x => ({
-            src: 'itunes', extId: String(x.trackId), name: x.trackName, year: (x.releaseDate || '').slice(0, 4),
-            image: (x.artworkUrl100 || '').replace(/\/\d+x\d+bb\./, '/400x600bb.'),
-            cast: x.artistName && x.artistName !== 'Unknown' ? 'Directed by ' + x.artistName : '',
-            genres: x.primaryGenreName ? [x.primaryGenreName] : [], runtime: x.trackTimeMillis ? Math.round(x.trackTimeMillis / 60000) : 0,
-            summary: x.longDescription || '',
-        }));
-    }
+    // Wikipedia first (posters, year, director, summary; allows browser requests), iTunes as a backup
+    let res = null;
+    try { res = await wikiMovies(term); } catch (e) {}
+    if (res && res.length) return res;
+    try { const alt = await itunesMovies(term); if (alt.length || res) return alt; } catch (e) { if (res) return res; }
+    throw new Error('search failed');
 }
 async function doSearch(term) {
     const box = $('#results'); if (!box) return;
@@ -778,7 +792,7 @@ function renderResults() {
             const have = movieById(movieKey(m));
             return `<div class="result">
                 <div class="poster" ${posterStyle(m)}>${posterInner(m)}</div>
-                <div class="info"><div class="n">${esc(m.name)}</div><div class="m">${esc([m.year, fmtRuntime(m.runtime), m.genres[0]].filter(Boolean).join(' · '))}</div><div class="m">${esc(m.cast)}</div></div>
+                <div class="info"><div class="n">${esc(m.name)}</div><div class="m">${esc([m.year, m.lang, fmtRuntime(m.runtime), m.genres[0]].filter(Boolean).join(' · '))}</div><div class="m">${esc(m.cast)}</div></div>
                 <div class="acts">${have
                     ? `<span class="in">✓ ${have.list === 'done' ? 'Watched' : 'Watchlist'}</span><button class="btn" data-act="movie" data-id="${esc(have.id)}">Open</button>`
                     : `<button class="btn primary" data-act="add-movie" data-i="${i}" data-list="plan">+ Watchlist</button><button class="btn" data-act="add-movie" data-i="${i}" data-list="done">✓ Watched</button>`}</div>
@@ -901,13 +915,13 @@ function renderMovie() {
     const box = $('#mdetail'), m = movieById(movieId); if (!box || !m) return;
     const bg = $('#m-bg'); if (bg) bg.style.backgroundImage = posterStyle(m).match(/background-image:(.*)"$/)[1].replace(/&#39;/g, "'");
     const seen = m.watchedAt || [];
-    const link = m.src === 'imdb' ? `https://www.imdb.com/title/${encodeURIComponent(m.extId)}/` : '';
+    const link = m.src === 'imdb' ? `https://www.imdb.com/title/${encodeURIComponent(m.extId)}/` : m.src === 'wiki' ? `https://en.wikipedia.org/?curid=${encodeURIComponent(m.extId)}` : '';
     box.innerHTML = `
         <div class="hero">
             <div class="poster" ${posterStyle(m)}>${posterInner(m)}</div>
             <div style="min-width:0">
                 <h3>${esc(m.name)}</h3>
-                <div class="m">${esc(['Movie', m.year, fmtRuntime(m.runtime)].filter(Boolean).join(' · '))}</div>
+                <div class="m">${esc(['Movie', m.year, m.lang, fmtRuntime(m.runtime)].filter(Boolean).join(' · '))}</div>
                 <div class="m">${esc((m.genres || []).join(', '))}</div>
                 <div class="stars">${[1, 2, 3, 4, 5].map(n => `<button class="${m.rating >= n ? 'on' : ''}" data-act="m-rate" data-n="${n}" aria-label="${n} stars">★</button>`).join('')}</div>
             </div>
@@ -918,7 +932,7 @@ function renderMovie() {
             : `<button class="btn" data-act="m-watched">↻ Watched it again</button><button class="btn" data-act="m-unwatch">Back to watchlist</button>`}</div>
         ${m.cast ? `<div class="cast"><b>${m.src === 'imdb' ? 'Starring' : ''}</b> ${esc(m.cast)}</div>` : ''}
         ${m.summary ? `<div class="summary clamp" data-act="unclamp">${esc(m.summary)}</div>` : ''}
-        ${link ? `<a class="ext-link" href="${link}" target="_blank" rel="noopener">Open on IMDb ↗</a>` : ''}
+        ${link ? `<a class="ext-link" href="${link}" target="_blank" rel="noopener">Open on ${m.src === 'wiki' ? 'Wikipedia' : 'IMDb'} ↗</a>` : ''}
         <div class="field" style="margin-top:18px"><label>Notes</label><textarea id="m-notes" rows="2" placeholder="Where you watched it, who with, what you thought…">${esc(m.notes)}</textarea></div>
         <div class="detail-acts"><button class="btn danger" data-act="m-delete">Remove movie</button></div>`;
     box.querySelector('#m-notes').addEventListener('change', e => { m.notes = e.target.value; save(); });
