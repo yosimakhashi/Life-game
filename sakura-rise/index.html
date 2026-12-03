@@ -573,9 +573,9 @@ $("#mClose").onclick = () => $("#modal").classList.remove("show");
 
 // ---------- My photo (private) ----------
 // Stored only in this browser; never part of the website files.
-// Two private slots: "u" = Unlocks gallery, "h" = Heroines tab.
-const MINE_KEYS = { u: "sakuraRise.myPhoto", h: "sakuraRise.heroPhoto" };
-const MINE_DEFAULT = { u: "My photo", h: "My heroine" };
+const MINE_KEYS = { u: "sakuraRise.myPhoto" };
+const MINE_DEFAULT = { u: "My photo" };
+try { localStorage.removeItem("sakuraRise.heroPhoto"); } catch {} // old Heroines-tab photo slot, removed
 let mineSlot = "u";
 const readMine = (slot = "u") => { try { return JSON.parse(localStorage.getItem(MINE_KEYS[slot])) || {}; } catch { return {}; } };
 function mineCard(slot = "u") {
@@ -761,7 +761,6 @@ function render() {
       ${got ? "" : `<div class="lock"><b>🔒 ${esc(h.name)}</b><span>Defeat ${LEVELS[l].enemy}</span></div>`}
     </button>`;
   }).join("");
-  $("#legList").insertAdjacentHTML("afterbegin", mineCard("h"));
   $("#legCount").textContent = Math.min(cl, HEROES.length) + " / " + HEROES.length + " unlocked.";
 
   // Unlocks gallery: points based (see unlockOwned).
