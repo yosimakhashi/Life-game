@@ -572,24 +572,27 @@ function modal(kicker, title, text, img) {
 $("#mClose").onclick = () => $("#modal").classList.remove("show");
 
 // ---------- My photo (private) ----------
-// Stored only in this browser under MINE_KEY; never part of the website files.
-const MINE_KEY = "sakuraRise.myPhoto";
-const readMine = () => { try { return JSON.parse(localStorage.getItem(MINE_KEY)) || {}; } catch { return {}; } };
-function mineCard() {
-  const m = readMine();
-  const art = m.img ? `<img class="unlock-photo" src="${m.img}" alt="${esc(m.name || "My photo")}">`
+// Stored only in this browser; never part of the website files.
+// Two private slots: "u" = Unlocks gallery, "h" = Heroines tab.
+const MINE_KEYS = { u: "sakuraRise.myPhoto", h: "sakuraRise.heroPhoto" };
+const MINE_DEFAULT = { u: "My photo", h: "My heroine" };
+let mineSlot = "u";
+const readMine = (slot = "u") => { try { return JSON.parse(localStorage.getItem(MINE_KEYS[slot])) || {}; } catch { return {}; } };
+function mineCard(slot = "u") {
+  const m = readMine(slot), def = MINE_DEFAULT[slot];
+  const art = m.img ? `<img class="unlock-photo" src="${m.img}" alt="${esc(m.name || def)}">`
                     : `<span class="mine-empty">＋<small>ADD YOUR PHOTO</small></span>`;
-  return `<div class="unlock-card owned mine" style="--u1:#ff6fae;--u2:#35102b">
+  return `<div class="unlock-card owned mine" data-slot="${slot}" style="--u1:#ff6fae;--u2:#35102b">
     <span class="unlock-ribbon">UNLOCKED</span>
     <button class="mine-view" data-mine="${m.img ? "view" : "pick"}" aria-label="${m.img ? "View photo" : "Add your photo"}"><span class="unlock-art">${art}</span></button>
-    <span class="unlock-meta"><span class="unlock-name">${esc(m.name || "My photo")}</span>
+    <span class="unlock-meta"><span class="unlock-name">${esc(m.name || def)}</span>
       <span class="unlock-sub">${m.img ? "Private · only on this device" : "Tap to add · stays on this device"}</span>
       ${m.img ? `<span class="mine-acts"><button data-mine="name">Name</button><button data-mine="pick">Change</button><button data-mine="remove">Remove</button></span>` : ""}
     </span>
   </div>`;
 }
-function saveMine(m) {
-  try { localStorage.setItem(MINE_KEY, JSON.stringify(m)); return true; }
+function saveMine(m, slot = "u") {
+  try { localStorage.setItem(MINE_KEYS[slot], JSON.stringify(m)); return true; }
   catch { toast("Not enough space in this browser for that photo"); return false; }
 }
 // Shrink the chosen photo so it fits comfortably in browser storage.
@@ -613,22 +616,23 @@ $("#mineFile").onchange = async e => {
   e.target.value = "";
   if (!f) return;
   try {
-    const img = await shrinkPhoto(f), m = readMine();
-    if (saveMine({ ...m, img })) { toast("Photo added · saved only on this device"); SFX.achieve(); render(); }
+    const slot = mineSlot, img = await shrinkPhoto(f), m = readMine(slot);
+    if (saveMine({ ...m, img }, slot)) { toast("Photo added · saved only on this device"); SFX.achieve(); render(); }
   } catch { toast("Could not read that photo"); }
 };
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-mine]");
   if (!b) return;
   e.stopPropagation();
-  const m = readMine(), act = b.dataset.mine;
-  if (act === "pick") $("#mineFile").click();
-  else if (act === "view") openUnlockLightbox(b.closest(".unlock-card"), m.name || "My photo");
+  const slot = b.closest("[data-slot]")?.dataset.slot || "u";
+  const m = readMine(slot), act = b.dataset.mine;
+  if (act === "pick") { mineSlot = slot; $("#mineFile").click(); }
+  else if (act === "view") openUnlockLightbox(b.closest(".unlock-card"), m.name || MINE_DEFAULT[slot]);
   else if (act === "name") {
     const v = prompt("Name for this card", m.name || "");
-    if (v !== null) { saveMine({ ...m, name: v.trim().slice(0, 40) }); render(); }
+    if (v !== null) { saveMine({ ...m, name: v.trim().slice(0, 40) }, slot); render(); }
   } else if (act === "remove" && confirm("Remove this photo from this device?")) {
-    try { localStorage.removeItem(MINE_KEY); } catch {}
+    try { localStorage.removeItem(MINE_KEYS[slot]); } catch {}
     render();
   }
 }, true);
@@ -760,6 +764,7 @@ function render() {
       ${got ? "" : `<div class="lock"><b>🔒 ${esc(h.name)}</b><span>Defeat ${LEVELS[l].enemy}</span></div>`}
     </button>`;
   }).join("");
+  $("#legList").insertAdjacentHTML("afterbegin", mineCard("h"));
   $("#legCount").textContent = Math.min(cl, HEROES.length) + " / " + HEROES.length + " unlocked.";
 
   // Unlocks gallery: points based (see unlockOwned).
