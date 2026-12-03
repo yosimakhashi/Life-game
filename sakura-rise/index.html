@@ -580,14 +580,14 @@ let mineSlot = "u";
 const readMine = (slot = "u") => { try { return JSON.parse(localStorage.getItem(MINE_KEYS[slot])) || {}; } catch { return {}; } };
 function mineCard(slot = "u") {
   const m = readMine(slot), def = MINE_DEFAULT[slot];
-  const art = m.img ? `<img class="unlock-photo" src="${m.img}" alt="${esc(m.name || def)}">`
+  const art = m.img ? `<img class="unlock-photo" src="${m.img}" alt="${esc(def)}">`
                     : `<span class="mine-empty">＋<small>ADD YOUR PHOTO</small></span>`;
   return `<div class="unlock-card owned mine" data-slot="${slot}" style="--u1:#ff6fae;--u2:#35102b">
     <span class="unlock-ribbon">UNLOCKED</span>
     <button class="mine-view" data-mine="${m.img ? "view" : "pick"}" aria-label="${m.img ? "View photo" : "Add your photo"}"><span class="unlock-art">${art}</span></button>
-    <span class="unlock-meta"><span class="unlock-name">${esc(m.name || def)}</span>
+    <span class="unlock-meta"><span class="unlock-name">${esc(def)}</span>
       <span class="unlock-sub">${m.img ? "Private · only on this device" : "Tap to add · stays on this device"}</span>
-      ${m.img ? `<span class="mine-acts"><button data-mine="name">Name</button><button data-mine="pick">Change</button><button data-mine="remove">Remove</button></span>` : ""}
+      ${m.img ? `<span class="mine-acts"><button data-mine="pick">Change</button><button data-mine="remove">Remove</button></span>` : ""}
     </span>
   </div>`;
 }
@@ -627,11 +627,8 @@ document.addEventListener("click", e => {
   const slot = b.closest("[data-slot]")?.dataset.slot || "u";
   const m = readMine(slot), act = b.dataset.mine;
   if (act === "pick") { mineSlot = slot; $("#mineFile").click(); }
-  else if (act === "view") openUnlockLightbox(b.closest(".unlock-card"), m.name || MINE_DEFAULT[slot]);
-  else if (act === "name") {
-    const v = prompt("Name for this card", m.name || "");
-    if (v !== null) { saveMine({ ...m, name: v.trim().slice(0, 40) }, slot); render(); }
-  } else if (act === "remove" && confirm("Remove this photo from this device?")) {
+  else if (act === "view") openUnlockLightbox(b.closest(".unlock-card"), MINE_DEFAULT[slot]);
+  else if (act === "remove" && confirm("Remove this photo from this device?")) {
     try { localStorage.removeItem(MINE_KEYS[slot]); } catch {}
     render();
   }
