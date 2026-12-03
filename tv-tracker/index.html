@@ -264,6 +264,12 @@ img { display: block; }
 .big-act { display: flex; gap: 10px; margin: 4px 0 14px; }
 .big-act .btn { flex: 1; padding: 14px; border-radius: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .big-act .btn svg { width: 20px; height: 20px; }
+.backup-card { display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg, rgba(122,167,255,0.16), rgba(124,92,255,0.14)); border: 1px solid rgba(122,167,255,0.3); border-radius: 18px; padding: 14px; margin: 4px 0 14px; }
+.backup-card .ic { font-size: 1.8rem; flex: none; }
+.backup-card .tx { flex: 1; min-width: 0; font-size: 0.88rem; color: var(--dim); }
+.backup-card .tx b { display: block; color: var(--text); font-size: 0.98rem; margin-bottom: 2px; }
+.backup-card .bacts { display: flex; gap: 8px; margin-top: 10px; }
+.backup-card .bacts .btn { padding: 8px 14px; font-size: 0.85rem; }
 .seen-line { display: flex; align-items: center; gap: 10px; background: var(--good-soft); color: var(--good); border-radius: 14px; padding: 12px 14px; font-weight: 600; margin-bottom: 10px; }
 .seen-line svg { width: 20px; height: 20px; flex: none; }
 .cast { color: var(--dim); font-size: 0.88rem; margin: 10px 0 0; }
@@ -291,6 +297,22 @@ img { display: block; }
 .tasteline b { color: var(--text); }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .pills span { background: rgba(255,255,255,0.08); color: var(--text); font-size: 0.78rem; font-weight: 600; padding: 4px 10px; border-radius: 99px; }
+
+/* surprise me */
+.dice-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; margin-top: 12px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(135deg, rgba(245,184,74,0.22), rgba(255,107,107,0.16)); border: 1px solid rgba(245,184,74,0.35); }
+.dice-card .d { font-size: 2rem; transition: transform .4s; }
+.dice-card:active .d { transform: rotate(180deg) scale(0.9); }
+.dice-card .tx { flex: 1; color: var(--dim); font-size: 0.85rem; }
+.dice-card .tx b { display: block; color: var(--text); font-size: 1.05rem; }
+.dice-card .go { color: var(--accent); font-weight: 800; font-size: 1.3rem; }
+.chip.dice { margin-left: auto; color: var(--accent); border-color: rgba(245,184,74,0.4); }
+.rnd-ctl { position: relative; z-index: 1; padding: 0 16px; }
+.rnd-ctl .seg { margin: 0 0 8px; }
+.rnd-ctl .seg.small button { padding: 7px 0; font-size: 0.82rem; }
+.reason { display: inline-block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
+.spin .poster { animation: pulse .12s ease-in-out; }
+@keyframes pulse { from { transform: scale(0.94); opacity: .6; } to { transform: none; opacity: 1; } }
+.reroll { width: 100%; margin-top: 16px; padding: 14px; border-radius: 16px; font-weight: 700; font-size: 1rem; }
 
 /* toast */
 .toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); z-index: 60; background: #f1eff7; color: #12111a; padding: 11px 14px 11px 16px; border-radius: 14px; font-weight: 600; font-size: 0.9rem; display: flex; gap: 12px; align-items: center; opacity: 0; pointer-events: none; transition: all .2s; width: max-content; max-width: calc(100% - 32px); box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
@@ -502,6 +524,32 @@ function emptyLibrary() {
     return `<div class="empty"><div class="big">📺</div><b>Nothing here yet</b>Tap <b style="display:inline;color:var(--accent)">+</b> to search for a TV show or movie and start tracking.<br><br><button class="btn primary" data-act="open-search">Find something to watch</button></div>`;
 }
 
+/* backup reminder: monthly, or a week after you start if you've never backed up */
+function libraryStart() { return Math.min(Date.now(), ...state.shows.map(s => s.added || Date.now()), ...state.movies.map(m => m.added || Date.now())); }
+function backupDue() {
+    if (!state.shows.length && !state.movies.length) return false;
+    if (state.backupSnooze && Date.now() < state.backupSnooze) return false;
+    const last = state.lastBackup || 0;
+    return last ? Date.now() - last > 30 * 864e5 : Date.now() - libraryStart() > 7 * 864e5;
+}
+function daysAgo(t) { const d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; }
+function backupCard() {
+    if (!backupDue()) return '';
+    const n = state.shows.length + state.movies.length;
+    return `<div class="backup-card"><div class="ic">💾</div><div class="tx"><b>Time for a backup</b>${state.lastBackup ? `Your last backup was ${daysAgo(state.lastBackup)}.` : "You haven't backed up yet."} Save a copy of your list (${n} title${n === 1 ? '' : 's'}) so you never lose it.
+        <div class="bacts"><button class="btn primary" data-act="export">Back up now</button><button class="btn" data-act="backup-later">Later</button></div></div></div>`;
+}
+function doExport() {
+    state.lastBackup = Date.now(); delete state.backupSnooze; save();
+    const blob = new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `tv-shows-backup-${todayStr()}.json`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    render();
+    toast('Backup saved — keep the file somewhere safe like Google Drive');
+}
+
 function renderNext() {
     const watching = state.shows.filter(s => s.list === 'watching');
     const ready = [], waiting = [], caught = [];
@@ -515,7 +563,7 @@ function renderNext() {
     setHead('Up Next', ready.length ? `${unseen} episode${unseen === 1 ? '' : 's'} to watch across ${ready.length} show${ready.length === 1 ? '' : 's'}` : '', greeting());
 
     if (!state.shows.length && !state.movies.length) { $('#view').innerHTML = emptyLibrary(); return; }
-    let h = '';
+    let h = backupCard();
     if (!watching.length) h += `<div class="empty" style="padding:36px 20px"><div class="big">🍿</div><b>No shows in Watching</b>Pick something from your list, or add a new show.<br><br><button class="btn" data-tab="shows">Open My Shows</button></div>`;
     if (ready.length) {
         h += featureCard(ready[0]);
@@ -692,7 +740,7 @@ function renderStats() {
             <button class="btn" data-act="export">Export backup</button>
             <button class="btn" data-act="import">Import backup</button>
         </div>
-        <div class="note">Your list is saved on this device only. Export a backup now and then so you don't lose it. Show data from TVmaze, movie data from Wikipedia.</div>`;
+        <div class="note">${state.lastBackup ? `Last backup: ${daysAgo(state.lastBackup)}. ` : 'No backup yet. '}Your list is saved on this device only, so export a backup now and then — the app will remind you once a month. Show data from TVmaze, movie data from Wikipedia.</div>`;
 }
 
 /* ---------------- sheets ---------------- */
@@ -932,6 +980,7 @@ function renderMovies() {
     $('#view').innerHTML = `<div class="chips">
             <button class="chip ${movieFilter === 'plan' ? 'on' : ''}" data-act="mfilter" data-f="plan">Watchlist<span class="n">${plan}</span></button>
             <button class="chip ${movieFilter === 'done' ? 'on' : ''}" data-act="mfilter" data-f="done">Watched<span class="n">${done}</span></button>
+            <button class="chip dice" data-act="random" data-kind="movie">🎲 Pick one</button>
         </div>
         ${list.length ? `<div class="grid">${list.map(movieTile).join('')}</div>` : `<div class="empty">${movieFilter === 'plan' ? 'Your watchlist is empty.' : "You haven't marked any movies as watched yet."}</div>`}`;
 }
@@ -991,7 +1040,7 @@ function compactShow(sh) {
         image: sh.image ? (sh.image.medium || sh.image.original).replace(/^http:/, 'https:') : '',
         genres: sh.genres || [], rating: (sh.rating && sh.rating.average) || 0, weight: sh.weight || 0, language: sh.language || '',
         network: (sh.network && sh.network.name) || (sh.webChannel && sh.webChannel.name) || '', status: sh.status || '',
-        summary: stripHtml(sh.summary).slice(0, 400),
+        summary: (t => t.length > 420 ? t.slice(0, 400).replace(/\s+\S*$/, '') + '…' : t)(stripHtml(sh.summary)),
     };
 }
 const filmItem = pg => Object.assign({ kind: 'movie' }, mapWikiFilm(pg));
@@ -1173,7 +1222,8 @@ function renderDiscover() {
     const taste = (ms.length || ss.length)
         ? `<div class="tasteline"><b>Your taste</b> — learned from what you watch and rate.${pills.length ? `<div class="pills">${pills.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}</div>`
         : `<div class="tasteline"><b>Tip:</b> add and rate a few shows and movies you love, and this page will start picking things just for you.</div>`;
-    $('#view').innerHTML = taste + curRows.map(r => `<section class="row"><div class="row-h"><h3>${esc(r.title)}</h3></div><div class="row-sub">${esc(r.sub)}</div><div id="row-${r.id}">${rowBody(r)}</div></section>`).join('');
+    const dice = `<button class="dice-card" data-act="random"><span class="d">🎲</span><span class="tx"><b>Can't decide? Surprise me</b>Get a random movie or show, from your lists or something new</span><span class="go">›</span></button>`;
+    $('#view').innerHTML = dice + taste + curRows.map(r => `<section class="row"><div class="row-h"><h3>${esc(r.title)}</h3></div><div class="row-sub">${esc(r.sub)}</div><div id="row-${r.id}">${rowBody(r)}</div></section>`).join('');
     curRows.forEach(loadRow);
 }
 
@@ -1183,6 +1233,9 @@ async function openPreview(it) {
     previewItem = it;
     openSheet(`<div class="d-backdrop" id="p-bg"></div><div class="sheet-head"><h2></h2><button class="x-btn" data-act="close">✕</button></div><div class="sheet-body" id="pdetail"></div>`, () => { previewItem = null; });
     renderPreview();
+    enrichPreview(it);
+}
+async function enrichPreview(it) {
     try {
         if (it.kind === 'movie' && !it.summary) {
             const d = await wiki({ pageids: it.extId, prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '4' });
@@ -1209,6 +1262,7 @@ function renderPreview() {
         <div class="hero">
             <div class="poster" ${posterStyle(it)}>${posterInner(it)}</div>
             <div style="min-width:0">
+                ${it.reason ? `<span class="reason">${esc(it.reason)}</span>` : ''}
                 <h3>${esc(it.name)}</h3>
                 <div class="m">${esc(meta.filter(Boolean).join(' · '))}</div>
                 <div class="m">${esc((it.genres || []).join(', '))}</div>
@@ -1239,6 +1293,88 @@ async function previewAdd(btn) {
         }
         renderPreview(); render();
     } catch (e) { renderPreview(); toast("Couldn't add that show. Try again."); }
+}
+
+/* surprise me */
+let rnd = { kind: 'any', src: 'list' }, lastPick = '', spinTimer = null;
+function listCandidates(kind) {
+    const out = [];
+    if (kind !== 'tv') state.movies.filter(m => m.list === 'plan').forEach(m => out.push(Object.assign({ kind: 'movie' }, m, { reason: 'From your watchlist', w: 2 })));
+    if (kind !== 'movie') state.shows.forEach(s => {
+        const ep = nextEp(s);
+        const base = { kind: 'tv', tvmazeId: s.tvmazeId, name: s.name, year: s.year, image: s.image, genres: s.genres, network: s.network, rating: 0, summary: s.summary, status: s.status };
+        if (s.list === 'plan') out.push(Object.assign(base, { reason: 'On your plan to watch list', w: 2 }));
+        else if (s.list === 'watching' && ep && aired(ep)) out.push(Object.assign(base, { reason: `Continue · ${code(ep)} is next`, w: 1 }));
+    });
+    return out;
+}
+async function newCandidates(kind) {
+    const rows = (curRows.length ? curRows : discoverRows().map(r => (r.key = r.id + '|' + r.sub, r)));
+    const why = { 'fy-movies': r => r.sub, 'fy-tv': r => r.sub, 'trend-m': () => 'Trending now', 'trend-tv': () => 'Trending now', lang: r => r.title, stream: () => 'New on streaming', 'pop-m': () => 'Popular right now', 'top-tv': () => 'Top rated show', oscar: () => 'Oscar Best Picture winner' };
+    const res = await Promise.allSettled(rows.map(async r => {
+        const items = rowData[r.key] || await r.load();
+        rowData[r.key] = items;
+        return items.map(it => Object.assign({}, it, { reason: (why[r.id] || (() => ''))(r), w: r.id.startsWith('fy') || r.id === 'lang' ? 3 : 1 }));
+    }));
+    const seen = new Set(), out = [];
+    res.forEach(x => x.status === 'fulfilled' && x.value.forEach(it => {
+        const k = it.kind + ':' + it.name.toLowerCase();
+        if ((kind === 'any' || kind === it.kind) && !seen.has(k) && !ownedItem(it)) { seen.add(k); out.push(it); }
+    }));
+    if (!out.length && res.every(x => x.status === 'rejected')) throw new Error('offline');
+    return out;
+}
+function weightedPick(list) {
+    const pool = list.length > 1 ? list.filter(it => it.kind + it.name !== lastPick) : list;
+    let total = pool.reduce((a, it) => a + (it.w || 1), 0), r = Math.random() * total;
+    for (const it of pool) { r -= it.w || 1; if (r <= 0) return it; }
+    return pool[pool.length - 1];
+}
+function openRandom(kind, src) {
+    rnd.kind = kind || rnd.kind;
+    rnd.src = src || (listCandidates(rnd.kind).length ? 'list' : 'new');
+    openSheet(`<div class="d-backdrop" id="p-bg"></div>
+        <div class="sheet-head"><h2>🎲 Surprise me</h2><button class="x-btn" data-act="close">✕</button></div>
+        <div class="rnd-ctl">
+            <div class="seg" id="rnd-src"><button data-act="rnd-src" data-v="list">From my lists</button><button data-act="rnd-src" data-v="new">Something new</button></div>
+            <div class="seg small" id="rnd-kind"><button data-act="rnd-kind" data-v="any">Anything</button><button data-act="rnd-kind" data-v="movie">🎬 Movie</button><button data-act="rnd-kind" data-v="tv">📺 Show</button></div>
+        </div>
+        <div class="sheet-body"><div id="pdetail"></div><button class="btn reroll" data-act="rnd-go">🎲 Pick again</button></div>`, () => { previewItem = null; clearInterval(spinTimer); });
+    rollRandom();
+}
+async function rollRandom() {
+    document.querySelectorAll('#rnd-src button').forEach(b => b.classList.toggle('on', b.dataset.v === rnd.src));
+    document.querySelectorAll('#rnd-kind button').forEach(b => b.classList.toggle('on', b.dataset.v === rnd.kind));
+    const box = $('#pdetail'); if (!box) return;
+    clearInterval(spinTimer); previewItem = null;
+    let list;
+    if (rnd.src === 'list') list = listCandidates(rnd.kind);
+    else {
+        box.innerHTML = '<div class="spinner"></div><div class="empty" style="padding:0 20px 20px">Finding something good…</div>';
+        try { list = await newCandidates(rnd.kind); } catch (e) { list = null; }
+        if (!$('#pdetail')) return;
+    }
+    if (!list || !list.length) {
+        const what = rnd.kind === 'movie' ? 'movies' : rnd.kind === 'tv' ? 'shows' : 'movies or shows';
+        box.innerHTML = list === null
+            ? `<div class="empty"><div class="big">📡</div><b>Couldn't load suggestions</b>Check your internet connection, or pick from your own lists.</div>`
+            : rnd.src === 'list'
+                ? `<div class="empty"><div class="big">🍿</div><b>No ${what} waiting on your lists</b>Add some to your watchlist, or try <b style="display:inline;color:var(--accent)">Something new</b>.</div>`
+                : `<div class="empty"><div class="big">🤷</div><b>Nothing new to suggest</b>You've already got everything here on your lists!</div>`;
+        return;
+    }
+    const pick = weightedPick(list);
+    lastPick = pick.kind + pick.name;
+    // quick shuffle through a few posters, then land on the pick
+    let n = 0;
+    const flashes = Math.min(8, list.length > 1 ? 8 : 0);
+    const show = it => {
+        box.innerHTML = `<div class="hero spin"><div class="poster" ${posterStyle(it)}>${posterInner(it)}</div><div style="min-width:0"><span class="reason">Picking…</span><h3>${esc(it.name)}</h3></div></div>`;
+        const bg = $('#p-bg'); if (bg) bg.style.backgroundImage = posterStyle(it).match(/background-image:(.*)"$/)[1].replace(/&#39;/g, "'");
+    };
+    const land = () => { clearInterval(spinTimer); previewItem = pick; renderPreview(); enrichPreview(pick); };
+    if (!flashes) return land();
+    spinTimer = setInterval(() => { if (!$('#pdetail')) return clearInterval(spinTimer); if (++n > flashes) return land(); show(list[Math.floor(Math.random() * list.length)]); }, 90);
 }
 
 /* detail */
@@ -1326,6 +1462,10 @@ document.addEventListener('click', async e => {
         case 'dprev': if (dItems[t.dataset.k]) openPreview(dItems[t.dataset.k]); break;
         case 'dretry': { const r = curRows.find(x => x.id === t.dataset.r); if (r) { delete rowErr[r.id]; t.parentElement.innerHTML = rowBody(r); loadRow(r); } break; }
         case 'p-add': previewAdd(t); break;
+        case 'random': openRandom(t.dataset.kind || 'any', t.dataset.kind === 'movie' && state.movies.some(m => m.list === 'plan') ? 'list' : undefined); break;
+        case 'rnd-src': rnd.src = t.dataset.v; rollRandom(); break;
+        case 'rnd-kind': rnd.kind = t.dataset.v; rollRandom(); break;
+        case 'rnd-go': rollRandom(); break;
         case 'p-open': {
             const own = ownedItem(previewItem); if (!own) break;
             history.back();
@@ -1400,14 +1540,8 @@ document.addEventListener('click', async e => {
             toast(`Removed ${copy.name}`, 'Undo', () => { state.shows.splice(idx, 0, copy); save(); render(); });
             break;
         }
-        case 'export': {
-            const blob = new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob); a.download = `tv-shows-backup-${todayStr()}.json`;
-            document.body.append(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-            break;
-        }
+        case 'export': doExport(); break;
+        case 'backup-later': state.backupSnooze = Date.now() + 7 * 864e5; save(); render(); toast("OK, I'll remind you in a week"); break;
         case 'import': $('#import-file').click(); break;
     }
 });
