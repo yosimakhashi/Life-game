@@ -97,6 +97,17 @@ input[type=datetime-local] { width: 100%; background: var(--concrete-2); color: 
 @keyframes bump { 0%{transform:scale(1)} 30%{transform:scale(1.18) rotate(-2deg); color: var(--blood)} 100%{transform:scale(1)} }
 .clock { font-size: 22px; letter-spacing: .08em; margin-top: 4px; }
 .clock b { color: var(--amber); font-weight: 400; }
+.unit { font-family: 'Anton', sans-serif; font-size: 26px; letter-spacing: .06em; margin-top: 2px; }
+.since { font-size: 13px; color: var(--dim); margin-top: 8px; }
+.exact { font-size: 15px; margin-top: 4px; }
+.exact b { color: var(--amber); font-weight: 400; }
+.nextBox { margin: 14px 4px 2px; text-align: left; }
+.nextTop { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.nextTop b { font-family: 'Anton', sans-serif; font-weight: 400; letter-spacing: .04em; font-size: 15px; }
+.nextBar { height: 14px; background: #000; outline: 1px solid var(--line); margin: 6px 0 4px; position: relative; overflow: hidden; }
+.nextBar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--blood-dark), var(--blood)); transition: width .6s; }
+.nextSub { font-size: 12px; color: var(--dim); }
+.stats.top { margin-top: 10px; }
 .rankTag { display: inline-block; margin-top: 10px; background: var(--tape); color: #1a1310; padding: 4px 12px; font-family: 'Anton', sans-serif; letter-spacing: .1em; font-size: 16px; transform: rotate(-1.5deg); box-shadow: 2px 2px 0 rgba(0,0,0,.5); }
 
 /* ---------- Arena ---------- */
@@ -189,7 +200,7 @@ input[type=datetime-local] { width: 100%; background: var(--concrete-2); color: 
 .rule { margin-top: 14px; padding: 14px 16px; border-left: 4px solid var(--blood); background: var(--concrete); font-size: 15px; line-height: 1.45; }
 .rule .n { font-family: 'Anton', sans-serif; color: var(--blood); letter-spacing: .1em; font-size: 13px; display: block; margin-bottom: 4px; }
 
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .stat { background: var(--concrete); border: 1px solid var(--line); padding: 10px 4px; text-align: center; border-radius: 3px; flex: 1; }
 .stat .v { font-family: 'Anton', sans-serif; font-size: 24px; }
 .stat .k { font-size: 10px; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; margin-top: 2px; }
@@ -348,11 +359,23 @@ h2 span { color: var(--blood); }
     <!-- ============ FIGHT SCREEN ============ -->
     <section id="fightScreen" class="hidden">
         <div class="card counter">
-            <div class="label">Round</div>
+            <div class="label">Current streak</div>
             <div class="dayBig" id="dayBig">0</div>
-            <div class="label">days clean</div>
-            <div class="clock" id="clock">00<b>h</b> 00<b>m</b> 00<b>s</b></div>
+            <div class="unit" id="dayUnit">DAYS CLEAN</div>
+            <div class="exact" id="clock"></div>
+            <div class="since" id="since"></div>
+            <div class="nextBox">
+                <div class="nextTop"><span>Next milestone: <b id="nextName"></b></span><b id="nextCount"></b></div>
+                <div class="nextBar"><i id="nextBar"></i></div>
+                <div class="nextSub" id="nextSub"></div>
+            </div>
             <div class="rankTag" id="rankTag">RECRUIT</div>
+        </div>
+
+        <div class="stats top">
+            <div class="stat"><div class="v" id="sBest">0</div><div class="k">Best streak</div></div>
+            <div class="stat"><div class="v" id="sTotal">0</div><div class="k">Total clean days</div></div>
+            <div class="stat"><div class="v" id="sFights">1</div><div class="k">Attempt #</div></div>
         </div>
 
         <div class="arena" id="arena" aria-label="Arena">
@@ -389,10 +412,8 @@ h2 span { color: var(--blood); }
         <div class="rule" id="rule"></div>
 
         <div class="stats">
-            <div class="stat"><div class="v" id="sBest">0</div><div class="k">Best</div></div>
-            <div class="stat"><div class="v" id="sKO">0</div><div class="k">KOs</div></div>
-            <div class="stat"><div class="v" id="sUrge">0</div><div class="k">Urges beat</div></div>
-            <div class="stat"><div class="v" id="sFights">1</div><div class="k">Fight #</div></div>
+            <div class="stat"><div class="v" id="sKO">0</div><div class="k">Milestones hit</div></div>
+            <div class="stat"><div class="v" id="sUrge">0</div><div class="k">Urges beaten</div></div>
         </div>
     </section>
 
@@ -666,8 +687,12 @@ function renderTick() {
     const dEl = $('dayBig');
     if (dEl.textContent !== String(days)) { if (dEl.textContent !== '' && renderTick.ran) { dEl.classList.remove('bump'); void dEl.offsetWidth; dEl.classList.add('bump'); } dEl.textContent = days; }
     renderTick.ran = true;
-    const rem = ms % DAY;
-    $('clock').innerHTML = `${pad(Math.floor(rem/3600000))}<b>h</b> ${pad(Math.floor(rem%3600000/60000))}<b>m</b> ${pad(Math.floor(rem%60000/1000))}<b>s</b>`;
+    const rem = ms % DAY, hh = Math.floor(rem / 3600000), mm = Math.floor(rem % 3600000 / 60000), ss = Math.floor(rem % 60000 / 1000);
+    $('dayUnit').textContent = days === 1 ? 'DAY CLEAN' : 'DAYS CLEAN';
+    $('clock').innerHTML = `Exactly <b>${days}</b> day${days === 1 ? '' : 's'}, <b>${hh}</b> hr, <b>${mm}</b> min, <b>${pad(ss)}</b> sec`;
+    $('since').textContent = 'Started ' + new Date(S.start).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const past = S.history.reduce((a, h) => a + (h.end - h.start), 0);
+    $('sTotal').textContent = daysOf(past + ms);
 
     const kos = kosFor(days);
     $('rankTag').textContent = rankFor(kos).toUpperCase();
@@ -680,6 +705,11 @@ function renderTick() {
     const w = (hp * 100).toFixed(2) + '%';
     $('foeBar').style.width = w; $('foeLag').style.width = w;
     $('foeSub').textContent = `${(hp*100).toFixed(1)}% · falls in ${fmtDur(next - ms)}`;
+    const left = next - ms;
+    $('nextName').textContent = `Day ${e.d}`;
+    $('nextCount').textContent = `${days} / ${e.d}`;
+    $('nextBar').style.width = Math.min(100, ms / next * 100).toFixed(1) + '%';
+    $('nextSub').textContent = `${Math.ceil(left / DAY) > 1 ? Math.ceil(left / DAY) + ' days' : fmtDur(left)} to go (enemy: ${e.n})`;
     $('youSub').textContent = days >= 1 ? `Will: hardened ×${days}` : 'Will: full';
     $('sBest').textContent = daysOf(bestMs());
     $('sKO').textContent = kos;
@@ -768,11 +798,12 @@ function renderAll() {
     } else {
         $('startAt').value = toLocalInput(Date.now());
         $('startAt').max = toLocalInput(Date.now());
-        const best = daysOf(bestMs());
+        const best = daysOf(bestMs()), last = S.history[S.history.length - 1];
+        const total = daysOf(S.history.reduce((a, h) => a + (h.end - h.start), 0));
         $('prevStats').innerHTML = S.history.length ? `
-            <div class="stat"><div class="v">${best}</div><div class="k">Best days</div></div>
-            <div class="stat"><div class="v">${S.history.length}</div><div class="k">Fights</div></div>
-            <div class="stat"><div class="v">${S.urges}</div><div class="k">Urges beat</div></div>` : '';
+            <div class="stat"><div class="v">${daysOf(last.end - last.start)}</div><div class="k">Last streak (days)</div></div>
+            <div class="stat"><div class="v">${best}</div><div class="k">Best streak (days)</div></div>
+            <div class="stat"><div class="v">${total}</div><div class="k">Total clean days</div></div>` : '';
     }
     renderPath(); renderLog(); renderCorner();
     $('soundToggle').classList.toggle('on', S.sound);
