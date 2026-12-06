@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Invites">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fbf7f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1517" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Wedding Invites</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  color-scheme: light dark;
+  --bg: #fbf7f2;
+  --card: #ffffff;
+  --card-alt: #f4ece3;
+  --line: #e8ddd1;
+  --text: #2f2522;
+  --dim: #85766d;
+  --accent: #b85c6e;
+  --accent-soft: #f6e0e4;
+  --accent-text: #ffffff;
+  --green: #3f8a5a;
+  --green-soft: #e0f0e5;
+  --amber: #a86b12;
+  --amber-soft: #fbecd2;
+  --red: #b4473f;
+  --red-soft: #f8e1de;
+  --shadow: 0 1px 3px rgba(60, 30, 20, .08);
+  --bar-h: 76px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1517;
+    --card: #251e21;
+    --card-alt: #30272b;
+    --line: #3b3135;
+    --text: #f2e9e6;
+    --dim: #a8999a;
+    --accent: #e0889a;
+    --accent-soft: #46262e;
+    --accent-text: #1a1517;
+    --green: #7fcb98;
+    --green-soft: #1f3a29;
+    --amber: #f0b45a;
+    --amber-soft: #43321a;
+    --red: #f08c82;
+    --red-soft: #45221f;
+    --shadow: none;
+  }
+}
+
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body {
+  font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 84px);
+  -webkit-text-size-adjust: 100%;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+/* ---------- header ---------- */
+.top {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--bg);
+  padding: calc(env(safe-area-inset-top) + 10px) 14px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.title-row { display: flex; align-items: center; gap: 10px; }
+.title-row h1 { font-size: 22px; margin: 0; flex: 1; letter-spacing: -.01em; }
+.title-row .sub { display: block; font-size: 13px; font-weight: 500; color: var(--dim); letter-spacing: 0; }
+.icon-btn {
+  width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--card); display: grid; place-items: center; font-size: 22px; line-height: 1;
+}
+
+.search {
+  margin-top: 10px; position: relative;
+}
+.search input {
+  width: 100%; height: 46px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--card); padding: 0 40px 0 40px; font-size: 16px; outline: none;
+}
+.search input:focus { border-color: var(--accent); }
+.search .glass { position: absolute; left: 13px; top: 12px; width: 18px; height: 18px; color: var(--dim); }
+.search .clear {
+  position: absolute; right: 4px; top: 4px; width: 38px; height: 38px; border: 0; background: none;
+  color: var(--dim); font-size: 20px; display: none;
+}
+.search.has-text .clear { display: block; }
+
+.seg {
+  display: flex; margin-top: 10px; background: var(--card-alt); border-radius: 12px; padding: 3px;
+}
+.seg button {
+  flex: 1; height: 38px; border: 0; background: none; border-radius: 9px; font-size: 15px; font-weight: 600; color: var(--dim);
+}
+.seg button.on { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+.seg .n { font-weight: 500; font-size: 13px; opacity: .8; }
+
+.filters { display: flex; gap: 8px; margin-top: 8px; }
+.filters select {
+  flex: 1; min-width: 0; height: 40px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--card); padding: 0 10px; font-size: 15px;
+  -webkit-appearance: none; appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 17px, calc(100% - 11px) 17px;
+  background-size: 5px 5px; background-repeat: no-repeat;
+}
+.filters select.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+.showing { font-size: 13px; color: var(--dim); padding: 10px 16px 2px; display: flex; justify-content: space-between; }
+.showing button { border: 0; background: none; color: var(--accent); font-size: 13px; font-weight: 600; padding: 0; }
+
+/* ---------- list ---------- */
+.list { list-style: none; margin: 0; padding: 6px 10px; }
+.person {
+  display: flex; align-items: stretch; gap: 4px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  margin-bottom: 8px; box-shadow: var(--shadow);
+  border-left: 4px solid var(--accent);
+}
+.person.done { border-left-color: var(--green); }
+.tick {
+  flex: none; width: 56px; border: 0; background: none; display: grid; place-items: center;
+}
+.tick span {
+  width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--accent);
+  display: grid; place-items: center; font-size: 17px; font-weight: 700; color: transparent;
+}
+.person.done .tick span { background: var(--green); border-color: var(--green); color: #fff; }
+.body {
+  flex: 1; min-width: 0; padding: 11px 4px; border: 0; background: none; text-align: left;
+}
+.name { font-size: 17px; font-weight: 700; line-height: 1.25; }
+.name .tag { font-weight: 500; color: var(--dim); }
+.meta { font-size: 13.5px; color: var(--dim); margin-top: 3px; }
+.meta b { color: var(--text); font-weight: 600; }
+.notes { font-size: 13.5px; margin-top: 4px; color: var(--text); opacity: .85; font-style: italic;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person.done .name, .person.done .meta, .person.done .notes { opacity: .55; }
+.person.done .name { font-weight: 600; }
+.pill {
+  display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+  margin-right: 4px; vertical-align: 1px; font-style: normal;
+}
+.pill.pending { background: var(--accent-soft); color: var(--accent); }
+.pill.invited { background: var(--green-soft); color: var(--green); }
+.right { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 8px 8px 0; }
+.call {
+  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--green-soft); color: var(--green); text-decoration: none;
+}
+.call svg { width: 22px; height: 22px; }
+.rsvp {
+  border: 0; border-radius: 99px; font-size: 11.5px; font-weight: 700; padding: 4px 8px; white-space: nowrap;
+  background: var(--card-alt); color: var(--dim); min-width: 46px;
+}
+.rsvp.coming { background: var(--green-soft); color: var(--green); }
+.rsvp.notcoming { background: var(--red-soft); color: var(--red); }
+.rsvp.maybe { background: var(--amber-soft); color: var(--amber); }
+
+.empty { text-align: center; color: var(--dim); padding: 50px 24px; }
+.empty .big { font-size: 40px; }
+.empty p { margin: 8px 0 18px; }
+
+/* ---------- add button ---------- */
+.fab {
+  position: fixed; right: 16px; z-index: 20;
+  bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 14px);
+  height: 56px; padding: 0 22px 0 18px; border-radius: 28px; border: 0;
+  background: var(--accent); color: var(--accent-text); font-size: 17px; font-weight: 700;
+  box-shadow: 0 4px 14px rgba(120, 40, 60, .35); display: flex; align-items: center; gap: 6px;
+}
+.fab span { font-size: 26px; font-weight: 400; line-height: 1; }
+
+/* ---------- totals bar ---------- */
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  background: var(--card); border-top: 1px solid var(--line);
+  padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  box-shadow: 0 -2px 10px rgba(0,0,0,.05);
+}
+.stat { text-align: center; padding: 2px 2px; min-height: 58px; display: flex; flex-direction: column; justify-content: center; }
+.stat + .stat { border-left: 1px solid var(--line); }
+.stat .v { font-size: 21px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat .l { font-size: 11px; color: var(--dim); line-height: 1.2; margin-top: 3px; }
+.stat.pend .v { color: var(--accent); }
+.stat.conf .v { color: var(--green); }
+.stat .v small { font-size: 13px; font-weight: 600; color: var(--dim); }
+
+/* ---------- sheet (form + menu) ---------- */
+.scrim {
+  position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.4);
+  display: none; align-items: flex-end; justify-content: center;
+}
+.scrim.open { display: flex; }
+.sheet {
+  width: 100%; max-width: 560px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: var(--bg); border-radius: 18px 18px 0 0;
+  padding: 0 16px calc(20px + env(safe-area-inset-bottom));
+  animation: up .18s ease-out;
+}
+@keyframes up { from { transform: translateY(30px); opacity: .6; } to { transform: none; opacity: 1; } }
+.sheet-head {
+  position: sticky; top: 0; z-index: 2; background: var(--bg);
+  display: flex; align-items: center; justify-content: space-between; padding: 12px 0 10px;
+  border-bottom: 1px solid var(--line); margin-bottom: 6px;
+}
+.sheet-head h2 { margin: 0; font-size: 18px; }
+.text-btn { border: 0; background: none; color: var(--accent); font-size: 17px; font-weight: 600; min-height: 44px; padding: 0 6px; }
+.text-btn.strong { font-weight: 800; }
+
+.field { margin-top: 14px; }
+.field > label, .field > .lab { display: block; font-size: 13px; font-weight: 700; color: var(--dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .03em; }
+.field .req { color: var(--accent); }
+.field input[type=text], .field input[type=tel], .field textarea {
+  width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 12px;
+  font-size: 16px; padding: 12px; outline: none;
+}
+.field input:focus, .field textarea:focus { border-color: var(--accent); }
+.field textarea { min-height: 70px; resize: vertical; }
+.field .hint { font-size: 13px; color: var(--dim); margin-top: 5px; }
+.field.bad input { border-color: var(--red); }
+.err { color: var(--red); font-size: 13px; margin-top: 5px; display: none; }
+.field.bad .err { display: block; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button {
+  min-height: 42px; padding: 0 14px; border-radius: 21px; border: 1px solid var(--line);
+  background: var(--card); font-size: 15px; font-weight: 500;
+}
+.chips button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
+
+.stepper { display: flex; align-items: center; gap: 0; width: max-content; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+.stepper button { width: 54px; height: 48px; border: 0; background: none; font-size: 24px; color: var(--accent); }
+.stepper input { width: 60px; height: 48px; border: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+  text-align: center; font-size: 19px; font-weight: 700; background: none; outline: none; -moz-appearance: textfield; }
+.stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.switch-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 52px;
+}
+.switch-row span { font-weight: 600; }
+.switch { position: relative; width: 52px; height: 32px; flex: none; }
+.switch input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; z-index: 1; }
+.switch i { position: absolute; inset: 0; border-radius: 16px; background: var(--line); transition: background .15s; }
+.switch i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.switch input:checked + i { background: var(--green); }
+.switch input:checked + i::after { transform: translateX(20px); }
+
+.dup {
+  display: none; margin-top: 10px; background: var(--amber-soft); color: var(--text);
+  border-radius: 12px; padding: 10px 12px; font-size: 14.5px;
+}
+.dup.show { display: block; }
+.dup b { color: var(--amber); }
+.dup .dup-actions { display: flex; gap: 8px; margin-top: 8px; }
+.dup .dup-actions button { flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid var(--amber); background: none; color: var(--amber); font-weight: 700; font-size: 14px; }
+
+.danger {
+  width: 100%; margin-top: 26px; min-height: 50px; border-radius: 12px; border: 1px solid var(--red);
+  background: none; color: var(--red); font-weight: 700; font-size: 16px;
+}
+.save-big {
+  width: 100%; margin-top: 22px; min-height: 52px; border-radius: 14px; border: 0;
+  background: var(--accent); color: var(--accent-text); font-weight: 800; font-size: 17px;
+}
+
+.menu-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.menu-list button {
+  width: 100%; text-align: left; min-height: 56px; border: 0; border-bottom: 1px solid var(--line);
+  background: none; font-size: 17px; padding: 0 4px; display: flex; align-items: center; gap: 12px;
+}
+.menu-list button .ic { width: 26px; text-align: center; font-size: 20px; }
+.menu-list button small { display: block; color: var(--dim); font-size: 13px; }
+.menu-list button.red { color: var(--red); }
+.menu-note { font-size: 13px; color: var(--dim); margin-top: 14px; line-height: 1.45; }
+
+.toast {
+  position: fixed; left: 50%; z-index: 80; transform: translateX(-50%);
+  bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 84px);
+  background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 22px; font-size: 14.5px; font-weight: 600;
+  display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px);
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.toast.show { opacity: 1; pointer-events: auto; }
+.toast button { border: 0; background: none; color: var(--accent); font-weight: 800; font-size: 14.5px; padding: 4px; }
+@media (prefers-color-scheme: dark) { .toast button { color: #b85c6e; } }
+
+@media (min-width: 700px) {
+  .top, .showing, .list { max-width: 720px; margin-left: auto; margin-right: auto; }
+  .top { border-left: 0; }
+  .bar { max-width: 720px; margin: 0 auto; border-radius: 16px 16px 0 0; border: 1px solid var(--line); border-bottom: 0; }
+  .fab { right: calc(50% - 344px); }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="title-row">
+    <h1>Wedding Invites <span class="sub" id="countdown"></span></h1>
+    <button class="icon-btn" id="menuBtn" aria-label="Menu: export and backup">⋯</button>
+  </div>
+  <div class="search" id="searchBox">
+    <svg class="glass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+    <input id="q" type="search" placeholder="Search name, tag, notes…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+    <button class="clear" id="qClear" aria-label="Clear search">✕</button>
+  </div>
+  <div class="seg" id="statusSeg">
+    <button data-v="all" class="on">All <span class="n" id="nAll"></span></button>
+    <button data-v="pending">Pending <span class="n" id="nPend"></span></button>
+    <button data-v="invited">Invited <span class="n" id="nInv"></span></button>
+  </div>
+  <div class="filters">
+    <select id="fGroup" aria-label="Filter by group"></select>
+    <select id="fMethod" aria-label="Filter by invite method"></select>
+  </div>
+</header>
+
+<div class="showing" id="showing"></div>
+<ul class="list" id="list"></ul>
+
+<button class="fab" id="addBtn"><span>+</span> Add person</button>
+
+<footer class="bar" aria-label="Totals">
+  <div class="stat"><div class="v" id="tPeople">0</div><div class="l">on list</div></div>
+  <div class="stat pend"><div class="v" id="tPending">0</div><div class="l">still to invite</div></div>
+  <div class="stat"><div class="v" id="tHead">0</div><div class="l">headcount invited</div></div>
+  <div class="stat conf"><div class="v" id="tConf">0</div><div class="l">confirmed coming</div></div>
+</footer>
+
+<!-- Add / edit sheet -->
+<div class="scrim" id="formScrim">
+  <form class="sheet" id="form" novalidate autocomplete="off">
+    <div class="sheet-head">
+      <button type="button" class="text-btn" id="cancelBtn">Cancel</button>
+      <h2 id="formTitle">Add person</h2>
+      <button type="submit" class="text-btn strong">Save</button>
+    </div>
+
+    <div class="field" id="fNameField">
+      <label for="iName">Name <span class="req">*</span></label>
+      <input type="text" id="iName" autocapitalize="words" placeholder="e.g. Rahul">
+      <div class="err">Please enter a name.</div>
+      <div class="dup" id="dupBox"></div>
+    </div>
+
+    <div class="field" id="fTagField">
+      <label for="iTag">Who is this? (tag) <span class="req">*</span></label>
+      <input type="text" id="iTag" autocapitalize="none" placeholder="e.g. college, Kollam uncle, duty friend">
+      <div class="err" id="tagErr">Please add a tag so you can tell people apart.</div>
+    </div>
+
+    <div class="field">
+      <label for="iPhone">Phone</label>
+      <input type="tel" id="iPhone" inputmode="tel" placeholder="98xxxxxxxx">
+    </div>
+
+    <div class="field">
+      <div class="lab">Group <span class="req">*</span></div>
+      <div class="chips" id="cGroup"></div>
+    </div>
+
+    <div class="field">
+      <div class="lab">Side</div>
+      <div class="chips" id="cSide"></div>
+    </div>
+
+    <div class="field">
+      <div class="lab">Invite method <span class="req">*</span></div>
+      <div class="chips" id="cMethod"></div>
+    </div>
+
+    <div class="field">
+      <div class="lab">Headcount <span class="req">*</span></div>
+      <div class="stepper">
+        <button type="button" id="hcMinus" aria-label="One less">−</button>
+        <input type="number" id="iHead" inputmode="numeric" min="1" max="99" value="1" aria-label="Headcount">
+        <button type="button" id="hcPlus" aria-label="One more">+</button>
+      </div>
+      <div class="hint">How many people this invite covers (e.g. 4 for a whole family).</div>
+    </div>
+
+    <div class="field">
+      <label class="switch-row" for="iInvited">
+        <span>Invited ✓</span>
+        <span class="switch"><input type="checkbox" id="iInvited"><i></i></span>
+      </label>
+    </div>
+
+    <div class="field">
+      <div class="lab">RSVP</div>
+      <div class="chips" id="cRsvp"></div>
+    </div>
+
+    <div class="field">
+      <label for="iNotes">Notes</label>
+      <textarea id="iNotes" placeholder="e.g. call after 6, invite whole family"></textarea>
+    </div>
+
+    <button type="submit" class="save-big">Save</button>
+    <button type="button" class="danger" id="deleteBtn">Delete this person</button>
+  </form>
+</div>
+
+<!-- Menu sheet -->
+<div class="scrim" id="menuScrim">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span style="width:60px"></span>
+      <h2>Backup &amp; settings</h2>
+      <button type="button" class="text-btn strong" data-close>Done</button>
+    </div>
+    <ul class="menu-list">
+      <li><button id="exportBtn"><span class="ic">⬇︎</span><span>Export to CSV<small>Back up or open in a spreadsheet</small></span></button></li>
+      <li><button id="importBtn"><span class="ic">⬆︎</span><span>Restore from CSV<small>Load a backup you exported earlier</small></span></button></li>
+      <li><button id="sampleBtn"><span class="ic">🧪</span><span>Add 10 sample people<small>For trying the app out (includes three Rahuls)</small></span></button></li>
+      <li><button id="wipeBtn" class="red"><span class="ic">🗑</span><span>Delete everyone<small>Clears the whole list from this phone</small></span></button></li>
+    </ul>
+    <input type="file" id="importFile" accept=".csv,text/csv" hidden>
+    <p class="menu-note">Your list is saved on this phone only. Tip: in Safari tap <b>Share → Add to Home Screen</b> and open it from there, so iPhone keeps the data safe. Export a CSV now and then as a backup.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo" hidden>Undo</button></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- constants ----------
+  var KEY = 'weddingInvites.v1';
+  var WEDDING = new Date(2027, 5, 6); // 6 June 2027
+  var GROUPS = ['Family', 'Relatives', 'Friends', 'Work', 'Neighbours', 'Other'];
+  var SIDES = ['My side', 'Her side'];
+  var METHODS = ['Call', 'Home visit', 'Card', 'WhatsApp'];
+  var RSVPS = ['Not asked', 'Coming', 'Not coming', 'Maybe'];
+  var RSVP_CLASS = { 'Not asked': '', 'Coming': 'coming', 'Not coming': 'notcoming', 'Maybe': 'maybe' };
+  var RSVP_SHORT = { 'Not asked': 'RSVP?', 'Coming': 'Coming', 'Not coming': 'Not coming', 'Maybe': 'Maybe' };
+
+  // ---------- state ----------
+  var people = load();
+  var view = { q: '', status: 'all', group: '', method: '' };
+  var editingId = null;
+  var form = {};
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.map(clean) : [];
+    } catch (e) { return []; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(people)); }
+    catch (e) { toast('Could not save on this phone — export a CSV backup!'); }
+  }
+  if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  function pick(v, list, dflt) {
+    if (v == null) return dflt;
+    var s = String(v).trim().toLowerCase();
+    for (var i = 0; i < list.length; i++) if (list[i].toLowerCase() === s) return list[i];
+    return dflt;
+  }
+  function clean(p) {
+    var hc = parseInt(p.headcount, 10);
+    return {
+      id: p.id || uid(),
+      name: String(p.name || '').trim(),
+      tag: String(p.tag || '').trim(),
+      phone: String(p.phone || '').trim(),
+      group: pick(p.group, GROUPS, 'Other'),
+      side: pick(p.side, SIDES, ''),
+      method: pick(p.method, METHODS, 'Call'),
+      headcount: isNaN(hc) || hc < 1 ? 1 : Math.min(hc, 999),
+      invited: p.invited === true || /^(yes|true|1|y|✓)$/i.test(String(p.invited || '').trim()),
+      rsvp: pick(p.rsvp, RSVPS, 'Not asked'),
+      notes: String(p.notes || '').trim(),
+      created: p.created || Date.now()
+    };
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function norm(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+  function label(p) { return p.tag ? p.name + ' (' + p.tag + ')' : p.name; }
+  function telHref(phone) { return 'tel:' + phone.replace(/[^\d+]/g, ''); }
+
+  // ---------- countdown ----------
+  (function () {
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var d = Math.round((WEDDING - today) / 86400000);
+    $('countdown').textContent = d > 1 ? '6 June 2027 · ' + d + ' days to go'
+      : d === 1 ? '6 June 2027 · tomorrow!' : d === 0 ? 'Today is the day!' : '6 June 2027';
+  })();
+
+  // ---------- filters setup ----------
+  function fillSelect(sel, all, list) {
+    sel.innerHTML = '<option value="">' + all + '</option>' +
+      list.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join('');
+  }
+  fillSelect($('fGroup'), 'All groups', GROUPS);
+  fillSelect($('fMethod'), 'All methods', METHODS);
+
+  $('q').addEventListener('input', function () {
+    view.q = this.value;
+    $('searchBox').classList.toggle('has-text', !!this.value);
+    render();
+  });
+  $('qClear').addEventListener('click', function () {
+    $('q').value = ''; view.q = ''; $('searchBox').classList.remove('has-text'); render(); $('q').focus();
+  });
+  $('statusSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    view.status = b.dataset.v;
+    [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+    render();
+  });
+  $('fGroup').addEventListener('change', function () { view.group = this.value; this.classList.toggle('active', !!this.value); render(); });
+  $('fMethod').addEventListener('change', function () { view.method = this.value; this.classList.toggle('active', !!this.value); render(); });
+
+  function resetFilters() {
+    view = { q: '', status: 'all', group: '', method: '' };
+    $('q').value = ''; $('searchBox').classList.remove('has-text');
+    $('fGroup').value = ''; $('fMethod').value = '';
+    $('fGroup').classList.remove('active'); $('fMethod').classList.remove('active');
+    [].forEach.call($('statusSeg').children, function (x) { x.classList.toggle('on', x.dataset.v === 'all'); });
+    render();
+  }
+
+  // ---------- render ----------
+  function matches(p, words) {
+    if (view.status === 'pending' && p.invited) return false;
+    if (view.status === 'invited' && !p.invited) return false;
+    if (view.group && p.group !== view.group) return false;
+    if (view.method && p.method !== view.method) return false;
+    if (!words.length) return true;
+    var hay = norm(p.name + ' ' + p.tag + ' ' + p.notes + ' ' + p.phone.replace(/\D/g, ''));
+    for (var i = 0; i < words.length; i++) if (hay.indexOf(words[i]) === -1) return false;
+    return true;
+  }
+
+  var phoneSvg = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
+
+  function cardHTML(p) {
+    var bits = ['<b>' + esc(p.group) + '</b>'];
+    if (p.side) bits.push(esc(p.side));
+    bits.push(esc(p.method));
+    bits.push('👥 ' + p.headcount);
+    return '<li class="person' + (p.invited ? ' done' : '') + '" data-id="' + p.id + '">' +
+      '<button class="tick" data-act="tick" aria-label="' + (p.invited ? 'Mark not invited' : 'Mark invited') + '"><span>✓</span></button>' +
+      '<button class="body" data-act="edit">' +
+        '<div class="name">' + esc(p.name) + (p.tag ? ' <span class="tag">(' + esc(p.tag) + ')</span>' : '') + '</div>' +
+        '<div class="meta">' + (p.invited ? '<span class="pill invited">Invited</span>' : '<span class="pill pending">Pending</span>') + bits.join(' · ') + '</div>' +
+        (p.notes ? '<div class="notes">' + esc(p.notes) + '</div>' : '') +
+      '</button>' +
+      '<div class="right">' +
+        (p.phone ? '<a class="call" href="' + esc(telHref(p.phone)) + '" aria-label="Call ' + esc(label(p)) + '">' + phoneSvg + '</a>' : '') +
+        '<button class="rsvp ' + RSVP_CLASS[p.rsvp] + '" data-act="rsvp" aria-label="RSVP: ' + esc(p.rsvp) + ' (tap to change)">' + RSVP_SHORT[p.rsvp] + '</button>' +
+      '</div>' +
+    '</li>';
+  }
+
+  function render() {
+    var words = norm(view.q).split(' ').filter(Boolean);
+    // phone-number search: digits only
+    words = words.map(function (w) { return /^[\d+\-\s()]+$/.test(w) ? w.replace(/\D/g, '') || w : w; });
+
+    var shown = people.filter(function (p) { return matches(p, words); });
+    shown.sort(function (a, b) {
+      if (a.invited !== b.invited) return a.invited ? 1 : -1; // pending first
+      var n = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+      return n || a.tag.localeCompare(b.tag, undefined, { sensitivity: 'base' });
+    });
+
+    var list = $('list');
+    if (!people.length) {
+      list.innerHTML = '<li class="empty"><div class="big">💌</div><p>No one on your list yet.<br>Tap <b>Add person</b> to start.</p>' +
+        '<button class="text-btn" data-act="sample">or try it with 10 sample people</button></li>';
+    } else if (!shown.length) {
+      list.innerHTML = '<li class="empty"><div class="big">🔍</div><p>No one matches.</p><button class="text-btn" data-act="reset">Clear search &amp; filters</button></li>';
+    } else {
+      list.innerHTML = shown.map(cardHTML).join('');
+    }
+
+    var filtered = view.q || view.status !== 'all' || view.group || view.method;
+    $('showing').innerHTML = people.length
+      ? '<span>' + (filtered ? 'Showing ' + shown.length + ' of ' + people.length : people.length + ' people · pending first') + '</span>' +
+        (filtered ? '<button data-act="reset">Clear filters</button>' : '')
+      : '';
+
+    totals();
+  }
+
+  function totals() {
+    var inv = 0, head = 0, conf = 0;
+    for (var i = 0; i < people.length; i++) {
+      var p = people[i];
+      if (p.invited) { inv++; head += p.headcount; }
+      if (p.rsvp === 'Coming') conf += p.headcount;
+    }
+    var pend = people.length - inv;
+    $('tPeople').textContent = people.length;
+    $('tPending').innerHTML = pend + ' <small>/ ' + inv + ' done</small>';
+    $('tHead').textContent = head;
+    $('tConf').textContent = conf;
+    $('nAll').textContent = people.length;
+    $('nPend').textContent = pend;
+    $('nInv').textContent = inv;
+  }
+
+  function byId(id) { for (var i = 0; i < people.length; i++) if (people[i].id === id) return people[i]; return null; }
+
+  // ---------- list actions ----------
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var act = b.dataset.act;
+    if (act === 'reset') return resetFilters();
+    if (act === 'sample') return addSamples();
+    var li = b.closest('.person'); if (!li) return;
+    var p = byId(li.dataset.id); if (!p) return;
+    if (act === 'tick') {
+      p.invited = !p.invited; save(); render();
+      toast(p.invited ? 'Invited ' + label(p) + ' ✓' : label(p) + ' marked pending', function () { p.invited = !p.invited; save(); render(); });
+    } else if (act === 'rsvp') {
+      var before = p.rsvp;
+      p.rsvp = RSVPS[(RSVPS.indexOf(p.rsvp) + 1) % RSVPS.length];
+      save(); render();
+      toast(label(p) + ': ' + p.rsvp, function () { p.rsvp = before; save(); render(); });
+    } else if (act === 'edit') {
+      openForm(p);
+    }
+  });
+
+  // ---------- toast ----------
+  var toastTimer;
+  function toast(msg, undo) {
+    $('toastMsg').textContent = msg;
+    var u = $('toastUndo');
+    u.hidden = !undo;
+    u.onclick = undo ? function () { undo(); hideToast(); } : null;
+    $('toast').classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, undo ? 4000 : 2600);
+  }
+  function hideToast() { $('toast').classList.remove('show'); }
+
+  // ---------- form ----------
+  function chipGroup(el, list, key, allowNone) {
+    el.innerHTML = list.map(function (v) { return '<button type="button" data-v="' + esc(v) + '">' + esc(v) + '</button>'; }).join('');
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var v = b.dataset.v;
+      form[key] = (allowNone && form[key] === v) ? '' : v; // tap again to clear (Side)
+      paintChips(el, form[key]);
+    });
+  }
+  function paintChips(el, val) { [].forEach.call(el.children, function (b) { b.classList.toggle('on', b.dataset.v === val); }); }
+
+  chipGroup($('cGroup'), GROUPS, 'group');
+  chipGroup($('cSide'), SIDES, 'side', true);
+  chipGroup($('cMethod'), METHODS, 'method');
+  chipGroup($('cRsvp'), RSVPS, 'rsvp');
+
+  function openForm(p) {
+    editingId = p ? p.id : null;
+    var src = p || { name: '', tag: '', phone: '', group: view.group || 'Friends', side: '', method: view.method || 'Call', headcount: 1, invited: false, rsvp: 'Not asked', notes: '' };
+    form = { group: src.group, side: src.side, method: src.method, rsvp: src.rsvp };
+    $('formTitle').textContent = p ? 'Edit person' : 'Add person';
+    $('iName').value = src.name;
+    $('iTag').value = src.tag;
+    $('iPhone').value = src.phone;
+    $('iHead').value = src.headcount;
+    $('iInvited').checked = !!src.invited;
+    $('iNotes').value = src.notes;
+    paintChips($('cGroup'), form.group);
+    paintChips($('cSide'), form.side);
+    paintChips($('cMethod'), form.method);
+    paintChips($('cRsvp'), form.rsvp);
+    $('deleteBtn').style.display = p ? '' : 'none';
+    $('fNameField').classList.remove('bad');
+    $('fTagField').classList.remove('bad');
+    checkDup();
+    hideToast();
+    $('formScrim').classList.add('open');
+    $('formScrim').scrollTop = 0; $('form').scrollTop = 0;
+    if (!p) setTimeout(function () { $('iName').focus(); }, 60);
+  }
+  function closeForm() { $('formScrim').classList.remove('open'); editingId = null; }
+
+  $('addBtn').addEventListener('click', function () { openForm(null); });
+  $('cancelBtn').addEventListener('click', closeForm);
+  $('formScrim').addEventListener('click', function (e) { if (e.target === this) closeForm(); });
+
+  $('hcMinus').addEventListener('click', function () { var v = parseInt($('iHead').value, 10) || 1; $('iHead').value = Math.max(1, v - 1); });
+  $('hcPlus').addEventListener('click', function () { var v = parseInt($('iHead').value, 10) || 0; $('iHead').value = Math.min(999, v + 1); });
+
+  // ---------- duplicate-name warning ----------
+  function sameName(name) {
+    var n = norm(name); if (!n) return [];
+    return people.filter(function (p) { return p.id !== editingId && norm(p.name) === n; });
+  }
+  function checkDup() {
+    var box = $('dupBox');
+    var dups = sameName($('iName').value);
+    if (!dups.length) { box.classList.remove('show'); box.innerHTML = ''; return; }
+    var names = dups.map(function (p) { return '<b>' + esc(label(p)) + '</b>'; });
+    var list = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+    var tagClash = dups.some(function (p) { return norm(p.tag) === norm($('iTag').value) && norm($('iTag').value); });
+    box.innerHTML = 'You already have ' + list + '. Add a different tag?' +
+      (tagClash ? '<div style="margin-top:6px;color:var(--red);font-weight:700">That tag is already used for this name — pick a different one.</div>' : '') +
+      '<div class="dup-actions"><button type="button" id="dupTag">Change tag</button>' +
+      (editingId ? '' : '<button type="button" id="dupOpen">Open ' + esc(label(dups[0])) + '</button>') + '</div>';
+    box.classList.add('show');
+    $('dupTag').onclick = function () { $('iTag').focus(); $('iTag').select(); };
+    if ($('dupOpen')) $('dupOpen').onclick = function () { openForm(dups[0]); };
+  }
+  $('iName').addEventListener('input', function () { $('fNameField').classList.remove('bad'); checkDup(); });
+  $('iTag').addEventListener('input', function () { $('fTagField').classList.remove('bad'); checkDup(); });
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('iName').value.trim().replace(/\s+/g, ' ');
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+    var tag = $('iTag').value.trim().replace(/\s+/g, ' ');
+    var ok = true;
+    if (!name) { $('fNameField').classList.add('bad'); ok = false; }
+    var clash = sameName(name).filter(function (p) { return norm(p.tag) === norm(tag); });
+    if (!tag) { $('tagErr').textContent = 'Please add a tag so you can tell people apart.'; $('fTagField').classList.add('bad'); ok = false; }
+    else if (clash.length) { $('tagErr').textContent = 'You already have ' + label(clash[0]) + '. Use a different tag.'; $('fTagField').classList.add('bad'); ok = false; }
+    if (!ok) {
+      var first = document.querySelector('#form .field.bad input');
+      if (first) first.focus();
+      return;
+    }
+    var data = clean({
+      id: editingId || uid(),
+      name: name, tag: tag, phone: $('iPhone').value,
+      group: form.group, side: form.side, method: form.method,
+      headcount: $('iHead').value, invited: $('iInvited').checked,
+      rsvp: form.rsvp, notes: $('iNotes').value,
+      created: editingId ? byId(editingId).created : Date.now()
+    });
+    if (editingId) {
+      var i = people.findIndex(function (p) { return p.id === editingId; });
+      people[i] = data;
+    } else {
+      people.push(data);
+    }
+    var wasNew = !editingId;
+    save(); closeForm(); render();
+    toast((wasNew ? 'Added ' : 'Saved ') + label(data));
+  });
+
+  $('deleteBtn').addEventListener('click', function () {
+    var p = byId(editingId); if (!p) return;
+    if (!confirm('Delete ' + label(p) + ' from the list?')) return;
+    var idx = people.indexOf(p);
+    people.splice(idx, 1);
+    save(); closeForm(); render();
+    toast('Deleted ' + label(p), function () { people.splice(idx, 0, p); save(); render(); });
+  });
+
+  // ---------- menu ----------
+  $('menuBtn').addEventListener('click', function () { $('menuScrim').classList.add('open'); });
+  $('menuScrim').addEventListener('click', function (e) {
+    if (e.target === this || e.target.closest('[data-close]')) this.classList.remove('open');
+  });
+  function closeMenu() { $('menuScrim').classList.remove('open'); }
+
+  // CSV export
+  var COLS = [['Name', 'name'], ['Tag', 'tag'], ['Display name', null], ['Phone', 'phone'], ['Group', 'group'], ['Side', 'side'],
+              ['Invite method', 'method'], ['Headcount', 'headcount'], ['Invited', 'invited'], ['RSVP', 'rsvp'], ['Notes', 'notes']];
+  function csvCell(v) {
+    var s = String(v == null ? '' : v);
+    if (/^[=+\-@]/.test(s) && !/^\+?\d[\d\s-]*$/.test(s)) s = "'" + s; // spreadsheet formula safety (phones like +91… stay as-is)
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function toCSV() {
+    var rows = [COLS.map(function (c) { return c[0]; })];
+    var sorted = people.slice().sort(function (a, b) { return a.name.localeCompare(b.name) || a.tag.localeCompare(b.tag); });
+    sorted.forEach(function (p) {
+      rows.push(COLS.map(function (c) {
+        if (!c[1]) return label(p);
+        if (c[1] === 'invited') return p.invited ? 'Yes' : 'No';
+        return p[c[1]];
+      }));
+    });
+    return '﻿' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+  }
+  $('exportBtn').addEventListener('click', function () {
+    if (!people.length) { toast('Nothing to export yet'); return; }
+    var d = new Date();
+    var fname = 'wedding-invites-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.csv';
+    var csv = toCSV();
+    var file;
+    try { file = new File([csv], fname, { type: 'text/csv' }); } catch (e) { file = null; }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Wedding invite list' }).then(closeMenu).catch(function (err) {
+        if (err && err.name !== 'AbortError') download(csv, fname);
+      });
+    } else {
+      download(csv, fname);
+    }
+  });
+  function download(csv, fname) {
+    var url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    var a = document.createElement('a');
+    a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    closeMenu(); toast('Exported ' + people.length + ' people');
+  }
+
+  // CSV import (restore)
+  function parseCSV(text) {
+    text = text.replace(/^﻿/, '');
+    var rows = [], row = [], cell = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return x.trim(); }); });
+  }
+  $('importBtn').addEventListener('click', function () { $('importFile').click(); });
+  $('importFile').addEventListener('change', function () {
+    var f = this.files[0]; this.value = '';
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var rows = parseCSV(String(r.result));
+      if (rows.length < 2) { toast('That file has no people in it'); return; }
+      var head = rows[0].map(norm);
+      var idx = {};
+      COLS.forEach(function (c) { if (c[1]) idx[c[1]] = head.indexOf(norm(c[0])); });
+      if (idx.name < 0) { toast('Could not find a "Name" column'); return; }
+      var incoming = rows.slice(1).map(function (r) {
+        var o = {};
+        Object.keys(idx).forEach(function (k) { o[k] = idx[k] >= 0 ? (r[idx[k]] || '') : ''; });
+        o.notes = o.notes.replace(/^'(?=[=+\-@])/, '');
+        o.tag = o.tag.replace(/^'(?=[=+\-@])/, '');
+        o.name = o.name.replace(/^'(?=[=+\-@])/, '');
+        return clean(o);
+      }).filter(function (p) { return p.name; });
+      if (!incoming.length) { toast('No people found in that file'); return; }
+      var replace = !people.length || confirm('Restore ' + incoming.length + ' people from this file?\n\nOK = replace the current list (' + people.length + ' people)\nCancel = add them to the current list');
+      if (replace) { people = incoming; }
+      else {
+        var have = {};
+        people.forEach(function (p) { have[norm(p.name) + '|' + norm(p.tag)] = 1; });
+        var added = incoming.filter(function (p) { return !have[norm(p.name) + '|' + norm(p.tag)]; });
+        people = people.concat(added);
+        incoming = added;
+      }
+      save(); closeMenu(); resetFilters();
+      toast((replace ? 'Restored ' : 'Added ') + incoming.length + ' people');
+    };
+    r.readAsText(f);
+  });
+
+  // Sample data
+  function addSamples() {
+    var s = [
+      { name: 'Rahul', tag: 'college', phone: '9847000001', group: 'Friends', side: 'My side', method: 'Call', headcount: 2, invited: true, rsvp: 'Coming' },
+      { name: 'Rahul', tag: 'Kollam uncle', phone: '9847000002', group: 'Relatives', side: 'My side', method: 'Home visit', headcount: 4, notes: 'invite whole family' },
+      { name: 'Rahul', tag: 'duty friend', phone: '9847000003', group: 'Work', side: 'My side', method: 'WhatsApp', headcount: 1, invited: true, rsvp: 'Maybe', notes: 'call after 6' },
+      { name: 'Anjali', tag: 'cousin', phone: '9847000004', group: 'Family', side: 'Her side', method: 'Home visit', headcount: 3, invited: true, rsvp: 'Coming' },
+      { name: 'Suresh', tag: 'next door', phone: '9847000005', group: 'Neighbours', side: 'My side', method: 'Home visit', headcount: 5 },
+      { name: 'Meera', tag: 'school teacher', phone: '', group: 'Other', side: 'Her side', method: 'Card', headcount: 2 },
+      { name: 'Vishnu', tag: 'office manager', phone: '9847000007', group: 'Work', side: 'My side', method: 'Card', headcount: 2, invited: true, rsvp: 'Not coming' },
+      { name: 'Lakshmi', tag: 'grandma', phone: '9847000008', group: 'Family', side: 'My side', method: 'Home visit', headcount: 1, invited: true, rsvp: 'Coming', notes: 'visit in the morning' },
+      { name: 'Arun', tag: 'gym', phone: '9847000009', group: 'Friends', side: 'My side', method: 'WhatsApp', headcount: 1 },
+      { name: 'Divya', tag: 'her best friend', phone: '9847000010', group: 'Friends', side: 'Her side', method: 'Call', headcount: 2, invited: true }
+    ];
+    var have = {};
+    people.forEach(function (p) { have[norm(p.name) + '|' + norm(p.tag)] = 1; });
+    var added = s.map(clean).filter(function (p) { return !have[norm(p.name) + '|' + norm(p.tag)]; });
+    people = people.concat(added);
+    save(); closeMenu(); resetFilters();
+    toast(added.length ? 'Added ' + added.length + ' sample people' : 'Samples are already on the list');
+  }
+  $('sampleBtn').addEventListener('click', addSamples);
+
+  $('wipeBtn').addEventListener('click', function () {
+    if (!people.length) { toast('The list is already empty'); return; }
+    if (!confirm('Delete all ' + people.length + ' people from this phone?\n\nTip: export a CSV first if you might want them back.')) return;
+    var old = people;
+    people = []; save(); closeMenu(); resetFilters();
+    toast('List cleared', function () { people = old; save(); render(); });
+  });
+
+  // Keep in sync if the app is open in two tabs
+  window.addEventListener('storage', function (e) { if (e.key === KEY) { people = load(); render(); } });
+
+  render();
+})();
+</script>
+</body>
+</html>
