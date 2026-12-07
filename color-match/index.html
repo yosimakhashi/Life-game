@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Color Match">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f7f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16171b" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Color Match</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+  color-scheme: light dark;
+  --bg: #f7f5f2;
+  --card: #ffffff;
+  --card-alt: #efebe6;
+  --line: #e3ddd6;
+  --text: #24221f;
+  --dim: #7b746c;
+  --accent: #4a5bd4;
+  --accent-soft: #e5e8fb;
+  --accent-text: #ffffff;
+  --great: #2f8a52; --great-soft: #dff1e5;
+  --good: #3a7bb8;  --good-soft: #e0ecf7;
+  --ok: #a46b10;    --ok-soft: #fbecd0;
+  --bad: #b5443b;   --bad-soft: #f8e0dd;
+  --shadow: 0 1px 3px rgba(40, 30, 20, .08);
+  --bar-h: 68px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16171b; --card: #212228; --card-alt: #2b2c33; --line: #363740;
+    --text: #eeedf0; --dim: #9d9ca6;
+    --accent: #8c9bff; --accent-soft: #2b3060; --accent-text: #16171b;
+    --great: #7dd29b; --great-soft: #1d3a28;
+    --good: #84b9ec;  --good-soft: #1d3046;
+    --ok: #f0b75c;    --ok-soft: #43331b;
+    --bad: #f08e84;   --bad-soft: #452320;
+    --shadow: none;
+  }
+}
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body {
+  font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 24px);
+  -webkit-text-size-adjust: 100%;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+.top {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: calc(env(safe-area-inset-top) + 12px) 16px 10px; border-bottom: 1px solid var(--line);
+}
+.top h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+.top .sub { font-size: 13px; color: var(--dim); }
+
+main { max-width: 640px; margin: 0 auto; padding: 12px 12px 0; }
+.view { display: none; }
+.view.on { display: block; }
+
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow);
+}
+.label { font-size: 13px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .04em; margin: 2px 0 8px; }
+.label + .label { margin-top: 14px; }
+.hint { font-size: 14px; color: var(--dim); margin: 0 0 10px; }
+h2 { font-size: 17px; margin: 4px 0 10px; }
+
+.seg { display: flex; background: var(--card-alt); border-radius: 12px; padding: 3px; gap: 2px; margin-bottom: 12px; }
+.seg button {
+  flex: 1; min-width: 0; height: 38px; border: 0; background: none; border-radius: 9px;
+  font-size: 14px; font-weight: 600; color: var(--dim); white-space: nowrap; padding: 0 4px;
+}
+.seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+/* color picker */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 8px; }
+.sw {
+  position: relative; width: 100%; aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(0,0,0,.15);
+  padding: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15);
+}
+.sw.on { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sw.custom {
+  background: conic-gradient(#e44, #ec4, #4c4, #4cc, #44e, #c4c, #e44); display: grid; place-items: center; overflow: hidden;
+}
+.sw.custom span { width: 55%; height: 55%; border-radius: 50%; background: var(--card); display: grid; place-items: center; font-size: 16px; font-weight: 700; color: var(--text); }
+.sw.custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
+.picked { margin-top: 10px; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.picked i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0,0,0,.2); display: inline-block; }
+.picked small { color: var(--dim); font-weight: 500; }
+
+/* outfit preview */
+.preview { display: flex; gap: 14px; align-items: center; }
+.fig { flex: none; width: 112px; height: auto; }
+.fig.small { width: 70px; }
+.pinfo { flex: 1; min-width: 0; }
+.pinfo .pair { font-size: 17px; font-weight: 700; line-height: 1.25; }
+.pinfo .why { font-size: 14px; color: var(--dim); margin-top: 6px; }
+.pinfo .shoes { font-size: 13px; color: var(--dim); margin-top: 6px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; margin-top: 8px; }
+.pill.great { background: var(--great-soft); color: var(--great); }
+.pill.good  { background: var(--good-soft);  color: var(--good); }
+.pill.ok    { background: var(--ok-soft);    color: var(--ok); }
+.pill.bad   { background: var(--bad-soft);   color: var(--bad); }
+
+.score-big { font-size: 40px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+.score-big small { font-size: 16px; color: var(--dim); font-weight: 600; }
+
+/* result rows */
+.rows { list-style: none; margin: 0; padding: 0; }
+.row {
+  display: flex; align-items: center; gap: 10px; padding: 9px 6px; border-radius: 10px; width: 100%;
+  border: 0; background: none; text-align: left;
+}
+.row:hover, .row.sel { background: var(--card-alt); }
+.row .dot { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
+.row .nm { flex: 1; font-weight: 600; min-width: 0; }
+.row .bar { flex: none; width: 70px; height: 6px; border-radius: 3px; background: var(--card-alt); overflow: hidden; }
+.row .bar b { display: block; height: 100%; border-radius: 3px; }
+.row .tag { flex: none; width: 58px; text-align: right; font-size: 12px; font-weight: 700; }
+.grp { font-size: 12px; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: .05em; margin: 12px 6px 4px; }
+
+.btn {
+  height: 48px; border-radius: 14px; border: 0; background: var(--accent); color: var(--accent-text);
+  font-weight: 700; font-size: 16px; padding: 0 18px;
+}
+.btn.ghost { background: var(--card-alt); color: var(--text); }
+.btn.block { width: 100%; }
+.btn-row { display: flex; gap: 8px; margin-top: 12px; }
+.btn-row .btn { flex: 1; }
+.lock { font-size: 14px; height: 40px; border-radius: 12px; }
+.lock.on { background: var(--accent-soft); color: var(--accent); }
+.heart { width: 48px; flex: none !important; font-size: 20px; padding: 0; }
+.heart.on { color: #e0445e; }
+.check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 15px; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.check.dis { opacity: .5; }
+
+/* wardrobe */
+.items { display: flex; flex-wrap: wrap; gap: 8px; }
+.item {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 8px; border-radius: 999px;
+  background: var(--card-alt); font-size: 14px; font-weight: 600;
+}
+.item i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,.2); }
+.item button { border: 0; background: none; color: var(--dim); font-size: 16px; width: 24px; height: 24px; padding: 0; line-height: 1; }
+.empty { color: var(--dim); font-size: 14px; padding: 4px 0; }
+.outfits { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.mini {
+  background: var(--card-alt); border-radius: 14px; padding: 10px; text-align: center; position: relative; border: 0;
+}
+.mini .fig { width: 72px; display: block; margin: 0 auto 4px; }
+.mini .t { font-size: 13px; font-weight: 600; line-height: 1.25; }
+.mini .pill { margin-top: 6px; font-size: 12px; padding: 2px 8px; }
+.mini .x { position: absolute; top: 4px; right: 4px; border: 0; background: none; color: var(--dim); font-size: 18px; width: 30px; height: 30px; }
+.buy { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.buy:last-child { border-bottom: 0; }
+.buy .dot { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
+.buy .nm { flex: 1; font-weight: 600; }
+.buy .nm small { display: block; font-weight: 500; color: var(--dim); font-size: 13px; }
+
+/* quick guide */
+.guide { display: grid; grid-template-columns: 1fr; gap: 0; }
+.g { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.g:last-child { border-bottom: 0; }
+.g .dot { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
+.g .nm { width: 96px; flex: none; font-weight: 700; font-size: 14px; }
+.g .with { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+.g .with i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
+
+/* tab bar */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex;
+  background: var(--card); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabs button {
+  flex: 1; height: var(--bar-h); border: 0; background: none; color: var(--dim);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600;
+}
+.tabs button svg { width: 24px; height: 24px; }
+.tabs button.on { color: var(--accent); }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 14px); transform: translateX(-50%) translateY(20px);
+  background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600;
+  opacity: 0; pointer-events: none; transition: .2s; z-index: 30;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Color Match</h1>
+  <div class="sub" id="sub">Find colors that look good together</div>
+</header>
+
+<main>
+  <!-- MATCH -->
+  <section class="view on" id="v-match">
+    <div class="card">
+      <div class="label">I have a</div>
+      <div class="seg" id="m-type"></div>
+      <div class="label">in this color</div>
+      <div id="m-pick"></div>
+    </div>
+    <div class="card">
+      <div class="label">Wear it with</div>
+      <div class="seg" id="m-with"></div>
+      <div id="m-preview"></div>
+    </div>
+    <div class="card">
+      <h2 id="m-list-title">All colors, best first</h2>
+      <p class="hint">Tap a color to see it on the outfit.</p>
+      <div id="m-list"></div>
+    </div>
+  </section>
+
+  <!-- RANDOM -->
+  <section class="view" id="v-random">
+    <div class="card">
+      <div class="label">Top</div>
+      <div class="seg" id="r-top"></div>
+      <div class="label">Bottom</div>
+      <div class="seg" id="r-bottom"></div>
+      <div class="label">Style</div>
+      <div class="seg" id="r-mood"></div>
+      <label class="check" id="r-own-wrap"><input type="checkbox" id="r-own"> <span id="r-own-text">Only use clothes from my wardrobe</span></label>
+    </div>
+    <div class="card">
+      <div id="r-preview"></div>
+      <div class="btn-row">
+        <button class="btn ghost lock" id="r-lock-top">🔓 Keep top</button>
+        <button class="btn ghost lock" id="r-lock-bottom">🔓 Keep bottom</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="r-go">🎲 Shuffle</button>
+        <button class="btn ghost heart" id="r-save" aria-label="Save outfit">♡</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHECK -->
+  <section class="view" id="v-check">
+    <div class="card" id="c-result"></div>
+    <div class="card">
+      <div class="label">Top</div>
+      <div class="seg" id="c-top-type"></div>
+      <div id="c-top-pick"></div>
+    </div>
+    <div class="card">
+      <div class="label">Bottom</div>
+      <div class="seg" id="c-bottom-type"></div>
+      <div id="c-bottom-pick"></div>
+    </div>
+    <div class="card">
+      <h2>Quick guide: what goes with what</h2>
+      <p class="hint">Each top color, with the bottom colors that suit it best.</p>
+      <div class="guide" id="c-guide"></div>
+    </div>
+  </section>
+
+  <!-- WARDROBE -->
+  <section class="view" id="v-wardrobe">
+    <div class="card">
+      <h2>Add clothes you own</h2>
+      <div class="seg" id="w-type"></div>
+      <div id="w-pick"></div>
+      <button class="btn block" id="w-add" style="margin-top:14px">+ Add to wardrobe</button>
+    </div>
+    <div class="card">
+      <h2>My clothes</h2>
+      <div class="items" id="w-items"></div>
+    </div>
+    <div class="card">
+      <h2>Outfits you can wear now</h2>
+      <p class="hint">The best pairs made only from your clothes.</p>
+      <div class="outfits" id="w-outfits"></div>
+    </div>
+    <div class="card">
+      <h2>Best things to buy next</h2>
+      <p class="hint">Colors that would go with the most clothes you already have.</p>
+      <div id="w-buy"></div>
+    </div>
+    <div class="card">
+      <h2>Saved outfits</h2>
+      <div class="outfits" id="w-saved"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs">
+  <button data-v="match" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/></svg>Match</button>
+  <button data-v="random"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Random</button>
+  <button data-v="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Check</button>
+  <button data-v="wardrobe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6a2 2 0 1 1 2-2"/><path d="M12 6v1L3 15h18l-9-8"/></svg>Wardrobe</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+'use strict';
+
+/* ---------------- colors ---------------- */
+// n: neutral (goes with most things)
+var COLORS = [
+  { id: 'white',     name: 'White',        hex: '#f7f7f4', n: 1 },
+  { id: 'cream',     name: 'Cream',        hex: '#efe5cf', n: 1 },
+  { id: 'beige',     name: 'Beige',        hex: '#d8c5a3', n: 1 },
+  { id: 'khaki',     name: 'Khaki',        hex: '#b8a47c', n: 1 },
+  { id: 'camel',     name: 'Camel',        hex: '#b5824e', n: 1 },
+  { id: 'brown',     name: 'Brown',        hex: '#694530', n: 1 },
+  { id: 'lightgrey', name: 'Light grey',   hex: '#c9ccd1', n: 1 },
+  { id: 'grey',      name: 'Grey',         hex: '#8b8f96', n: 1 },
+  { id: 'charcoal',  name: 'Charcoal',     hex: '#3e4248', n: 1 },
+  { id: 'black',     name: 'Black',        hex: '#1d1d1f', n: 1 },
+  { id: 'navy',      name: 'Navy',         hex: '#1f2b4a', n: 1 },
+  { id: 'olive',     name: 'Olive',        hex: '#69693a', n: 1 },
+  { id: 'denimlight',name: 'Light wash',   hex: '#8fb0cf', n: 1 },
+  { id: 'denimmid',  name: 'Mid blue',     hex: '#4d6d98', n: 1 },
+  { id: 'denimdark', name: 'Dark indigo',  hex: '#25324f', n: 1 },
+  { id: 'lightblue', name: 'Light blue',   hex: '#a9c9e9' },
+  { id: 'skyblue',   name: 'Sky blue',     hex: '#5aa6d8' },
+  { id: 'royal',     name: 'Royal blue',   hex: '#2f53b3' },
+  { id: 'teal',      name: 'Teal',         hex: '#1e7878' },
+  { id: 'mint',      name: 'Mint',         hex: '#a6dbc2' },
+  { id: 'green',     name: 'Green',        hex: '#3d8d4d' },
+  { id: 'forest',    name: 'Forest green', hex: '#24452f' },
+  { id: 'lavender',  name: 'Lavender',     hex: '#c1b2dc' },
+  { id: 'purple',    name: 'Purple',       hex: '#5c3a82' },
+  { id: 'pink',      name: 'Pink',         hex: '#f1b4c3' },
+  { id: 'red',       name: 'Red',          hex: '#c22f2e' },
+  { id: 'maroon',    name: 'Maroon',       hex: '#6c1f2b' },
+  { id: 'peach',     name: 'Peach',        hex: '#f3be9b' },
+  { id: 'orange',    name: 'Orange',       hex: '#df792d' },
+  { id: 'rust',      name: 'Rust',         hex: '#a6482a' },
+  { id: 'mustard',   name: 'Mustard',      hex: '#cf9f2a' },
+  { id: 'yellow',    name: 'Yellow',       hex: '#f1d64a' }
+];
+var BY_ID = {};
+COLORS.forEach(function (c) { BY_ID[c.id] = c; });
+
+var TYPES = {
+  shirt:  { label: 'Shirt',   part: 'top' },
+  tshirt: { label: 'T-shirt', part: 'top' },
+  pants:  { label: 'Pants',   part: 'bottom' },
+  jeans:  { label: 'Jeans',   part: 'bottom' },
+  shorts: { label: 'Shorts',  part: 'bottom' }
+};
+var TOP_TYPES = ['shirt', 'tshirt'];
+var BOTTOM_TYPES = ['pants', 'jeans', 'shorts'];
+
+var PALETTE = {
+  top: COLORS.filter(function (c) { return c.id.indexOf('denim') !== 0; }).map(function (c) { return c.id; }),
+  pants: ['black', 'charcoal', 'grey', 'lightgrey', 'navy', 'khaki', 'beige', 'cream', 'white', 'olive', 'brown', 'camel', 'forest', 'maroon'],
+  jeans: ['denimlight', 'denimmid', 'denimdark', 'black', 'charcoal', 'white'],
+  shorts: ['navy', 'khaki', 'beige', 'olive', 'black', 'grey', 'white', 'cream', 'denimlight', 'denimmid', 'forest', 'lightblue']
+};
+function paletteFor(type) { return TYPES[type].part === 'top' ? PALETTE.top : PALETTE[type]; }
+
+/* Classic pairs (top -> bottoms). Order-free: used both ways. */
+var CLASSIC = {
+  white:     ['navy', 'black', 'khaki', 'beige', 'charcoal', 'grey', 'olive', 'denimlight', 'denimmid', 'denimdark', 'brown', 'camel', 'forest', 'maroon'],
+  lightblue: ['navy', 'khaki', 'beige', 'grey', 'charcoal', 'white', 'denimdark', 'cream', 'camel'],
+  skyblue:   ['white', 'khaki', 'beige', 'navy', 'grey', 'cream'],
+  pink:      ['navy', 'grey', 'charcoal', 'khaki', 'white', 'denimmid', 'denimdark', 'beige'],
+  maroon:    ['khaki', 'beige', 'grey', 'black', 'denimmid', 'denimdark', 'cream', 'charcoal'],
+  olive:     ['white', 'black', 'beige', 'khaki', 'cream', 'denimdark', 'denimmid', 'brown', 'charcoal'],
+  mustard:   ['navy', 'black', 'grey', 'denimmid', 'denimdark', 'olive', 'brown', 'white', 'charcoal'],
+  rust:      ['navy', 'denimmid', 'denimdark', 'cream', 'beige', 'olive', 'black', 'white'],
+  navy:      ['khaki', 'beige', 'grey', 'white', 'cream', 'olive', 'denimlight', 'lightgrey', 'camel'],
+  black:     ['grey', 'beige', 'white', 'olive', 'khaki', 'denimmid', 'denimlight', 'lightgrey', 'charcoal', 'black'],
+  grey:      ['black', 'navy', 'white', 'denimdark', 'charcoal', 'denimmid'],
+  charcoal:  ['black', 'grey', 'khaki', 'beige', 'denimlight', 'white'],
+  forest:    ['khaki', 'beige', 'cream', 'navy', 'denimmid', 'denimdark', 'black', 'grey'],
+  green:     ['khaki', 'beige', 'white', 'denimdark', 'navy'],
+  lavender:  ['grey', 'navy', 'white', 'charcoal', 'denimmid', 'khaki'],
+  purple:    ['grey', 'black', 'khaki', 'beige', 'denimlight', 'white'],
+  teal:      ['khaki', 'beige', 'white', 'grey', 'navy', 'denimmid', 'cream'],
+  red:       ['navy', 'black', 'denimmid', 'denimdark', 'white', 'grey', 'charcoal'],
+  mint:      ['navy', 'white', 'grey', 'khaki', 'denimmid', 'beige'],
+  yellow:    ['navy', 'grey', 'denimmid', 'white', 'charcoal', 'denimdark'],
+  peach:     ['navy', 'white', 'grey', 'denimmid', 'khaki', 'beige'],
+  orange:    ['navy', 'denimmid', 'denimdark', 'white', 'khaki', 'grey'],
+  royal:     ['white', 'khaki', 'beige', 'grey', 'black'],
+  beige:     ['navy', 'brown', 'olive', 'white', 'denimdark', 'black'],
+  cream:     ['navy', 'olive', 'brown', 'denimdark', 'forest', 'black'],
+  khaki:     ['navy', 'white', 'black', 'olive', 'denimdark'],
+  brown:     ['khaki', 'beige', 'cream', 'navy', 'denimlight', 'denimmid', 'white'],
+  camel:     ['navy', 'white', 'black', 'denimdark', 'grey']
+};
+var AVOID = [
+  ['red', 'green', 'Red and green together look like a festival costume.'],
+  ['red', 'forest', 'Red with dark green feels like a holiday outfit.'],
+  ['red', 'pink', 'Red and pink fight each other — pick one.'],
+  ['red', 'orange', 'Red and orange are too loud together.'],
+  ['red', 'maroon', 'Two reds that don\'t quite match look like a mistake.'],
+  ['orange', 'purple', 'Orange and purple clash hard.'],
+  ['yellow', 'purple', 'Yellow and purple are both bright and fight for attention.'],
+  ['navy', 'black', 'Navy and black are so close they look like a mismatch.'],
+  ['navy', 'denimdark', 'Navy with dark denim looks like two blues that don\'t match.'],
+  ['brown', 'black', 'Brown with black usually looks dull and muddy.'],
+  ['brown', 'charcoal', 'Brown with charcoal looks muddy.'],
+  ['pink', 'orange', 'Pink and orange are very loud together.'],
+  ['green', 'royal', 'Bright green and bright blue compete.'],
+  ['mustard', 'orange', 'Mustard and orange blend into one muddy tone.'],
+  ['khaki', 'beige', 'Khaki and beige are too close — looks like a mismatched suit.'],
+  ['grey', 'lightgrey', 'Two greys that are almost the same look like a mistake.']
+];
+var CLASSIC_SET = {}, AVOID_MAP = {};
+Object.keys(CLASSIC).forEach(function (a) {
+  CLASSIC[a].forEach(function (b) { CLASSIC_SET[a + '|' + b] = 1; CLASSIC_SET[b + '|' + a] = 1; });
+});
+AVOID.forEach(function (p) { AVOID_MAP[p[0] + '|' + p[1]] = p[2]; AVOID_MAP[p[1] + '|' + p[0]] = p[2]; });
+
+/* ---------------- color math ---------------- */
+function rgb(hex) {
+  var h = hex.replace('#', '');
+  return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)];
+}
+function hsl(hex) {
+  var c = rgb(hex).map(function (v) { return v / 255; });
+  var max = Math.max.apply(null, c), min = Math.min.apply(null, c), l = (max + min) / 2, h = 0, s = 0, d = max - min;
+  if (d) {
+    s = l > .5 ? d / (2 - max - min) : d / (max + min);
+    if (max === c[0]) h = ((c[1] - c[2]) / d + (c[1] < c[2] ? 6 : 0));
+    else if (max === c[1]) h = (c[2] - c[0]) / d + 2;
+    else h = (c[0] - c[1]) / d + 4;
+    h *= 60;
+  }
+  return { h: h, s: s, l: l };
+}
+function dist(a, b) {
+  var x = rgb(a), y = rgb(b);
+  return Math.sqrt(Math.pow(x[0] - y[0], 2) * 2 + Math.pow(x[1] - y[1], 2) * 4 + Math.pow(x[2] - y[2], 2) * 3);
+}
+function nearest(hex) {
+  var best = null, bd = 1e9;
+  COLORS.forEach(function (c) { var d = dist(hex, c.hex); if (d < bd) { bd = d; best = c; } });
+  return { c: best, d: bd };
+}
+// Describe any hex: its named color (if close), neutral or not.
+function info(hex) {
+  hex = hex.toLowerCase();
+  var near = nearest(hex), x = hsl(hex);
+  var exact = near.d < 1;
+  var named = near.d < 70 ? near.c : null;
+  var neutral = named ? !!named.n : (x.s < .16 || x.l < .14 || x.l > .93);
+  return {
+    hex: hex, h: x.h, s: x.s, l: x.l, id: named ? named.id : null, neutral: neutral,
+    name: exact ? near.c.name : (named ? 'Custom (like ' + named.name.toLowerCase() + ')' : 'Custom ' + hex.toUpperCase())
+  };
+}
+function shade(hex, amt) {
+  return '#' + rgb(hex).map(function (v) {
+    v = amt < 0 ? v * (1 + amt) : v + (255 - v) * amt;
+    return ('0' + Math.round(Math.max(0, Math.min(255, v))).toString(16)).slice(-2);
+  }).join('');
+}
+function isLight(hex) { return hsl(hex).l > .6; }
+
+/* ---------------- scoring ---------------- */
+function base(A, B) {
+  var dl = Math.abs(A.l - B.l);
+  if (A.neutral && B.neutral) {
+    if (dl < .07 && A.l > .15 && A.l < .9) return { s: 56, why: 'Two neutrals in almost the same shade — add some contrast.' };
+    if (dl < .07) return { s: 70, why: 'Head-to-toe one shade — a bold monochrome look.' };
+    return { s: Math.round(70 + Math.min(dl, .5) * 36), why: 'Two neutrals with nice contrast — clean and easy.' };
+  }
+  if (A.neutral || B.neutral) {
+    var s = 76 + Math.min(dl, .5) * 30;
+    if (dl < .1) return { s: Math.round(s - 10), why: 'A neutral works, but the shades are close — a bit flat.' };
+    return { s: Math.round(s), why: 'A neutral piece lets the color stand out — an easy win.' };
+  }
+  var hd = Math.abs(A.h - B.h); if (hd > 180) hd = 360 - hd;
+  var muted = A.s < .35 || B.s < .35 || A.l < .25 || B.l < .25;
+  var loud = A.s > .55 && B.s > .55 && A.l > .3 && A.l < .72 && B.l > .3 && B.l < .72;
+  var r;
+  if (hd < 20) r = dl >= .25 ? { s: 74, why: 'Same color family in light and dark — a smart tonal look.' } : { s: 46, why: 'Same color top and bottom with little contrast — looks like a uniform.' };
+  else if (hd < 60) r = { s: 64 + (dl > .2 ? 8 : 0), why: 'Neighbouring colors on the color wheel — they blend well.' };
+  else if (hd < 135) r = muted ? { s: 60, why: 'Different colors, but one is soft enough to make it work.' } : { s: 42, why: 'These two colors compete for attention.' };
+  else r = loud ? { s: 50, why: 'Opposite colors and both bright — very loud. Make one darker or softer.' } : { s: 76, why: 'Opposite colors with one toned down — stylish contrast.' };
+  if (loud && hd >= 20 && hd < 135) r.s -= 8;
+  return r;
+}
+function score(topHex, bottomHex) {
+  var A = info(topHex), B = info(bottomHex), r = base(A, B);
+  var key = A.id && B.id ? A.id + '|' + B.id : null;
+  if (key && AVOID_MAP[key]) r = { s: Math.min(r.s, 34), why: AVOID_MAP[key] };
+  else if (key && CLASSIC_SET[key]) r = { s: Math.max(r.s, 88) + (r.s > 88 ? 2 : 0), why: 'A classic pair — always looks good. ' + r.why.replace(/^.*?— /, '').replace(/^./, function (c) { return c.toUpperCase(); }) };
+  r.s = Math.max(5, Math.min(99, Math.round(r.s)));
+  r.v = verdict(r.s);
+  r.top = A; r.bottom = B;
+  return r;
+}
+function verdict(s) {
+  if (s >= 85) return { k: 'great', t: 'Perfect match', short: 'Perfect', c: 'var(--great)' };
+  if (s >= 70) return { k: 'good', t: 'Good match', short: 'Good', c: 'var(--good)' };
+  if (s >= 50) return { k: 'ok', t: 'Okay / bold', short: 'Okay', c: 'var(--ok)' };
+  return { k: 'bad', t: 'Avoid', short: 'Avoid', c: 'var(--bad)' };
+}
+function shoesFor(bottomHex, topHex) {
+  var b = info(bottomHex).id, t = info(topHex).id;
+  if (b === 'black' || b === 'charcoal') return { t: 'Black shoes or white sneakers', hex: '#1b1b1b' };
+  if (b === 'navy' || b === 'denimdark' || b === 'denimmid') return { t: 'Brown shoes or white sneakers', hex: '#6a3f22' };
+  if (b === 'khaki' || b === 'beige' || b === 'olive' || b === 'cream' || b === 'camel') return { t: 'Brown shoes or white sneakers', hex: '#5a3520' };
+  if (b === 'white' || b === 'denimlight' || b === 'lightgrey') return { t: 'White sneakers or tan loafers', hex: '#f2f2f2' };
+  if (b === 'brown') return { t: 'Dark brown shoes or white sneakers', hex: '#3a2416' };
+  if (t === 'black') return { t: 'Black shoes or white sneakers', hex: '#1b1b1b' };
+  return { t: 'White sneakers go with almost anything', hex: '#f2f2f2' };
+}
+
+/* ---------------- outfit drawing ---------------- */
+function figure(topType, topHex, bottomType, bottomHex, cls) {
+  var skin = '#d6a37e', hair = '#2b2220', line = 'rgba(0,0,0,.22)';
+  var shoe = shoesFor(bottomHex, topHex).hex;
+  var tDetail = isLight(topHex) ? shade(topHex, -.18) : shade(topHex, .22);
+  var bDetail = isLight(bottomHex) ? shade(bottomHex, -.18) : shade(bottomHex, .25);
+  var s = '<svg class="fig ' + (cls || '') + '" viewBox="0 0 120 232" aria-hidden="true">';
+  // arms (skin) — visible for t-shirt
+  if (topType === 'tshirt') {
+    s += '<path d="M37 50 L21 112 L29 114 L43 62Z" fill="' + skin + '"/><path d="M83 50 L99 112 L91 114 L77 62Z" fill="' + skin + '"/>';
+  }
+  // hands
+  s += '<circle cx="24" cy="117" r="5.5" fill="' + skin + '"/><circle cx="96" cy="117" r="5.5" fill="' + skin + '"/>';
+  // bottoms
+  if (bottomType === 'shorts') {
+    s += '<rect x="40" y="148" width="17" height="64" rx="6" fill="' + skin + '"/><rect x="63" y="148" width="17" height="64" rx="6" fill="' + skin + '"/>';
+    s += '<path d="M37 106 H83 L87 156 H63 L60 126 L57 156 H33Z" fill="' + bottomHex + '" stroke="' + line + '"/>';
+  } else {
+    s += '<path d="M37 106 H83 L86 214 H64 L60 128 L56 214 H34Z" fill="' + bottomHex + '" stroke="' + line + '"/>';
+  }
+  var legEnd = bottomType === 'shorts' ? 154 : 212;
+  if (bottomType === 'jeans' || bottomType === 'shorts') {
+    s += '<path d="M40 112 Q46 120 53 112 M80 112 Q74 120 67 112" fill="none" stroke="' + bDetail + '" stroke-width="1.3"/>';
+  }
+  if (bottomType === 'jeans') {
+    s += '<path d="M45 128 L42 ' + legEnd + ' M75 128 L78 ' + legEnd + '" stroke="' + bDetail + '" stroke-width="1" stroke-dasharray="2 2"/>';
+  } else if (bottomType === 'pants') {
+    s += '<path d="M46 122 L45 ' + legEnd + ' M74 122 L75 ' + legEnd + '" stroke="' + bDetail + '" stroke-width="1"/>';
+  }
+  s += '<rect x="37" y="106" width="46" height="6" fill="' + bDetail + '" opacity=".7"/>';
+  // shoes
+  s += '<path d="M33 212 H57 Q58 224 50 224 H30 Q26 224 28 218Z" fill="' + shoe + '" stroke="' + line + '"/>';
+  s += '<path d="M63 212 H87 L92 218 Q94 224 90 224 H70 Q62 224 63 212Z" fill="' + shoe + '" stroke="' + line + '"/>';
+  // neck
+  s += '<rect x="54" y="28" width="12" height="14" rx="3" fill="' + skin + '"/>';
+  // top
+  if (topType === 'shirt') {
+    s += '<path d="M37 42 L18 112 L30 115 L42 64Z" fill="' + topHex + '" stroke="' + line + '"/><path d="M83 42 L102 112 L90 115 L78 64Z" fill="' + topHex + '" stroke="' + line + '"/>';
+    s += '<path d="M37 42 Q60 35 83 42 L85 110 H35Z" fill="' + topHex + '" stroke="' + line + '"/>';
+    s += '<path d="M60 46 V110" stroke="' + tDetail + '" stroke-width="1.2"/>';
+    [56, 68, 80, 92].forEach(function (y) { s += '<circle cx="62.5" cy="' + y + '" r="1.4" fill="' + tDetail + '"/>'; });
+    s += '<path d="M51 38 L60 52 L69 38 L65 34 L60 43 L55 34Z" fill="' + topHex + '" stroke="' + tDetail + '" stroke-width="1.2"/>';
+  } else {
+    s += '<path d="M37 42 L24 70 L36 75 L42 60Z" fill="' + topHex + '" stroke="' + line + '"/><path d="M83 42 L96 70 L84 75 L78 60Z" fill="' + topHex + '" stroke="' + line + '"/>';
+    s += '<path d="M37 42 Q60 35 83 42 L85 112 H35Z" fill="' + topHex + '" stroke="' + line + '"/>';
+    s += '<path d="M51 39 Q60 49 69 39" fill="none" stroke="' + tDetail + '" stroke-width="2"/>';
+  }
+  // head
+  s += '<circle cx="60" cy="18" r="13" fill="' + skin + '"/><path d="M47 16 Q48 3 60 4 Q73 3 73 16 Q68 10 60 11 Q52 10 47 16Z" fill="' + hair + '"/>';
+  return s + '</svg>';
+}
+
+function previewHTML(topType, topHex, bottomType, bottomHex, opts) {
+  opts = opts || {};
+  var r = score(topHex, bottomHex), sh = shoesFor(bottomHex, topHex);
+  return '<div class="preview">' + figure(topType, topHex, bottomType, bottomHex) +
+    '<div class="pinfo">' +
+      (opts.big ? '<div class="score-big" style="color:' + r.v.c + '">' + r.s + '<small> / 100</small></div>' : '') +
+      '<div class="pair">' + esc(r.top.name) + ' ' + TYPES[topType].label.toLowerCase() + '<br>+ ' + esc(r.bottom.name) + ' ' + TYPES[bottomType].label.toLowerCase() + '</div>' +
+      '<div class="pill ' + r.v.k + '">' + r.v.t + (opts.big ? '' : ' · ' + r.s) + '</div>' +
+      '<div class="why">' + esc(r.why) + '</div>' +
+      '<div class="shoes">👟 ' + esc(sh.t) + '</div>' +
+    '</div></div>';
+}
+
+function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+/* ---------------- storage ---------------- */
+var KEY = 'colormatch.v1';
+var store;
+try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { store = {}; }
+store.wardrobe = store.wardrobe || [];
+store.saved = store.saved || [];
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+
+/* ---------------- UI helpers ---------------- */
+function $(id) { return document.getElementById(id); }
+var toastT;
+function toast(msg) {
+  var t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 1600);
+}
+function seg(el, options, value, onChange) {
+  el.innerHTML = options.map(function (o) {
+    return '<button data-v="' + o[0] + '"' + (o[0] === value ? ' class="on"' : '') + '>' + o[1] + '</button>';
+  }).join('');
+  el.onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    el.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    onChange(b.dataset.v);
+  };
+}
+function typeOpts(list) { return list.map(function (t) { return [t, TYPES[t].label]; }); }
+
+// Color picker: swatches for a garment type + custom color.
+function picker(el, type, hex, onChange) {
+  var ids = paletteFor(type);
+  var cur = hex;
+  function draw() {
+    var custom = !ids.some(function (id) { return BY_ID[id].hex === cur; });
+    var h = '<div class="swatches">' + ids.map(function (id) {
+      var c = BY_ID[id];
+      return '<button class="sw' + (c.hex === cur ? ' on' : '') + '" data-hex="' + c.hex + '" style="background:' + c.hex + '" title="' + c.name + '" aria-label="' + c.name + '"></button>';
+    }).join('') +
+      '<label class="sw custom' + (custom ? ' on' : '') + '" title="Pick any color"><span>+</span><input type="color" value="' + cur + '" aria-label="Pick any color"></label></div>' +
+      '<div class="picked"><i style="background:' + cur + '"></i>' + esc(info(cur).name) + (custom ? ' <small>custom</small>' : '') + '</div>';
+    el.innerHTML = h;
+    el.querySelector('input').oninput = function () { cur = this.value; draw(); onChange(cur); };
+  }
+  el.onclick = function (e) {
+    var b = e.target.closest('.sw[data-hex]'); if (!b) return;
+    cur = b.dataset.hex; draw(); onChange(cur);
+  };
+  draw();
+  return {
+    set: function (t, h) { type = t; ids = paletteFor(t); cur = h; draw(); },
+    get: function () { return cur; }
+  };
+}
+function firstOf(type) { return BY_ID[paletteFor(type)[0]].hex; }
+function inPalette(type, hex) { return paletteFor(type).some(function (id) { return BY_ID[id].hex === hex; }); }
+
+/* ---------------- tabs ---------------- */
+var SUBS = {
+  match: 'Pick one piece — see what goes with it',
+  random: 'Let the app pick a good outfit for you',
+  check: 'Does this top suit this bottom? Find out fast',
+  wardrobe: 'Your clothes, outfits and what to buy next'
+};
+$('tabs').onclick = function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  showTab(b.dataset.v);
+};
+function showTab(v) {
+  document.querySelectorAll('#tabs button').forEach(function (x) { x.classList.toggle('on', x.dataset.v === v); });
+  document.querySelectorAll('.view').forEach(function (x) { x.classList.toggle('on', x.id === 'v-' + v); });
+  $('sub').textContent = SUBS[v];
+  if (v === 'wardrobe') renderWardrobe();
+  if (v === 'random') updateOwnToggle();
+  window.scrollTo(0, 0);
+}
+
+/* ================ MATCH ================ */
+var M = { type: 'shirt', hex: BY_ID.white.hex, withType: 'pants', sel: null };
+var mPick;
+function mWithOptions() { return TYPES[M.type].part === 'top' ? BOTTOM_TYPES : TOP_TYPES; }
+function initMatch() {
+  seg($('m-type'), typeOpts(Object.keys(TYPES)), M.type, function (t) {
+    var oldPart = TYPES[M.type].part;
+    M.type = t;
+    if (!inPalette(t, M.hex)) M.hex = firstOf(t);
+    mPick.set(t, M.hex);
+    if (TYPES[t].part !== oldPart) { M.withType = mWithOptions()[0]; drawWith(); }
+    M.sel = null; renderMatch();
+  });
+  mPick = picker($('m-pick'), M.type, M.hex, function (h) { M.hex = h; M.sel = null; renderMatch(); });
+  drawWith();
+  renderMatch();
+}
+function drawWith() {
+  seg($('m-with'), typeOpts(mWithOptions()), M.withType, function (t) { M.withType = t; M.sel = null; renderMatch(); });
+}
+function renderMatch() {
+  var isTop = TYPES[M.type].part === 'top';
+  var results = paletteFor(M.withType).map(function (id) {
+    var c = BY_ID[id];
+    var r = isTop ? score(M.hex, c.hex) : score(c.hex, M.hex);
+    return { c: c, r: r };
+  }).sort(function (a, b) { return b.r.s - a.r.s; });
+  if (!M.sel) M.sel = results[0].c.hex;
+  var topT = isTop ? M.type : M.withType, botT = isTop ? M.withType : M.type;
+  var topH = isTop ? M.hex : M.sel, botH = isTop ? M.sel : M.hex;
+  $('m-preview').innerHTML = previewHTML(topT, topH, botT, botH) +
+    '<div class="btn-row"><button class="btn ghost" id="m-save">♡ Save this outfit</button></div>';
+  $('m-save').onclick = function () { saveOutfit(topT, topH, botT, botH); };
+  $('m-list-title').textContent = TYPES[M.withType].label + ' colors, best first';
+
+  var groups = [['great', 'Perfect matches'], ['good', 'Good matches'], ['ok', 'Okay / bold'], ['bad', 'Avoid']];
+  var html = '';
+  groups.forEach(function (g) {
+    var items = results.filter(function (x) { return x.r.v.k === g[0]; });
+    if (!items.length) return;
+    html += '<div class="grp">' + g[1] + '</div><ul class="rows">' + items.map(function (x) {
+      return '<li><button class="row' + (x.c.hex === M.sel ? ' sel' : '') + '" data-hex="' + x.c.hex + '">' +
+        '<span class="dot" style="background:' + x.c.hex + '"></span><span class="nm">' + x.c.name + '</span>' +
+        '<span class="bar"><b style="width:' + x.r.s + '%;background:' + x.r.v.c + '"></b></span>' +
+        '<span class="tag" style="color:' + x.r.v.c + '">' + x.r.v.short + '</span></button></li>';
+    }).join('') + '</ul>';
+  });
+  $('m-list').innerHTML = html;
+}
+$('m-list').onclick = function (e) {
+  var b = e.target.closest('.row'); if (!b) return;
+  M.sel = b.dataset.hex; renderMatch();
+  $('m-preview').scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+
+/* ================ RANDOM ================ */
+var R = { top: 'any', bottom: 'any', mood: 'safe', lockTop: false, lockBottom: false, own: false, cur: null };
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function initRandom() {
+  seg($('r-top'), [['any', 'Any']].concat(typeOpts(TOP_TYPES)), R.top, function (v) { R.top = v; R.lockTop = false; roll(); });
+  seg($('r-bottom'), [['any', 'Any']].concat(typeOpts(BOTTOM_TYPES)), R.bottom, function (v) { R.bottom = v; R.lockBottom = false; roll(); });
+  seg($('r-mood'), [['safe', 'Safe'], ['bold', 'Bold'], ['any', 'Surprise']], R.mood, function (v) { R.mood = v; roll(); });
+  $('r-own').onchange = function () { R.own = this.checked; R.lockTop = R.lockBottom = false; roll(); };
+  $('r-go').onclick = roll;
+  $('r-lock-top').onclick = function () { R.lockTop = !R.lockTop; drawLocks(); };
+  $('r-lock-bottom').onclick = function () { R.lockBottom = !R.lockBottom; drawLocks(); };
+  $('r-save').onclick = function () {
+    var c = R.cur; if (!c) return;
+    saveOutfit(c.topType, c.topHex, c.bottomType, c.bottomHex);
+    $('r-save').classList.add('on'); $('r-save').textContent = '♥';
+  };
+  updateOwnToggle();
+  roll();
+}
+function ownParts() {
+  return {
+    tops: store.wardrobe.filter(function (w) { return TYPES[w.type].part === 'top'; }),
+    bottoms: store.wardrobe.filter(function (w) { return TYPES[w.type].part === 'bottom'; })
+  };
+}
+function updateOwnToggle() {
+  var o = ownParts(), ok = o.tops.length && o.bottoms.length;
+  $('r-own').disabled = !ok;
+  $('r-own-wrap').classList.toggle('dis', !ok);
+  $('r-own-text').textContent = ok ? 'Only use clothes from my wardrobe' : 'Only my wardrobe (add a top and a bottom first)';
+  if (!ok && R.own) { R.own = false; $('r-own').checked = false; }
+}
+function moodFits(s) {
+  if (R.mood === 'safe') return s >= 85;
+  if (R.mood === 'bold') return s >= 60 && s < 90;
+  return s >= 60;
+}
+function roll() {
+  var cands = [];
+  var prev = R.cur;
+  if (R.own) {
+    var o = ownParts();
+    o.tops.forEach(function (t) {
+      o.bottoms.forEach(function (b) {
+        if (R.top !== 'any' && t.type !== R.top) return;
+        if (R.bottom !== 'any' && b.type !== R.bottom) return;
+        if (R.lockTop && prev && t.hex !== prev.topHex) return;
+        if (R.lockBottom && prev && b.hex !== prev.bottomHex) return;
+        cands.push({ topType: t.type, topHex: t.hex, bottomType: b.type, bottomHex: b.hex, s: score(t.hex, b.hex).s });
+      });
+    });
+  } else {
+    for (var i = 0; i < 400 && cands.length < 60; i++) {
+      var tt = R.lockTop && prev ? prev.topType : (R.top === 'any' ? pick(TOP_TYPES) : R.top);
+      var bt = R.lockBottom && prev ? prev.bottomType : (R.bottom === 'any' ? pick(BOTTOM_TYPES) : R.bottom);
+      var th = R.lockTop && prev ? prev.topHex : BY_ID[pick(paletteFor(tt))].hex;
+      var bh = R.lockBottom && prev ? prev.bottomHex : BY_ID[pick(paletteFor(bt))].hex;
+      // bold mode should actually use color
+      if (R.mood === 'bold' && !R.lockTop && info(th).neutral && Math.random() < .8) continue;
+      cands.push({ topType: tt, topHex: th, bottomType: bt, bottomHex: bh, s: score(th, bh).s });
+    }
+  }
+  var good = cands.filter(function (c) { return moodFits(c.s); });
+  // avoid repeating the same outfit
+  var fresh = good.filter(function (c) { return !prev || c.topHex !== prev.topHex || c.bottomHex !== prev.bottomHex || c.topType !== prev.topType || c.bottomType !== prev.bottomType; });
+  var list = fresh.length ? fresh : good.length ? good : cands.sort(function (a, b) { return b.s - a.s; }).slice(0, 3);
+  if (!list.length) {
+    $('r-preview').innerHTML = '<p class="empty">No outfit fits these settings. Try another style or add more clothes.</p>';
+    R.cur = null; return;
+  }
+  R.cur = pick(list);
+  drawRandom();
+}
+function drawRandom() {
+  var c = R.cur;
+  $('r-preview').innerHTML = previewHTML(c.topType, c.topHex, c.bottomType, c.bottomHex);
+  $('r-save').classList.remove('on'); $('r-save').textContent = '♡';
+  drawLocks();
+}
+function drawLocks() {
+  $('r-lock-top').classList.toggle('on', R.lockTop);
+  $('r-lock-bottom').classList.toggle('on', R.lockBottom);
+  $('r-lock-top').textContent = (R.lockTop ? '🔒 Top kept' : '🔓 Keep top');
+  $('r-lock-bottom').textContent = (R.lockBottom ? '🔒 Bottom kept' : '🔓 Keep bottom');
+}
+
+/* ================ CHECK ================ */
+var K = { topType: 'shirt', topHex: BY_ID.lightblue.hex, bottomType: 'pants', bottomHex: BY_ID.navy.hex };
+var kTop, kBottom;
+function initCheck() {
+  seg($('c-top-type'), typeOpts(TOP_TYPES), K.topType, function (t) { K.topType = t; renderCheck(); });
+  seg($('c-bottom-type'), typeOpts(BOTTOM_TYPES), K.bottomType, function (t) {
+    K.bottomType = t;
+    if (!inPalette(t, K.bottomHex)) K.bottomHex = firstOf(t);
+    kBottom.set(t, K.bottomHex); renderCheck();
+  });
+  kTop = picker($('c-top-pick'), K.topType, K.topHex, function (h) { K.topHex = h; renderCheck(); });
+  kBottom = picker($('c-bottom-pick'), K.bottomType, K.bottomHex, function (h) { K.bottomHex = h; renderCheck(); });
+  renderCheck();
+  renderGuide();
+}
+function bestFor(fixedHex, fixedIsTop, otherType) {
+  return paletteFor(otherType).map(function (id) {
+    var c = BY_ID[id];
+    return { c: c, s: fixedIsTop ? score(fixedHex, c.hex).s : score(c.hex, fixedHex).s };
+  }).sort(function (a, b) { return b.s - a.s; });
+}
+function renderCheck() {
+  var r = score(K.topHex, K.bottomHex);
+  var h = previewHTML(K.topType, K.topHex, K.bottomType, K.bottomHex, { big: true });
+  if (r.s < 85) {
+    var bb = bestFor(K.topHex, true, K.bottomType).slice(0, 3);
+    var bt = bestFor(K.bottomHex, false, K.topType).slice(0, 3);
+    h += '<div class="grp">Better options</div>' +
+      '<p class="hint" style="margin:4px 6px">Keep the top, change the ' + TYPES[K.bottomType].label.toLowerCase() + ' to: ' + bb.map(function (x) { return '<b>' + x.c.name + '</b>'; }).join(', ') + '.<br>' +
+      'Or keep the ' + TYPES[K.bottomType].label.toLowerCase() + ', change the top to: ' + bt.map(function (x) { return '<b>' + x.c.name + '</b>'; }).join(', ') + '.</p>';
+  }
+  h += '<div class="btn-row"><button class="btn ghost" id="c-save">♡ Save this outfit</button></div>';
+  $('c-result').innerHTML = h;
+  $('c-save').onclick = function () { saveOutfit(K.topType, K.topHex, K.bottomType, K.bottomHex); };
+}
+function renderGuide() {
+  var bottoms = PALETTE.pants.concat(['denimlight', 'denimmid', 'denimdark']);
+  $('c-guide').innerHTML = PALETTE.top.map(function (id) {
+    var c = BY_ID[id];
+    var best = bottoms.map(function (b) { return { c: BY_ID[b], s: score(c.hex, BY_ID[b].hex).s }; })
+      .filter(function (x) { return x.s >= 85; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 8);
+    return '<div class="g"><span class="dot" style="background:' + c.hex + '"></span><span class="nm">' + c.name + '</span><span class="with">' +
+      best.map(function (x) { return '<i style="background:' + x.c.hex + '" title="' + x.c.name + '"></i>'; }).join('') + '</span></div>';
+  }).join('');
+}
+
+/* ================ WARDROBE ================ */
+var W = { type: 'shirt', hex: BY_ID.white.hex };
+var wPick;
+function initWardrobe() {
+  seg($('w-type'), typeOpts(Object.keys(TYPES)), W.type, function (t) {
+    W.type = t;
+    if (!inPalette(t, W.hex)) W.hex = firstOf(t);
+    wPick.set(t, W.hex);
+  });
+  wPick = picker($('w-pick'), W.type, W.hex, function (h) { W.hex = h; });
+  $('w-add').onclick = function () {
+    var dup = store.wardrobe.some(function (w) { return w.type === W.type && w.hex === W.hex; });
+    if (dup) { toast('Already in your wardrobe'); return; }
+    store.wardrobe.push({ id: Date.now().toString(36), type: W.type, hex: W.hex });
+    persist(); renderWardrobe();
+    toast('Added ' + info(W.hex).name + ' ' + TYPES[W.type].label.toLowerCase());
+  };
+  $('w-items').onclick = function (e) {
+    var b = e.target.closest('button[data-id]'); if (!b) return;
+    store.wardrobe = store.wardrobe.filter(function (w) { return w.id !== b.dataset.id; });
+    persist(); renderWardrobe();
+  };
+  $('w-saved').onclick = function (e) {
+    var x = e.target.closest('.x');
+    if (x) { store.saved.splice(+x.dataset.i, 1); persist(); renderWardrobe(); }
+  };
+}
+function miniHTML(o, i) {
+  var r = score(o.topHex, o.bottomHex);
+  return '<div class="mini">' + (i != null ? '<button class="x" data-i="' + i + '" aria-label="Remove">×</button>' : '') +
+    figure(o.topType, o.topHex, o.bottomType, o.bottomHex) +
+    '<div class="t">' + esc(info(o.topHex).name) + ' ' + TYPES[o.topType].label.toLowerCase() + '<br>+ ' + esc(info(o.bottomHex).name) + ' ' + TYPES[o.bottomType].label.toLowerCase() + '</div>' +
+    '<span class="pill ' + r.v.k + '">' + r.v.short + ' · ' + r.s + '</span></div>';
+}
+function renderWardrobe() {
+  var wd = store.wardrobe;
+  var order = Object.keys(TYPES);
+  var sorted = wd.slice().sort(function (a, b) { return order.indexOf(a.type) - order.indexOf(b.type); });
+  $('w-items').innerHTML = sorted.length ? sorted.map(function (w) {
+    return '<span class="item"><i style="background:' + w.hex + '"></i>' + esc(info(w.hex).name) + ' ' + TYPES[w.type].label.toLowerCase() +
+      '<button data-id="' + w.id + '" aria-label="Remove">×</button></span>';
+  }).join('') : '<div class="empty">Nothing yet. Add the shirts, t-shirts, pants, jeans and shorts you own.</div>';
+
+  // outfits from owned clothes
+  var o = ownParts(), pairs = [];
+  o.tops.forEach(function (t) { o.bottoms.forEach(function (b) {
+    pairs.push({ topType: t.type, topHex: t.hex, bottomType: b.type, bottomHex: b.hex, s: score(t.hex, b.hex).s });
+  }); });
+  pairs.sort(function (a, b) { return b.s - a.s; });
+  var goodPairs = pairs.filter(function (p) { return p.s >= 70; }).slice(0, 8);
+  $('w-outfits').innerHTML = goodPairs.length ? goodPairs.map(function (p) { return miniHTML(p); }).join('') :
+    '<div class="empty">' + (o.tops.length && o.bottoms.length ? 'None of your tops and bottoms match well yet — see what to buy below.' : 'Add at least one top and one bottom.') + '</div>';
+
+  // smart buys
+  var buyHTML = '';
+  if (!wd.length) buyHTML = '<div class="empty">Add your clothes first, then we\'ll suggest colors to buy.</div>';
+  else {
+    var suggest = function (types, others, othersAreTops) {
+      if (!others.length) return [];
+      var list = [];
+      types.forEach(function (type) {
+        paletteFor(type).forEach(function (id) {
+          var hex = BY_ID[id].hex;
+          if (wd.some(function (w) { return w.type === type && w.hex === hex; })) return;
+          var n = 0, sum = 0;
+          others.forEach(function (x) {
+            var s = othersAreTops ? score(x.hex, hex).s : score(hex, x.hex).s;
+            sum += s; if (s >= 85) n++;
+          });
+          list.push({ type: type, c: BY_ID[id], n: n, avg: sum / others.length });
+        });
+      });
+      // one best color per type pair, then by matches
+      list.sort(function (a, b) { return b.n - a.n || b.avg - a.avg; });
+      var seen = {}, out = [];
+      list.forEach(function (x) { if (!seen[x.c.id] && out.length < 4 && x.n > 0) { seen[x.c.id] = 1; out.push(x); } });
+      return out;
+    };
+    var tops = suggest(TOP_TYPES, o.bottoms, false);
+    var bottoms = suggest(BOTTOM_TYPES, o.tops, true);
+    var row = function (x, total, what) {
+      return '<div class="buy"><span class="dot" style="background:' + x.c.hex + '"></span><span class="nm">' + x.c.name + ' ' + TYPES[x.type].label.toLowerCase() +
+        '<small>Matches ' + x.n + ' of your ' + total + ' ' + what + '</small></span></div>';
+    };
+    if (tops.length) buyHTML += '<div class="grp">Tops to buy</div>' + tops.map(function (x) { return row(x, o.bottoms.length, o.bottoms.length === 1 ? 'bottom' : 'bottoms'); }).join('');
+    if (bottoms.length) buyHTML += '<div class="grp">Bottoms to buy</div>' + bottoms.map(function (x) { return row(x, o.tops.length, o.tops.length === 1 ? 'top' : 'tops'); }).join('');
+    if (!o.tops.length) buyHTML += '<p class="hint" style="margin-top:10px">Add some tops to get bottom suggestions.</p>';
+    if (!o.bottoms.length) buyHTML += '<p class="hint" style="margin-top:10px">Add some bottoms (pants, jeans, shorts) to get top suggestions.</p>';
+  }
+  $('w-buy').innerHTML = buyHTML;
+
+  $('w-saved').innerHTML = store.saved.length ? store.saved.map(function (s, i) { return miniHTML(s, i); }).join('') :
+    '<div class="empty">Tap ♡ on any outfit to save it here.</div>';
+}
+function saveOutfit(topType, topHex, bottomType, bottomHex) {
+  var dup = store.saved.some(function (s) { return s.topType === topType && s.topHex === topHex && s.bottomType === bottomType && s.bottomHex === bottomHex; });
+  if (dup) { toast('Already saved'); return; }
+  store.saved.unshift({ topType: topType, topHex: topHex, bottomType: bottomType, bottomHex: bottomHex });
+  persist(); toast('Saved to Wardrobe');
+}
+
+initMatch();
+initRandom();
+initCheck();
+initWardrobe();
+$('sub').textContent = SUBS.match;
+})();
+</script>
+</body>
+</html>
