@@ -216,7 +216,9 @@ h2 { font-size: 17px; margin: 4px 0 10px; }
     <div class="card">
       <div class="label">Wear it with</div>
       <div class="seg" id="m-with"></div>
-      <div id="m-preview"></div>
+      <div class="label" id="m-with-label">Pick its color</div>
+      <div id="m-with-pick"></div>
+      <div id="m-preview" style="margin-top:14px"></div>
     </div>
     <div class="card">
       <h2 id="m-list-title">All colors, best first</h2>
@@ -328,6 +330,12 @@ var COLORS = [
   { id: 'denimlight',name: 'Light wash',   hex: '#8fb0cf', n: 1 },
   { id: 'denimmid',  name: 'Mid blue',     hex: '#4d6d98', n: 1 },
   { id: 'denimdark', name: 'Dark indigo',  hex: '#25324f', n: 1 },
+  { id: 'denimice',       name: 'Ice wash',      hex: '#c4d7e9', n: 1, like: 'denimlight' },
+  { id: 'denimclassic',   name: 'Classic blue',  hex: '#3b5c8e', n: 1, like: 'denimmid' },
+  { id: 'denimraw',       name: 'Raw denim',     hex: '#19223a', n: 1, like: 'denimdark' },
+  { id: 'denimgreywash',  name: 'Grey wash',     hex: '#6d7279', n: 1, like: 'grey' },
+  { id: 'denimblackwash', name: 'Washed black',  hex: '#3a3b40', n: 1, like: 'charcoal' },
+  { id: 'denimecru',      name: 'Ecru',          hex: '#e6dcc5', n: 1, like: 'cream' },
   { id: 'lightblue', name: 'Light blue',   hex: '#a9c9e9' },
   { id: 'skyblue',   name: 'Sky blue',     hex: '#5aa6d8' },
   { id: 'royal',     name: 'Royal blue',   hex: '#2f53b3' },
@@ -362,8 +370,10 @@ var BOTTOM_TYPES = ['pants', 'jeans', 'shorts'];
 var PALETTE = {
   top: COLORS.filter(function (c) { return c.id.indexOf('denim') !== 0; }).map(function (c) { return c.id; }),
   pants: ['black', 'charcoal', 'grey', 'lightgrey', 'navy', 'khaki', 'beige', 'cream', 'white', 'olive', 'brown', 'camel', 'forest', 'maroon'],
-  jeans: ['denimlight', 'denimmid', 'denimdark', 'black', 'charcoal', 'white'],
-  shorts: ['navy', 'khaki', 'beige', 'olive', 'black', 'grey', 'white', 'cream', 'denimlight', 'denimmid', 'forest', 'lightblue']
+  jeans: ['denimice', 'denimlight', 'denimmid', 'denimclassic', 'denimdark', 'denimraw', 'navy', 'black', 'denimblackwash', 'charcoal',
+          'denimgreywash', 'lightgrey', 'white', 'denimecru', 'beige', 'khaki', 'camel', 'brown', 'olive', 'forest', 'maroon'],
+  shorts: ['navy', 'khaki', 'beige', 'olive', 'black', 'grey', 'charcoal', 'white', 'cream', 'denimice', 'denimlight', 'denimmid', 'denimdark',
+           'denimblackwash', 'forest', 'maroon', 'brown', 'camel', 'lightblue', 'mint', 'pink', 'rust']
 };
 function paletteFor(type) { return TYPES[type].part === 'top' ? PALETTE.top : PALETTE[type]; }
 
@@ -456,7 +466,7 @@ function info(hex) {
   var named = near.d < 70 ? near.c : null;
   var neutral = named ? !!named.n : (x.s < .16 || x.l < .14 || x.l > .93);
   return {
-    hex: hex, h: x.h, s: x.s, l: x.l, id: named ? named.id : null, neutral: neutral,
+    hex: hex, h: x.h, s: x.s, l: x.l, id: named ? (named.like || named.id) : null, neutral: neutral,
     name: exact ? near.c.name : (named ? 'Custom (like ' + named.name.toLowerCase() + ')' : 'Custom ' + hex.toUpperCase())
   };
 }
@@ -615,26 +625,33 @@ function typeOpts(list) { return list.map(function (t) { return [t, TYPES[t].lab
 
 // Color picker: swatches for a garment type + custom color.
 function picker(el, type, hex, onChange) {
-  var ids = paletteFor(type);
-  var cur = hex;
-  function draw() {
-    var custom = !ids.some(function (id) { return BY_ID[id].hex === cur; });
-    var h = '<div class="swatches">' + ids.map(function (id) {
+  var ids, cur = hex, input, label;
+  function build() {
+    ids = paletteFor(type);
+    el.innerHTML = '<div class="swatches">' + ids.map(function (id) {
       var c = BY_ID[id];
-      return '<button class="sw' + (c.hex === cur ? ' on' : '') + '" data-hex="' + c.hex + '" style="background:' + c.hex + '" title="' + c.name + '" aria-label="' + c.name + '"></button>';
+      return '<button class="sw" data-hex="' + c.hex + '" style="background:' + c.hex + '" title="' + c.name + '" aria-label="' + c.name + '"></button>';
     }).join('') +
-      '<label class="sw custom' + (custom ? ' on' : '') + '" title="Pick any color"><span>+</span><input type="color" value="' + cur + '" aria-label="Pick any color"></label></div>' +
-      '<div class="picked"><i style="background:' + cur + '"></i>' + esc(info(cur).name) + (custom ? ' <small>custom</small>' : '') + '</div>';
-    el.innerHTML = h;
-    el.querySelector('input').oninput = function () { cur = this.value; draw(); onChange(cur); };
+      '<label class="sw custom" title="Pick any color"><span>+</span><input type="color" aria-label="Pick any color"></label></div>' +
+      '<div class="picked"></div>';
+    input = el.querySelector('input');
+    label = el.querySelector('.picked');
+    input.oninput = function () { cur = this.value; refresh(true); onChange(cur); };
+  }
+  function refresh(fromInput) {
+    var custom = !ids.some(function (id) { return BY_ID[id].hex === cur; });
+    el.querySelectorAll('.sw[data-hex]').forEach(function (b) { b.classList.toggle('on', b.dataset.hex === cur); });
+    el.querySelector('.sw.custom').classList.toggle('on', custom);
+    if (!fromInput) input.value = cur;
+    label.innerHTML = '<i style="background:' + cur + '"></i>' + esc(info(cur).name) + (custom ? ' <small>custom</small>' : '');
   }
   el.onclick = function (e) {
     var b = e.target.closest('.sw[data-hex]'); if (!b) return;
-    cur = b.dataset.hex; draw(); onChange(cur);
+    cur = b.dataset.hex; refresh(); onChange(cur);
   };
-  draw();
+  build(); refresh();
   return {
-    set: function (t, h) { type = t; ids = paletteFor(t); cur = h; draw(); },
+    set: function (t, h) { if (t !== type) { type = t; build(); } cur = h; refresh(); },
     get: function () { return cur; }
   };
 }
@@ -663,7 +680,7 @@ function showTab(v) {
 
 /* ================ MATCH ================ */
 var M = { type: 'shirt', hex: BY_ID.white.hex, withType: 'pants', sel: null };
-var mPick;
+var mPick, mWithPick;
 function mWithOptions() { return TYPES[M.type].part === 'top' ? BOTTOM_TYPES : TOP_TYPES; }
 function initMatch() {
   seg($('m-type'), typeOpts(Object.keys(TYPES)), M.type, function (t) {
@@ -675,6 +692,7 @@ function initMatch() {
     M.sel = null; renderMatch();
   });
   mPick = picker($('m-pick'), M.type, M.hex, function (h) { M.hex = h; M.sel = null; renderMatch(); });
+  mWithPick = picker($('m-with-pick'), M.withType, BY_ID[paletteFor(M.withType)[0]].hex, function (h) { M.sel = h; renderMatch(); });
   drawWith();
   renderMatch();
 }
@@ -689,6 +707,8 @@ function renderMatch() {
     return { c: c, r: r };
   }).sort(function (a, b) { return b.r.s - a.r.s; });
   if (!M.sel) M.sel = results[0].c.hex;
+  mWithPick.set(M.withType, M.sel);
+  $('m-with-label').textContent = 'Pick the ' + TYPES[M.withType].label.toLowerCase() + ' color';
   var topT = isTop ? M.type : M.withType, botT = isTop ? M.withType : M.type;
   var topH = isTop ? M.hex : M.sel, botH = isTop ? M.sel : M.hex;
   $('m-preview').innerHTML = previewHTML(topT, topH, botT, botH) +
