@@ -113,6 +113,14 @@
 .legend.got .lv { background: var(--pink); color: #fff; }
 .hcard { container-type: inline-size; aspect-ratio: 3 / 5; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 7cqi; border-radius: 18px; color: #fff7fb; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c1) 75%, #ff6fae), var(--c2) 78%); position: relative; overflow: hidden; }
 .hcard::before { content: ""; position: absolute; inset: 3cqi; border-radius: 14px; border: 1px solid rgba(255,214,231,.45); pointer-events: none; }
+.hcard-photo { padding: 0; justify-content: flex-end; }
+.hcard-photo::after { content: none; }
+.hc-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+.hcard-photo .hc-name { position: relative; width: 100%; padding: 14cqi 5cqi 6cqi; background: linear-gradient(transparent, rgba(11,6,20,.9)); }
+.legend-wrap { display: flex; flex-direction: column; gap: 6px; }
+.legend-wrap .legend { cursor: pointer; }
+.leg-acts { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.leg-acts button { font-size: .7rem; padding: 4px 9px; border-radius: 99px; }
 .hcard::after { content: "🌸"; position: absolute; right: 5cqi; bottom: 4cqi; font-size: 10cqi; opacity: .5; }
 .hc-title { font-size: 6cqi; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #ffd6e7; margin-top: 3cqi; }
 .hc-emblem { width: 42cqi; height: 42cqi; border-radius: 50%; display: grid; place-items: center; font-size: 22cqi; margin: 8cqi 0 6cqi; background: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,.04) 70%); box-shadow: 0 0 0 1px rgba(255,214,231,.4), 0 0 8cqi rgba(255,111,174,.6); }
@@ -266,11 +274,7 @@ main { padding-bottom: 120px; }
       <h2>Heroines</h2>
       <p class="hint">Every level is a battle to become like one of them. Win it and she joins you. <span id="legCount"></span></p>
       <div class="legends" id="legList"></div>
-      <div id="firstHeroinePhotoTools" style="margin-top:12px">
-        <button type="button" class="primary" id="heroinePhotoPick">＋ Add image from Photos / Library</button>
-        <button type="button" id="heroinePhotoRemove" hidden>Remove image</button>
-        <p class="hint">Custom image for the first unlocked heroine, Mikasa. Stored privately in this browser on this device.</p>
-      </div>
+      <p class="hint" style="margin-top:12px">Each heroine you unlock gets an “＋ Add from Library” button for your own picture. It stays private in this browser on this device.</p>
     </div>
   </section>
 
@@ -465,10 +469,12 @@ const HEROES = [
 ];
 function heroCard(l, locked) {
   const h = HEROES[l];
-  let customPhoto = "";
-  if (l === 0) { try { customPhoto = JSON.parse(localStorage.getItem("sakuraRise.heroinePhoto.mikasa") || "{}").img || ""; } catch {} }
+  const customPhoto = locked ? "" : readMine("h" + l).img;
+  if (customPhoto) return `<div class="hcard hcard-photo" style="--c1:${h.c1};--c2:${h.c2}">
+    <img class="hc-photo" src="${customPhoto}" alt="${esc(h.name)}">
+    <div class="hc-name">${esc(h.name)}</div>
+  </div>`;
   return `<div class="hcard ${locked ? "locked-img" : ""}" style="--c1:${h.c1};--c2:${h.c2}">
-    ${customPhoto ? `<img src="${customPhoto}" alt="${esc(h.name)}" style="display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px">` : ""}
     <div class="hc-title">${esc(h.title.toUpperCase())}</div>
     <div class="hc-emblem">${h.e}</div>
     <div class="hc-name">${esc(h.name)}</div>
@@ -585,8 +591,11 @@ $("#mClose").onclick = () => $("#modal").classList.remove("show");
 // ---------- My photo (private) ----------
 // Stored only in this browser; never part of the website files.
 // Slot "u" = the "My photo" card; slot "c<i>" = your own photo on unlocked card i.
-const mineKey = slot => slot === "u" ? "sakuraRise.myPhoto" : slot === "hero0" ? "sakuraRise.heroinePhoto.mikasa" : "sakuraRise.cardPhoto." + slot.slice(1);
-const mineName = slot => slot === "u" ? "My photo" : slot === "hero0" ? "Mikasa Ackerman" : UNLOCKABLES[+slot.slice(1)].name;
+// Slot "h<l>" = your own picture on unlocked heroine l in the Heroines tab.
+const mineKey = slot => slot === "u" ? "sakuraRise.myPhoto"
+  : slot[0] === "h" ? "sakuraRise.heroinePhoto." + (slot === "h0" ? "mikasa" : slot.slice(1))
+  : "sakuraRise.cardPhoto." + slot.slice(1);
+const mineName = slot => slot === "u" ? "My photo" : slot[0] === "h" ? HEROES[+slot.slice(1)].name : UNLOCKABLES[+slot.slice(1)].name;
 try { localStorage.removeItem("sakuraRise.heroPhoto"); } catch {} // old Heroines-tab photo slot, removed
 let mineSlot = "u";
 const readMine = (slot = "u") => { try { return JSON.parse(localStorage.getItem(mineKey(slot))) || {}; } catch { return {}; } };
@@ -632,13 +641,6 @@ $("#mineFile").onchange = async e => {
     if (saveMine({ ...m, img }, slot)) { toast("Photo added · saved only on this device"); SFX.achieve(); render(); }
   } catch { toast("Could not read that photo"); }
 };
-$("#heroinePhotoPick").onclick = () => { mineSlot = "hero0"; $("#mineFile").click(); };
-$("#heroinePhotoRemove").onclick = () => {
-  if (confirm("Remove the custom image for Mikasa?")) {
-    try { localStorage.removeItem(mineKey("hero0")); } catch {}
-    render();
-  }
-};
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-mine]");
   if (!b) return;
@@ -677,7 +679,7 @@ $("#unlockLightbox").addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && $("#unlockLightbox").classList.contains("show")) closeUnlockLightbox();
-  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.('div[data-unlock][role="button"]')) { e.preventDefault(); e.target.click(); }
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.('div[data-unlock][role="button"], div[data-hero][role="button"]')) { e.preventDefault(); e.target.click(); }
 });
 
 let bigSound = false;   // set when an action already played a big sound
@@ -775,17 +777,20 @@ function render() {
   // Legends
   $("#legList").innerHTML = HEROES.map((h, l) => {
     const got = l < cl;
-    return `<button class="legend ${got ? "got" : ""}" data-hero="${l}">
+    if (got) {
+      const has = readMine("h" + l).img;
+      return `<div class="legend-wrap" data-slot="h${l}"><div class="legend got" role="button" tabindex="0" data-hero="${l}">
+      ${heroCard(l, false)}
+      <span class="lv">LV ${l + 1}</span>
+    </div><div class="leg-acts">${has ? `<button data-mine="pick">Change</button><button data-mine="remove">Remove</button>` : `<button data-mine="pick">＋ Add from Library</button>`}</div></div>`;
+    }
+    return `<button class="legend" data-hero="${l}">
       ${heroCard(l, !got)}
       <span class="lv">LV ${l + 1}</span>
       ${got ? "" : `<div class="lock"><b>🔒 ${esc(h.name)}</b><span>Defeat ${LEVELS[l].enemy}</span></div>`}
     </button>`;
   }).join("");
   $("#legCount").textContent = Math.min(cl, HEROES.length) + " / " + HEROES.length + " unlocked.";
-  const firstHeroPhoto = readMine("hero0").img;
-  $("#heroinePhotoPick").textContent = firstHeroPhoto ? "Change Mikasa's image" : "＋ Add image from Photos / Library";
-  $("#heroinePhotoRemove").hidden = !firstHeroPhoto;
-  $("#heroinePhotoPick").disabled = cl < 1;
 
   // Unlocks gallery: points based (see unlockOwned).
   const tier = unlockTier();
