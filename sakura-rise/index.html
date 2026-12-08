@@ -266,6 +266,11 @@ main { padding-bottom: 120px; }
       <h2>Heroines</h2>
       <p class="hint">Every level is a battle to become like one of them. Win it and she joins you. <span id="legCount"></span></p>
       <div class="legends" id="legList"></div>
+      <div id="firstHeroinePhotoTools" style="margin-top:12px">
+        <button type="button" class="primary" id="heroinePhotoPick">＋ Add image from Photos / Library</button>
+        <button type="button" id="heroinePhotoRemove" hidden>Remove image</button>
+        <p class="hint">Custom image for the first unlocked heroine, Mikasa. Stored privately in this browser on this device.</p>
+      </div>
     </div>
   </section>
 
@@ -460,7 +465,10 @@ const HEROES = [
 ];
 function heroCard(l, locked) {
   const h = HEROES[l];
+  let customPhoto = "";
+  if (l === 0) { try { customPhoto = JSON.parse(localStorage.getItem("sakuraRise.heroinePhoto.mikasa") || "{}").img || ""; } catch {} }
   return `<div class="hcard ${locked ? "locked-img" : ""}" style="--c1:${h.c1};--c2:${h.c2}">
+    ${customPhoto ? `<img src="${customPhoto}" alt="${esc(h.name)}" style="display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px">` : ""}
     <div class="hc-title">${esc(h.title.toUpperCase())}</div>
     <div class="hc-emblem">${h.e}</div>
     <div class="hc-name">${esc(h.name)}</div>
@@ -577,8 +585,8 @@ $("#mClose").onclick = () => $("#modal").classList.remove("show");
 // ---------- My photo (private) ----------
 // Stored only in this browser; never part of the website files.
 // Slot "u" = the "My photo" card; slot "c<i>" = your own photo on unlocked card i.
-const mineKey = slot => slot === "u" ? "sakuraRise.myPhoto" : "sakuraRise.cardPhoto." + slot.slice(1);
-const mineName = slot => slot === "u" ? "My photo" : UNLOCKABLES[+slot.slice(1)].name;
+const mineKey = slot => slot === "u" ? "sakuraRise.myPhoto" : slot === "hero0" ? "sakuraRise.heroinePhoto.mikasa" : "sakuraRise.cardPhoto." + slot.slice(1);
+const mineName = slot => slot === "u" ? "My photo" : slot === "hero0" ? "Mikasa Ackerman" : UNLOCKABLES[+slot.slice(1)].name;
 try { localStorage.removeItem("sakuraRise.heroPhoto"); } catch {} // old Heroines-tab photo slot, removed
 let mineSlot = "u";
 const readMine = (slot = "u") => { try { return JSON.parse(localStorage.getItem(mineKey(slot))) || {}; } catch { return {}; } };
@@ -623,6 +631,13 @@ $("#mineFile").onchange = async e => {
     const slot = mineSlot, img = await shrinkPhoto(f), m = readMine(slot);
     if (saveMine({ ...m, img }, slot)) { toast("Photo added · saved only on this device"); SFX.achieve(); render(); }
   } catch { toast("Could not read that photo"); }
+};
+$("#heroinePhotoPick").onclick = () => { mineSlot = "hero0"; $("#mineFile").click(); };
+$("#heroinePhotoRemove").onclick = () => {
+  if (confirm("Remove the custom image for Mikasa?")) {
+    try { localStorage.removeItem(mineKey("hero0")); } catch {}
+    render();
+  }
 };
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-mine]");
@@ -767,6 +782,10 @@ function render() {
     </button>`;
   }).join("");
   $("#legCount").textContent = Math.min(cl, HEROES.length) + " / " + HEROES.length + " unlocked.";
+  const firstHeroPhoto = readMine("hero0").img;
+  $("#heroinePhotoPick").textContent = firstHeroPhoto ? "Change Mikasa's image" : "＋ Add image from Photos / Library";
+  $("#heroinePhotoRemove").hidden = !firstHeroPhoto;
+  $("#heroinePhotoPick").disabled = cl < 1;
 
   // Unlocks gallery: points based (see unlockOwned).
   const tier = unlockTier();
