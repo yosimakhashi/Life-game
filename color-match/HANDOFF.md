@@ -19,19 +19,27 @@ A mobile-first web app that helps me pick clothing colors that go together, both
 3. **Check**: pick a top and a bottom to get an instant score out of 100, plus better swaps when the score is under 85, and a quick guide showing each top color with its best bottom colors.
 4. **Wardrobe**: add owned items (type + color). It shows outfits I can wear now (best owned pairs ≥70), the best things to buy next (colors that score ≥85 with the most owned items of the other part) and saved outfits.
 
-Every color picker has preset swatches plus a "+" button for any custom color.
+Every color picker has preset swatches, a "+" button for any custom color, and a 📷 button: take or choose a photo, tap the cloth, and it reads the color from a small patch there (the darkest and lightest quarter of pixels are dropped to ignore shadows and stitches). You can use the exact color or the closest preset.
+
+**Occasion bar** (in the header): Any / Casual / Office / Wedding. It changes scores everywhere. For example, office lowers t-shirts, jeans, shorts, bright tops and colored bottoms; wedding raises kurtas and rich colors. Stored as `store.occasion`.
+
+**Garments:** tops are shirt, t-shirt and kurta; bottoms are pants, jeans, shorts and pajama. Kurta + white or cream pajama is a classic pair; kurta + shorts and shirt or t-shirt + pajama are capped low.
+
+**Backup** (Wardrobe tab): export the wardrobe, saved outfits and occasion as JSON (share sheet on phones, download elsewhere) and import it back. Importing merges and never deletes.
 
 ## How the code is organised (`index.html` `<script>`)
 | Section | What's there |
 |---|---|
 | `COLORS` | 38 named colors `{id, name, hex, n}`. `n: 1` = neutral. Denim variants use `like: '<id>'` to borrow another color's matching rules |
-| `TYPES` | shirt, tshirt (part `top`); pants, jeans, shorts (part `bottom`) |
-| `PALETTE` | which colors each garment offers: `top` (all except denim), `pants`, `jeans` (21), `shorts` (22) |
+| `TYPES` | shirt, tshirt, kurta (part `top`); pants, jeans, shorts, pajama (part `bottom`) |
+| `PALETTE` | which colors each garment offers: `top` (all except denim), `pants`, `jeans` (21), `shorts` (22), `pajama` (14) |
 | `CLASSIC` | hand-picked pairs that always look good (works both ways) → score at least 88 |
 | `AVOID` | known clashes with a reason text → score at most 34 |
 | `info(hex)` | turns any hex into hsl, the nearest named color (if close), neutral flag and display name |
 | `base(A,B)` | color-theory score: neutral/neutral, neutral/color, then by hue difference (tonal, neighbouring, clashing, opposite), plus lightness contrast and a penalty when both colors are loud |
-| `score(topHex, bottomHex)` | base score, then the CLASSIC/AVOID overrides, returning `{s, why, v:verdict, top, bottom}` |
+| `score(topHex, bottomHex, topType, bottomType)` | base score, then the CLASSIC/AVOID overrides, then `adjust()` (garment and occasion rules, only when types are given), returning `{s, why, v:verdict, top, bottom}` |
+| `openPhoto / samplePhoto` | the photo color picker overlay (`#photo`) |
+| `exportBackup / importBackup` | JSON backup |
 | `verdict(s)` | ≥85 Perfect, ≥70 Good, ≥50 Okay/bold, else Avoid |
 | `shoesFor()` | shoe tip based on the bottom color |
 | `figure()` | draws the outfit as SVG (shirt has collar and buttons; t-shirt shows arms; pants / jeans with stitching / shorts with legs showing) |
@@ -39,18 +47,18 @@ Every color picker has preset swatches plus a "+" button for any custom color.
 | `seg()` | segmented button control |
 | Tabs | `initMatch/renderMatch` (state `M`), `initRandom/roll` (`R`), `initCheck/renderCheck/renderGuide` (`K`), `initWardrobe/renderWardrobe` (`W`) |
 
-**Storage:** `localStorage` key `colormatch.v1` = `{ wardrobe: [{id, type, hex}], saved: [{topType, topHex, bottomType, bottomHex}] }`. Data stays on the device only.
+**Storage:** `localStorage` key `colormatch.v1` = `{ wardrobe: [{id, type, hex}], saved: [{topType, topHex, bottomType, bottomHex}], occasion, lastBackup }`. Data stays on the device only.
 
 **Style:** CSS variables in `:root` with automatic light and dark mode, plain ES5 JavaScript in one IIFE, no frameworks. Other apps in the repo use the same approach.
 
 ## How to test
 Open `color-match/index.html` straight in a browser, or serve the repo folder with `python3 -m http.server`. There's no build step and there are no tests.
 
+## Done
+- Camera color pick, JSON backup and restore, kurta + pajama, occasion filter, link on the hub page (`index.html`)
+
 ## Ideas for next steps
-- Add more garments: polo, hoodie, jacket/blazer (a 3rd layer), shoes as a choosable item, kurta
-- Score 3-piece outfits (top + layer + bottom)
-- Take a photo of a piece of clothing and pick its color with the camera
+- Layers: jacket, blazer, hoodie, then 3-piece scoring (top + layer + bottom)
+- Shoes as an item you can choose
 - Skin-tone advice (which colors suit me)
-- Occasion filter (office, casual, wedding, gym)
-- Back up and restore the wardrobe (export/import JSON)
-- Add a link to Color Match on the repo's main `index.html` hub page (not done yet)
+- More occasions (gym, date, festival)
