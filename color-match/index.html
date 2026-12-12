@@ -157,6 +157,15 @@ h2 { font-size: 17px; margin: 4px 0 10px; }
 .mini {
   background: var(--card-alt); border-radius: 14px; padding: 10px; text-align: center; position: relative; border: 0;
 }
+.sug { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.sug button { border: 2px solid transparent; background: var(--card-alt); border-radius: 12px; padding: 6px 2px 8px; text-align: center; min-width: 0; }
+.sug button.on { border-color: var(--accent); }
+.sug .fig { width: 100%; max-width: 64px; display: block; margin: 0 auto 2px; }
+.sug .n { display: block; font-size: 12px; font-weight: 600; line-height: 1.2; }
+.sug .s { display: block; font-size: 11px; font-weight: 700; margin-top: 2px; }
+.badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; margin-bottom: 8px; }
+.badge.best { background: var(--great-soft); color: var(--great); }
+.badge.mine { background: var(--card-alt); color: var(--dim); }
 .mini .fig { width: 72px; display: block; margin: 0 auto 4px; }
 .mini .t { font-size: 13px; font-weight: 600; line-height: 1.25; }
 .mini .pill { margin-top: 6px; font-size: 12px; padding: 2px 8px; }
@@ -246,9 +255,10 @@ h2 { font-size: 17px; margin: 4px 0 10px; }
     <div class="card">
       <div class="label">Wear it with</div>
       <div class="seg" id="m-with"></div>
-      <div class="label" id="m-with-label">Pick its color</div>
+      <div id="m-preview"></div>
+      <div id="m-sug"></div>
+      <div class="label" id="m-with-label" style="margin-top:16px">Or pick any color</div>
       <div id="m-with-pick"></div>
-      <div id="m-preview" style="margin-top:14px"></div>
     </div>
     <div class="card">
       <h2 id="m-list-title">All colors, best first</h2>
@@ -283,7 +293,7 @@ h2 { font-size: 17px; margin: 4px 0 10px; }
 
   <!-- CHECK -->
   <section class="view" id="v-check">
-    <div class="card" id="c-result"></div>
+    <div class="card"><div id="c-result"></div><div id="c-sug"></div></div>
     <div class="card">
       <div class="label">Top</div>
       <div class="seg" id="c-top-type"></div>
@@ -703,6 +713,19 @@ function previewHTML(topType, topHex, bottomType, bottomHex, opts) {
     '</div></div>';
 }
 
+// Row of small characters wearing the best colors for the other piece.
+function sugHTML(fixedHex, fixedType, otherType, selHex) {
+  var fixedIsTop = TYPES[fixedType].part === 'top';
+  var best = bestFor(fixedHex, fixedType, otherType).slice(0, 4);
+  var perfect = best[0].s >= 85;
+  return '<div class="grp">' + (perfect ? '⭐ Perfect ' : '⭐ Best ') + TYPES[otherType].label.toLowerCase() + ' for this ' + TYPES[fixedType].label.toLowerCase() + '</div>' +
+    '<div class="sug">' + best.map(function (x) {
+      var v = verdict(x.s);
+      var fig = fixedIsTop ? figure(fixedType, fixedHex, otherType, x.c.hex) : figure(otherType, x.c.hex, fixedType, fixedHex);
+      return '<button data-hex="' + x.c.hex + '"' + (x.c.hex === selHex ? ' class="on"' : '') + '>' + fig +
+        '<span class="n">' + x.c.name + '</span><span class="s" style="color:' + v.c + '">' + v.short + ' · ' + x.s + '</span></button>';
+    }).join('') + '</div>';
+}
 function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
 /* ---------------- storage ---------------- */
@@ -899,12 +922,18 @@ function renderMatch() {
   }).sort(function (a, b) { return b.r.s - a.r.s; });
   if (!M.sel) M.sel = results[0].c.hex;
   mWithPick.set(M.withType, M.sel);
-  $('m-with-label').textContent = 'Pick the ' + TYPES[M.withType].label.toLowerCase() + ' color';
+  $('m-with-label').textContent = 'Or pick any ' + TYPES[M.withType].label.toLowerCase() + ' color';
   var topT = isTop ? M.type : M.withType, botT = isTop ? M.withType : M.type;
   var topH = isTop ? M.hex : M.sel, botH = isTop ? M.sel : M.hex;
-  $('m-preview').innerHTML = previewHTML(topT, topH, botT, botH) +
+  var selR = results.filter(function (x) { return x.c.hex === M.sel; })[0];
+  var badge = M.sel === results[0].c.hex ? '<span class="badge best">⭐ Best match</span>' :
+    selR && selR.r.s >= 85 ? '<span class="badge best">⭐ Also a perfect match</span>' :
+    '<span class="badge mine">Your pick · see the perfect matches below</span>';
+  $('m-preview').innerHTML = badge +
+    previewHTML(topT, topH, botT, botH) +
     '<div class="btn-row"><button class="btn ghost" id="m-save">♡ Save this outfit</button></div>';
   $('m-save').onclick = function () { saveOutfit(topT, topH, botT, botH); };
+  $('m-sug').innerHTML = sugHTML(M.hex, M.type, M.withType, M.sel);
   $('m-list-title').textContent = TYPES[M.withType].label + ' colors, best first';
 
   var groups = [['great', 'Perfect matches'], ['good', 'Good matches'], ['ok', 'Okay / bold'], ['bad', 'Avoid']];
@@ -921,6 +950,10 @@ function renderMatch() {
   });
   $('m-list').innerHTML = html;
 }
+$('m-sug').onclick = function (e) {
+  var b = e.target.closest('button[data-hex]'); if (!b) return;
+  M.sel = b.dataset.hex; renderMatch();
+};
 $('m-list').onclick = function (e) {
   var b = e.target.closest('.row'); if (!b) return;
   M.sel = b.dataset.hex; renderMatch();
@@ -1048,7 +1081,12 @@ function renderCheck() {
   h += '<div class="btn-row"><button class="btn ghost" id="c-save">♡ Save this outfit</button></div>';
   $('c-result').innerHTML = h;
   $('c-save').onclick = function () { saveOutfit(K.topType, K.topHex, K.bottomType, K.bottomHex); };
+  $('c-sug').innerHTML = sugHTML(K.topHex, K.topType, K.bottomType, K.bottomHex);
 }
+$('c-sug').onclick = function (e) {
+  var b = e.target.closest('button[data-hex]'); if (!b) return;
+  K.bottomHex = b.dataset.hex; kBottom.set(K.bottomType, K.bottomHex); renderCheck();
+};
 function renderGuide() {
   var bottoms = PALETTE.pants.concat(['denimlight', 'denimmid', 'denimdark']);
   $('c-guide').innerHTML = PALETTE.top.map(function (id) {
