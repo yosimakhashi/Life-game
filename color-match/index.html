@@ -176,6 +176,35 @@ h2 { font-size: 17px; margin: 4px 0 10px; }
 .g .with { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
 .g .with i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
 
+/* occasion bar */
+.top .occ { margin: 10px 0 0; }
+.top .occ button { height: 32px; font-size: 13px; }
+.seg.many { flex-wrap: wrap; }
+.seg.many button { flex: 1 0 23%; }
+
+/* camera swatch */
+.sw.cam { background: var(--card-alt); display: grid; place-items: center; overflow: hidden; font-size: 18px; }
+.sw.cam input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+
+.file-btn { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.btn:disabled { opacity: .45; }
+[hidden] { display: none !important; }
+
+/* photo overlay */
+.photo { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; display: flex; flex-direction: column; }
+.ph-top { display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; }
+.ph-top button { border: 0; background: none; color: #fff; font-size: 16px; font-weight: 600; height: 40px; padding: 0 4px; width: 70px; text-align: left; }
+.ph-top span { width: 70px; }
+.ph-stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.ph-stage canvas { touch-action: none; display: block; cursor: crosshair; }
+.ph-ring { position: absolute; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.4); transform: translate(-50%, -50%); pointer-events: none; }
+.ph-bar { background: var(--card); color: var(--text); padding: 14px 14px calc(env(safe-area-inset-bottom) + 14px); border-radius: 18px 18px 0 0; }
+.ph-res { display: flex; gap: 12px; align-items: center; }
+.ph-res i { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 2px dashed var(--line); }
+.ph-res b { display: block; font-size: 17px; }
+.ph-res small { display: block; color: var(--dim); font-size: 13px; margin-top: 2px; }
+
 /* tab bar */
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex;
@@ -202,6 +231,7 @@ h2 { font-size: 17px; margin: 4px 0 10px; }
 <header class="top">
   <h1>Color Match</h1>
   <div class="sub" id="sub">Find colors that look good together</div>
+  <div class="seg occ" id="occ" aria-label="Occasion"></div>
 </header>
 
 <main>
@@ -209,7 +239,7 @@ h2 { font-size: 17px; margin: 4px 0 10px; }
   <section class="view on" id="v-match">
     <div class="card">
       <div class="label">I have a</div>
-      <div class="seg" id="m-type"></div>
+      <div class="seg many" id="m-type"></div>
       <div class="label">in this color</div>
       <div id="m-pick"></div>
     </div>
@@ -275,7 +305,7 @@ h2 { font-size: 17px; margin: 4px 0 10px; }
   <section class="view" id="v-wardrobe">
     <div class="card">
       <h2>Add clothes you own</h2>
-      <div class="seg" id="w-type"></div>
+      <div class="seg many" id="w-type"></div>
       <div id="w-pick"></div>
       <button class="btn block" id="w-add" style="margin-top:14px">+ Add to wardrobe</button>
     </div>
@@ -297,6 +327,15 @@ h2 { font-size: 17px; margin: 4px 0 10px; }
       <h2>Saved outfits</h2>
       <div class="outfits" id="w-saved"></div>
     </div>
+    <div class="card">
+      <h2>Backup</h2>
+      <p class="hint">Phones sometimes clear saved site data. Export a backup file now and then, and import it if your clothes ever disappear. Importing adds to what you have — nothing gets deleted.</p>
+      <div class="btn-row">
+        <button class="btn ghost" id="w-export">⬇ Export backup</button>
+        <label class="btn ghost file-btn">⬆ Import backup<input type="file" accept="application/json,.json" id="w-import"></label>
+      </div>
+      <p class="hint" id="w-backup-info" style="margin:10px 0 0"></p>
+    </div>
   </section>
 </main>
 
@@ -307,6 +346,26 @@ h2 { font-size: 17px; margin: 4px 0 10px; }
   <button data-v="wardrobe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6a2 2 0 1 1 2-2"/><path d="M12 6v1L3 15h18l-9-8"/></svg>Wardrobe</button>
 </nav>
 <div class="toast" id="toast"></div>
+
+<div class="photo" id="photo" hidden>
+  <div class="ph-top">
+    <button id="ph-cancel">Cancel</button>
+    <b>Tap the clothing</b>
+    <span></span>
+  </div>
+  <div class="ph-stage" id="ph-stage"><canvas id="ph-canvas"></canvas><div class="ph-ring" id="ph-ring"></div></div>
+  <div class="ph-bar">
+    <div class="ph-res">
+      <i id="ph-sw"></i>
+      <div><b id="ph-name">Tap on the clothing</b>
+      <small>Tap the middle of the fabric, away from folds and shadows. You can drag to fine-tune. Daylight gives the truest color.</small></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn ghost" id="ph-near" hidden>Use closest</button>
+      <button class="btn" id="ph-use" disabled>Use this color</button>
+    </div>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -360,12 +419,14 @@ COLORS.forEach(function (c) { BY_ID[c.id] = c; });
 var TYPES = {
   shirt:  { label: 'Shirt',   part: 'top' },
   tshirt: { label: 'T-shirt', part: 'top' },
+  kurta:  { label: 'Kurta',   part: 'top' },
   pants:  { label: 'Pants',   part: 'bottom' },
   jeans:  { label: 'Jeans',   part: 'bottom' },
-  shorts: { label: 'Shorts',  part: 'bottom' }
+  shorts: { label: 'Shorts',  part: 'bottom' },
+  pajama: { label: 'Pajama',  part: 'bottom' }
 };
-var TOP_TYPES = ['shirt', 'tshirt'];
-var BOTTOM_TYPES = ['pants', 'jeans', 'shorts'];
+var TOP_TYPES = ['shirt', 'tshirt', 'kurta'];
+var BOTTOM_TYPES = ['pants', 'jeans', 'shorts', 'pajama'];
 
 var PALETTE = {
   top: COLORS.filter(function (c) { return c.id.indexOf('denim') !== 0; }).map(function (c) { return c.id; }),
@@ -373,7 +434,9 @@ var PALETTE = {
   jeans: ['denimice', 'denimlight', 'denimmid', 'denimclassic', 'denimdark', 'denimraw', 'navy', 'black', 'denimblackwash', 'charcoal',
           'denimgreywash', 'lightgrey', 'white', 'denimecru', 'beige', 'khaki', 'camel', 'brown', 'olive', 'forest', 'maroon'],
   shorts: ['navy', 'khaki', 'beige', 'olive', 'black', 'grey', 'charcoal', 'white', 'cream', 'denimice', 'denimlight', 'denimmid', 'denimdark',
-           'denimblackwash', 'forest', 'maroon', 'brown', 'camel', 'lightblue', 'mint', 'pink', 'rust']
+           'denimblackwash', 'forest', 'maroon', 'brown', 'camel', 'lightblue', 'mint', 'pink', 'rust'],
+  // pajama / churidar worn with a kurta
+  pajama: ['white', 'cream', 'denimecru', 'beige', 'khaki', 'lightgrey', 'grey', 'charcoal', 'black', 'navy', 'maroon', 'mustard', 'olive', 'forest']
 };
 function paletteFor(type) { return TYPES[type].part === 'top' ? PALETTE.top : PALETTE[type]; }
 
@@ -502,11 +565,44 @@ function base(A, B) {
   if (loud && hd >= 20 && hd < 135) r.s -= 8;
   return r;
 }
-function score(topHex, bottomHex) {
+var OCCASIONS = [['any', 'Any'], ['casual', '😎 Casual'], ['office', '💼 Office'], ['wedding', '💍 Wedding']];
+function occasion() { return (store && store.occasion) || 'any'; }
+// Garment rules (kurta, pajama) and occasion rules on top of the color score.
+function adjust(r, A, B, tt, bt) {
+  var notes = [];
+  function cap(n, why) { if (r.s > n) r.s = n; notes.push(why); }
+  function add(n, why) { r.s += n; if (why) notes.push(why); }
+  if (tt === 'kurta' && bt === 'shorts') cap(25, 'A kurta with shorts doesn\'t work — wear a pajama or jeans.');
+  if (tt === 'kurta' && bt === 'pajama' && B.neutral && B.l > .7 && r.s > 34) {
+    r.s = Math.max(r.s, 90); r.why = 'A white or cream pajama is the classic pick with any kurta.';
+  }
+  if (bt === 'pajama' && tt === 'shirt') cap(50, 'A pajama is made for a kurta — with a shirt it looks unfinished.');
+  if (bt === 'pajama' && tt === 'tshirt') cap(55, 'A t-shirt and pajama looks like sleepwear outside the house.');
+  var occ = occasion();
+  if (occ === 'office') {
+    if (tt === 'tshirt') add(-20, 'T-shirts are too casual for most offices.');
+    if (bt === 'shorts') cap(25, 'Shorts don\'t belong in the office.');
+    if (bt === 'jeans') add(-8, 'Jeans only suit smart-casual offices.');
+    if (!B.neutral) add(-12, 'Keep office bottoms neutral.');
+    if (!A.neutral && A.s > .6 && A.l > .35 && A.l < .72) add(-12, 'Too bright for the office — try a softer shade.');
+  } else if (occ === 'wedding') {
+    if (tt === 'tshirt') add(-22, 'A t-shirt is too casual for a wedding.');
+    if (bt === 'shorts') cap(20, 'No shorts at a wedding.');
+    if (bt === 'jeans') add(-10, 'Jeans are too casual for most weddings.');
+    if (tt === 'kurta') add(5, 'A kurta is perfect for a wedding.');
+    if (!A.neutral && A.s > .35 && A.l < .62) add(4, 'Rich colors look festive.');
+  } else if (occ === 'casual') {
+    if (tt === 'tshirt' || bt === 'jeans' || bt === 'shorts') add(3);
+    if (tt === 'shirt' && bt === 'pants' && A.neutral && B.neutral && B.l < .3) add(-4, 'A bit formal for casual — roll up the sleeves.');
+  }
+  if (notes.length) r.why = notes.join(' ') + ' ' + r.why;
+}
+function score(topHex, bottomHex, topType, bottomType) {
   var A = info(topHex), B = info(bottomHex), r = base(A, B);
   var key = A.id && B.id ? A.id + '|' + B.id : null;
   if (key && AVOID_MAP[key]) r = { s: Math.min(r.s, 34), why: AVOID_MAP[key] };
-  else if (key && CLASSIC_SET[key]) r = { s: Math.max(r.s, 88) + (r.s > 88 ? 2 : 0), why: 'A classic pair — always looks good. ' + r.why.replace(/^.*?— /, '').replace(/^./, function (c) { return c.toUpperCase(); }) };
+  else if (key && CLASSIC_SET[key]) r = { s: Math.max(r.s, 88) + (r.s > 88 ? 2 : 0), why: 'A classic color pair. ' + r.why.replace(/^.*?— /, '').replace(/^./, function (c) { return c.toUpperCase(); }) };
+  if (topType && bottomType) adjust(r, A, B, topType, bottomType);
   r.s = Math.max(5, Math.min(99, Math.round(r.s)));
   r.v = verdict(r.s);
   r.top = A; r.bottom = B;
@@ -518,8 +614,9 @@ function verdict(s) {
   if (s >= 50) return { k: 'ok', t: 'Okay / bold', short: 'Okay', c: 'var(--ok)' };
   return { k: 'bad', t: 'Avoid', short: 'Avoid', c: 'var(--bad)' };
 }
-function shoesFor(bottomHex, topHex) {
+function shoesFor(bottomHex, topHex, topType) {
   var b = info(bottomHex).id, t = info(topHex).id;
+  if (topType === 'kurta') return { t: 'Mojaris, juttis or kolhapuri sandals', hex: '#8a5a2b' };
   if (b === 'black' || b === 'charcoal') return { t: 'Black shoes or white sneakers', hex: '#1b1b1b' };
   if (b === 'navy' || b === 'denimdark' || b === 'denimmid') return { t: 'Brown shoes or white sneakers', hex: '#6a3f22' };
   if (b === 'khaki' || b === 'beige' || b === 'olive' || b === 'cream' || b === 'camel') return { t: 'Brown shoes or white sneakers', hex: '#5a3520' };
@@ -532,7 +629,7 @@ function shoesFor(bottomHex, topHex) {
 /* ---------------- outfit drawing ---------------- */
 function figure(topType, topHex, bottomType, bottomHex, cls) {
   var skin = '#d6a37e', hair = '#2b2220', line = 'rgba(0,0,0,.22)';
-  var shoe = shoesFor(bottomHex, topHex).hex;
+  var shoe = shoesFor(bottomHex, topHex, topType).hex;
   var tDetail = isLight(topHex) ? shade(topHex, -.18) : shade(topHex, .22);
   var bDetail = isLight(bottomHex) ? shade(bottomHex, -.18) : shade(bottomHex, .25);
   var s = '<svg class="fig ' + (cls || '') + '" viewBox="0 0 120 232" aria-hidden="true">';
@@ -546,6 +643,11 @@ function figure(topType, topHex, bottomType, bottomHex, cls) {
   if (bottomType === 'shorts') {
     s += '<rect x="40" y="148" width="17" height="64" rx="6" fill="' + skin + '"/><rect x="63" y="148" width="17" height="64" rx="6" fill="' + skin + '"/>';
     s += '<path d="M37 106 H83 L87 156 H63 L60 126 L57 156 H33Z" fill="' + bottomHex + '" stroke="' + line + '"/>';
+  } else if (bottomType === 'pajama') {
+    s += '<path d="M37 106 H83 L75 214 H63 L60 128 L57 214 H45Z" fill="' + bottomHex + '" stroke="' + line + '"/>';
+    [192, 198, 204].forEach(function (y) {
+      s += '<path d="M' + (46 - (y - 190) / 20) + ' ' + y + ' q5 2 10 0 M' + (64 + (y - 190) / 20) + ' ' + y + ' q5 2 10 0" fill="none" stroke="' + bDetail + '" stroke-width="1"/>';
+    });
   } else {
     s += '<path d="M37 106 H83 L86 214 H64 L60 128 L56 214 H34Z" fill="' + bottomHex + '" stroke="' + line + '"/>';
   }
@@ -571,6 +673,13 @@ function figure(topType, topHex, bottomType, bottomHex, cls) {
     s += '<path d="M60 46 V110" stroke="' + tDetail + '" stroke-width="1.2"/>';
     [56, 68, 80, 92].forEach(function (y) { s += '<circle cx="62.5" cy="' + y + '" r="1.4" fill="' + tDetail + '"/>'; });
     s += '<path d="M51 38 L60 52 L69 38 L65 34 L60 43 L55 34Z" fill="' + topHex + '" stroke="' + tDetail + '" stroke-width="1.2"/>';
+  } else if (topType === 'kurta') {
+    s += '<path d="M37 42 L18 112 L30 115 L42 64Z" fill="' + topHex + '" stroke="' + line + '"/><path d="M83 42 L102 112 L90 115 L78 64Z" fill="' + topHex + '" stroke="' + line + '"/>';
+    s += '<path d="M37 42 Q60 35 83 42 L89 162 H31Z" fill="' + topHex + '" stroke="' + line + '"/>';
+    s += '<path d="M34 142 L33 162 M86 142 L87 162" stroke="' + tDetail + '" stroke-width="1.4"/>';
+    s += '<path d="M60 41 V74" stroke="' + tDetail + '" stroke-width="1.2"/>';
+    [49, 57, 65].forEach(function (y) { s += '<circle cx="62.5" cy="' + y + '" r="1.4" fill="' + tDetail + '"/>'; });
+    s += '<path d="M52 34 Q60 39 68 34 L68 39 Q60 44 52 39Z" fill="' + topHex + '" stroke="' + tDetail + '" stroke-width="1.2"/>';
   } else {
     s += '<path d="M37 42 L24 70 L36 75 L42 60Z" fill="' + topHex + '" stroke="' + line + '"/><path d="M83 42 L96 70 L84 75 L78 60Z" fill="' + topHex + '" stroke="' + line + '"/>';
     s += '<path d="M37 42 Q60 35 83 42 L85 112 H35Z" fill="' + topHex + '" stroke="' + line + '"/>';
@@ -583,7 +692,7 @@ function figure(topType, topHex, bottomType, bottomHex, cls) {
 
 function previewHTML(topType, topHex, bottomType, bottomHex, opts) {
   opts = opts || {};
-  var r = score(topHex, bottomHex), sh = shoesFor(bottomHex, topHex);
+  var r = score(topHex, bottomHex, topType, bottomType), sh = shoesFor(bottomHex, topHex, topType);
   return '<div class="preview">' + figure(topType, topHex, bottomType, bottomHex) +
     '<div class="pinfo">' +
       (opts.big ? '<div class="score-big" style="color:' + r.v.c + '">' + r.s + '<small> / 100</small></div>' : '') +
@@ -632,11 +741,16 @@ function picker(el, type, hex, onChange) {
       var c = BY_ID[id];
       return '<button class="sw" data-hex="' + c.hex + '" style="background:' + c.hex + '" title="' + c.name + '" aria-label="' + c.name + '"></button>';
     }).join('') +
-      '<label class="sw custom" title="Pick any color"><span>+</span><input type="color" aria-label="Pick any color"></label></div>' +
+      '<label class="sw custom" title="Pick any color"><span>+</span><input type="color" aria-label="Pick any color"></label>' +
+      '<label class="sw cam" title="Pick the color from a photo"><span>📷</span><input type="file" accept="image/*" aria-label="Pick the color from a photo"></label></div>' +
       '<div class="picked"></div>';
-    input = el.querySelector('input');
+    input = el.querySelector('input[type=color]');
     label = el.querySelector('.picked');
     input.oninput = function () { cur = this.value; refresh(true); onChange(cur); };
+    el.querySelector('input[type=file]').onchange = function () {
+      var f = this.files && this.files[0]; this.value = '';
+      if (f) openPhoto(f, type, function (h) { cur = h; refresh(); onChange(cur); });
+    };
   }
   function refresh(fromInput) {
     var custom = !ids.some(function (id) { return BY_ID[id].hex === cur; });
@@ -655,6 +769,83 @@ function picker(el, type, hex, onChange) {
     get: function () { return cur; }
   };
 }
+/* ---------------- pick a color from a photo ---------------- */
+var PH = { cb: null, type: null, hex: null, near: null, ctx: null };
+function openPhoto(file, type, cb) {
+  var url = URL.createObjectURL(file), img = new Image();
+  img.onload = function () {
+    var max = 1600, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    var cv = $('ph-canvas');
+    cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k));
+    PH.ctx = cv.getContext('2d', { willReadFrequently: true });
+    PH.ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url);
+    PH.cb = cb; PH.type = type; PH.hex = null; PH.near = null;
+    $('photo').hidden = false; document.body.style.overflow = 'hidden';
+    $('ph-ring').style.display = 'none';
+    fitPhoto(); photoUI();
+  };
+  img.onerror = function () { URL.revokeObjectURL(url); toast('Couldn\'t open that photo'); };
+  img.src = url;
+}
+function fitPhoto() {
+  var cv = $('ph-canvas'), st = $('ph-stage');
+  if (!cv.width) return;
+  var k = Math.min(st.clientWidth / cv.width, st.clientHeight / cv.height);
+  cv.style.width = Math.floor(cv.width * k) + 'px'; cv.style.height = Math.floor(cv.height * k) + 'px';
+}
+window.addEventListener('resize', function () { if (!$('photo').hidden) { fitPhoto(); $('ph-ring').style.display = 'none'; } });
+function samplePhoto(e) {
+  var cv = $('ph-canvas'), rc = cv.getBoundingClientRect(), st = $('ph-stage').getBoundingClientRect();
+  var px = (e.clientX - rc.left) / rc.width * cv.width, py = (e.clientY - rc.top) / rc.height * cv.height;
+  if (px < 0 || py < 0 || px >= cv.width || py >= cv.height) return;
+  // sample a small patch, drop the darkest and lightest quarter (shadows, stitches, shine), average the rest
+  var r = Math.max(3, Math.round(Math.min(cv.width, cv.height) * .025));
+  var x0 = Math.max(0, Math.round(px - r)), y0 = Math.max(0, Math.round(py - r));
+  var w = Math.min(cv.width - x0, r * 2), h = Math.min(cv.height - y0, r * 2);
+  var d = PH.ctx.getImageData(x0, y0, w, h).data, px3 = [];
+  for (var i = 0; i < d.length; i += 4) px3.push([d[i], d[i + 1], d[i + 2], d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11]);
+  px3.sort(function (a, b) { return a[3] - b[3]; });
+  var mid = px3.slice(Math.floor(px3.length * .25), Math.ceil(px3.length * .75)) ;
+  if (!mid.length) mid = px3;
+  var sum = [0, 0, 0];
+  mid.forEach(function (p) { sum[0] += p[0]; sum[1] += p[1]; sum[2] += p[2]; });
+  PH.hex = '#' + sum.map(function (v) { return ('0' + Math.round(v / mid.length).toString(16)).slice(-2); }).join('');
+  var ring = $('ph-ring'), size = Math.max(28, r * 2 / cv.width * rc.width);
+  ring.style.display = 'block';
+  ring.style.width = ring.style.height = size + 'px';
+  ring.style.left = (e.clientX - st.left) + 'px'; ring.style.top = (e.clientY - st.top) + 'px';
+  photoUI();
+}
+function photoUI() {
+  var has = !!PH.hex;
+  $('ph-sw').style.background = has ? PH.hex : 'transparent';
+  $('ph-name').textContent = has ? info(PH.hex).name : 'Tap on the clothing';
+  $('ph-use').disabled = !has;
+  $('ph-near').hidden = !has;
+  if (has) {
+    var best = null, bd = 1e9;
+    paletteFor(PH.type).forEach(function (id) { var dd = dist(PH.hex, BY_ID[id].hex); if (dd < bd) { bd = dd; best = BY_ID[id]; } });
+    PH.near = best.hex;
+    $('ph-near').textContent = 'Use closest: ' + best.name;
+  }
+}
+function closePhoto(hex) {
+  var cb = PH.cb;
+  $('photo').hidden = true; document.body.style.overflow = ''; PH.cb = null; PH.ctx = null;
+  if (hex && cb) cb(hex);
+}
+(function () {
+  var cv = $('ph-canvas'), down = false;
+  cv.addEventListener('pointerdown', function (e) { down = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} samplePhoto(e); e.preventDefault(); });
+  cv.addEventListener('pointermove', function (e) { if (down) samplePhoto(e); });
+  cv.addEventListener('pointerup', function () { down = false; });
+  cv.addEventListener('pointercancel', function () { down = false; });
+  $('ph-cancel').onclick = function () { closePhoto(null); };
+  $('ph-use').onclick = function () { closePhoto(PH.hex); };
+  $('ph-near').onclick = function () { closePhoto(PH.near); };
+})();
+
 function firstOf(type) { return BY_ID[paletteFor(type)[0]].hex; }
 function inPalette(type, hex) { return paletteFor(type).some(function (id) { return BY_ID[id].hex === hex; }); }
 
@@ -703,7 +894,7 @@ function renderMatch() {
   var isTop = TYPES[M.type].part === 'top';
   var results = paletteFor(M.withType).map(function (id) {
     var c = BY_ID[id];
-    var r = isTop ? score(M.hex, c.hex) : score(c.hex, M.hex);
+    var r = isTop ? score(M.hex, c.hex, M.type, M.withType) : score(c.hex, M.hex, M.withType, M.type);
     return { c: c, r: r };
   }).sort(function (a, b) { return b.r.s - a.r.s; });
   if (!M.sel) M.sel = results[0].c.hex;
@@ -784,7 +975,7 @@ function roll() {
         if (R.bottom !== 'any' && b.type !== R.bottom) return;
         if (R.lockTop && prev && t.hex !== prev.topHex) return;
         if (R.lockBottom && prev && b.hex !== prev.bottomHex) return;
-        cands.push({ topType: t.type, topHex: t.hex, bottomType: b.type, bottomHex: b.hex, s: score(t.hex, b.hex).s });
+        cands.push({ topType: t.type, topHex: t.hex, bottomType: b.type, bottomHex: b.hex, s: score(t.hex, b.hex, t.type, b.type).s });
       });
     });
   } else {
@@ -795,7 +986,7 @@ function roll() {
       var bh = R.lockBottom && prev ? prev.bottomHex : BY_ID[pick(paletteFor(bt))].hex;
       // bold mode should actually use color
       if (R.mood === 'bold' && !R.lockTop && info(th).neutral && Math.random() < .8) continue;
-      cands.push({ topType: tt, topHex: th, bottomType: bt, bottomHex: bh, s: score(th, bh).s });
+      cands.push({ topType: tt, topHex: th, bottomType: bt, bottomHex: bh, s: score(th, bh, tt, bt).s });
     }
   }
   var good = cands.filter(function (c) { return moodFits(c.s); });
@@ -837,18 +1028,19 @@ function initCheck() {
   renderCheck();
   renderGuide();
 }
-function bestFor(fixedHex, fixedIsTop, otherType) {
+function bestFor(fixedHex, fixedType, otherType) {
+  var fixedIsTop = TYPES[fixedType].part === 'top';
   return paletteFor(otherType).map(function (id) {
     var c = BY_ID[id];
-    return { c: c, s: fixedIsTop ? score(fixedHex, c.hex).s : score(c.hex, fixedHex).s };
+    return { c: c, s: fixedIsTop ? score(fixedHex, c.hex, fixedType, otherType).s : score(c.hex, fixedHex, otherType, fixedType).s };
   }).sort(function (a, b) { return b.s - a.s; });
 }
 function renderCheck() {
-  var r = score(K.topHex, K.bottomHex);
+  var r = score(K.topHex, K.bottomHex, K.topType, K.bottomType);
   var h = previewHTML(K.topType, K.topHex, K.bottomType, K.bottomHex, { big: true });
   if (r.s < 85) {
-    var bb = bestFor(K.topHex, true, K.bottomType).slice(0, 3);
-    var bt = bestFor(K.bottomHex, false, K.topType).slice(0, 3);
+    var bb = bestFor(K.topHex, K.topType, K.bottomType).filter(function (x) { return x.c.hex !== K.bottomHex; }).slice(0, 3);
+    var bt = bestFor(K.bottomHex, K.bottomType, K.topType).filter(function (x) { return x.c.hex !== K.topHex; }).slice(0, 3);
     h += '<div class="grp">Better options</div>' +
       '<p class="hint" style="margin:4px 6px">Keep the top, change the ' + TYPES[K.bottomType].label.toLowerCase() + ' to: ' + bb.map(function (x) { return '<b>' + x.c.name + '</b>'; }).join(', ') + '.<br>' +
       'Or keep the ' + TYPES[K.bottomType].label.toLowerCase() + ', change the top to: ' + bt.map(function (x) { return '<b>' + x.c.name + '</b>'; }).join(', ') + '.</p>';
@@ -861,7 +1053,7 @@ function renderGuide() {
   var bottoms = PALETTE.pants.concat(['denimlight', 'denimmid', 'denimdark']);
   $('c-guide').innerHTML = PALETTE.top.map(function (id) {
     var c = BY_ID[id];
-    var best = bottoms.map(function (b) { return { c: BY_ID[b], s: score(c.hex, BY_ID[b].hex).s }; })
+    var best = bottoms.map(function (b) { return { c: BY_ID[b], s: score(c.hex, BY_ID[b].hex, 'shirt', b.indexOf('denim') === 0 ? 'jeans' : 'pants').s }; })
       .filter(function (x) { return x.s >= 85; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 8);
     return '<div class="g"><span class="dot" style="background:' + c.hex + '"></span><span class="nm">' + c.name + '</span><span class="with">' +
       best.map(function (x) { return '<i style="background:' + x.c.hex + '" title="' + x.c.name + '"></i>'; }).join('') + '</span></div>';
@@ -890,13 +1082,18 @@ function initWardrobe() {
     store.wardrobe = store.wardrobe.filter(function (w) { return w.id !== b.dataset.id; });
     persist(); renderWardrobe();
   };
+  $('w-export').onclick = exportBackup;
+  $('w-import').onchange = function () {
+    var f = this.files && this.files[0]; this.value = '';
+    if (f) importBackup(f);
+  };
   $('w-saved').onclick = function (e) {
     var x = e.target.closest('.x');
     if (x) { store.saved.splice(+x.dataset.i, 1); persist(); renderWardrobe(); }
   };
 }
 function miniHTML(o, i) {
-  var r = score(o.topHex, o.bottomHex);
+  var r = score(o.topHex, o.bottomHex, o.topType, o.bottomType);
   return '<div class="mini">' + (i != null ? '<button class="x" data-i="' + i + '" aria-label="Remove">×</button>' : '') +
     figure(o.topType, o.topHex, o.bottomType, o.bottomHex) +
     '<div class="t">' + esc(info(o.topHex).name) + ' ' + TYPES[o.topType].label.toLowerCase() + '<br>+ ' + esc(info(o.bottomHex).name) + ' ' + TYPES[o.bottomType].label.toLowerCase() + '</div>' +
@@ -909,12 +1106,12 @@ function renderWardrobe() {
   $('w-items').innerHTML = sorted.length ? sorted.map(function (w) {
     return '<span class="item"><i style="background:' + w.hex + '"></i>' + esc(info(w.hex).name) + ' ' + TYPES[w.type].label.toLowerCase() +
       '<button data-id="' + w.id + '" aria-label="Remove">×</button></span>';
-  }).join('') : '<div class="empty">Nothing yet. Add the shirts, t-shirts, pants, jeans and shorts you own.</div>';
+  }).join('') : '<div class="empty">Nothing yet. Add the shirts, t-shirts, kurtas, pants, jeans, shorts and pajamas you own.</div>';
 
   // outfits from owned clothes
   var o = ownParts(), pairs = [];
   o.tops.forEach(function (t) { o.bottoms.forEach(function (b) {
-    pairs.push({ topType: t.type, topHex: t.hex, bottomType: b.type, bottomHex: b.hex, s: score(t.hex, b.hex).s });
+    pairs.push({ topType: t.type, topHex: t.hex, bottomType: b.type, bottomHex: b.hex, s: score(t.hex, b.hex, t.type, b.type).s });
   }); });
   pairs.sort(function (a, b) { return b.s - a.s; });
   var goodPairs = pairs.filter(function (p) { return p.s >= 70; }).slice(0, 8);
@@ -934,7 +1131,7 @@ function renderWardrobe() {
           if (wd.some(function (w) { return w.type === type && w.hex === hex; })) return;
           var n = 0, sum = 0;
           others.forEach(function (x) {
-            var s = othersAreTops ? score(x.hex, hex).s : score(hex, x.hex).s;
+            var s = othersAreTops ? score(x.hex, hex, x.type, type).s : score(hex, x.hex, type, x.type).s;
             sum += s; if (s >= 85) n++;
           });
           list.push({ type: type, c: BY_ID[id], n: n, avg: sum / others.length });
@@ -955,12 +1152,67 @@ function renderWardrobe() {
     if (tops.length) buyHTML += '<div class="grp">Tops to buy</div>' + tops.map(function (x) { return row(x, o.bottoms.length, o.bottoms.length === 1 ? 'bottom' : 'bottoms'); }).join('');
     if (bottoms.length) buyHTML += '<div class="grp">Bottoms to buy</div>' + bottoms.map(function (x) { return row(x, o.tops.length, o.tops.length === 1 ? 'top' : 'tops'); }).join('');
     if (!o.tops.length) buyHTML += '<p class="hint" style="margin-top:10px">Add some tops to get bottom suggestions.</p>';
-    if (!o.bottoms.length) buyHTML += '<p class="hint" style="margin-top:10px">Add some bottoms (pants, jeans, shorts) to get top suggestions.</p>';
+    if (!o.bottoms.length) buyHTML += '<p class="hint" style="margin-top:10px">Add some bottoms (pants, jeans, shorts, pajamas) to get top suggestions.</p>';
   }
   $('w-buy').innerHTML = buyHTML;
 
+  renderBackupInfo();
   $('w-saved').innerHTML = store.saved.length ? store.saved.map(function (s, i) { return miniHTML(s, i); }).join('') :
     '<div class="empty">Tap ♡ on any outfit to save it here.</div>';
+}
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function exportBackup() {
+  var data = { app: 'color-match', version: 1, exported: new Date().toISOString(),
+    occasion: occasion(), wardrobe: store.wardrobe, saved: store.saved };
+  var name = 'color-match-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  var file = null;
+  try { file = new File([blob], name, { type: 'application/json' }); } catch (e) {}
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], title: 'Color Match backup' }).then(backedUp).catch(function (err) {
+      if (!err || err.name !== 'AbortError') download(blob, name);
+    });
+  } else download(blob, name);
+}
+function download(blob, name) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  backedUp();
+}
+function backedUp() { store.lastBackup = Date.now(); persist(); renderBackupInfo(); toast('Backup saved'); }
+function importBackup(f) {
+  var rd = new FileReader();
+  rd.onload = function () {
+    var d;
+    try { d = JSON.parse(rd.result); } catch (e) { d = null; }
+    if (!d || d.app !== 'color-match' || !Array.isArray(d.wardrobe)) { toast('That file isn\'t a Color Match backup'); return; }
+    var okHex = /^#[0-9a-f]{6}$/i, addW = 0, addS = 0;
+    d.wardrobe.forEach(function (w) {
+      if (!w || !TYPES[w.type] || !okHex.test(w.hex)) return;
+      var hex = w.hex.toLowerCase();
+      if (store.wardrobe.some(function (x) { return x.type === w.type && x.hex === hex; })) return;
+      store.wardrobe.push({ id: newId(), type: w.type, hex: hex }); addW++;
+    });
+    (Array.isArray(d.saved) ? d.saved : []).forEach(function (o) {
+      if (!o || !TYPES[o.topType] || !TYPES[o.bottomType] || TYPES[o.topType].part !== 'top' || TYPES[o.bottomType].part !== 'bottom') return;
+      if (!okHex.test(o.topHex) || !okHex.test(o.bottomHex)) return;
+      var th = o.topHex.toLowerCase(), bh = o.bottomHex.toLowerCase();
+      if (store.saved.some(function (x) { return x.topType === o.topType && x.topHex === th && x.bottomType === o.bottomType && x.bottomHex === bh; })) return;
+      store.saved.push({ topType: o.topType, topHex: th, bottomType: o.bottomType, bottomHex: bh }); addS++;
+    });
+    var occOk = OCCASIONS.some(function (o) { return o[0] === d.occasion; });
+    if (occOk && occasion() === 'any' && d.occasion !== 'any') { store.occasion = d.occasion; seg($('occ'), OCCASIONS, d.occasion, $('occ').onchangeOcc); }
+    persist(); updateOwnToggle(); rerenderAll();
+    toast(addW || addS ? 'Imported ' + addW + ' clothes and ' + addS + ' outfits' : 'Nothing new — you already have everything in that backup');
+  };
+  rd.onerror = function () { toast('Couldn\'t read that file'); };
+  rd.readAsText(f);
+}
+function renderBackupInfo() {
+  var n = store.wardrobe.length + ' clothes, ' + store.saved.length + ' saved outfits. ';
+  $('w-backup-info').textContent = n + (store.lastBackup ? 'Last backup: ' + new Date(store.lastBackup).toLocaleDateString() + '.' : 'No backup yet.');
 }
 function saveOutfit(topType, topHex, bottomType, bottomHex) {
   var dup = store.saved.some(function (s) { return s.topType === topType && s.topHex === topHex && s.bottomType === bottomType && s.bottomHex === bottomHex; });
@@ -968,6 +1220,20 @@ function saveOutfit(topType, topHex, bottomType, bottomHex) {
   store.saved.unshift({ topType: topType, topHex: topHex, bottomType: bottomType, bottomHex: bottomHex });
   persist(); toast('Saved to Wardrobe');
 }
+
+function rerenderAll() {
+  renderMatch();
+  if (R.cur) drawRandom();
+  renderCheck();
+  renderGuide();
+  renderWardrobe();
+}
+$('occ').onchangeOcc = function (v) {
+  store.occasion = v; persist(); rerenderAll();
+  if (v !== 'any') toast('Scores now tuned for ' + v);
+};
+seg($('occ'), OCCASIONS, occasion(), $('occ').onchangeOcc);
+if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
 
 initMatch();
 initRandom();
