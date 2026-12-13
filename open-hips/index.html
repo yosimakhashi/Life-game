@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Open Hips">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6f1ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#18140f" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Open Hips</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+  color-scheme: light dark;
+  --bg: #f6f1ec; --card: #fffdfb; --card-alt: #efe6de; --line: #e4d8cd;
+  --text: #2a211b; --dim: #85766a;
+  --accent: #b4533a; --accent-soft: #f6dfd6; --accent-text: #fff;
+  --calm: #3f7f73; --calm-soft: #dcefea;
+  --warn: #9a6410; --warn-soft: #faecd2;
+  --shadow: 0 1px 3px rgba(60, 30, 10, .08);
+  --bar-h: 64px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #18140f; --card: #231d17; --card-alt: #2e261f; --line: #3b3128;
+    --text: #f1e9e1; --dim: #a8998b;
+    --accent: #ef8f72; --accent-soft: #48271d; --accent-text: #18140f;
+    --calm: #7cc7b8; --calm-soft: #1d3833;
+    --warn: #f0bd6a; --warn-soft: #43331b;
+    --shadow: none;
+  }
+}
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body {
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 24px);
+  -webkit-text-size-adjust: 100%;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.top {
+  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: calc(env(safe-area-inset-top) + 12px) 16px 10px; border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 10px;
+}
+.top a.back { white-space: nowrap; text-decoration: none; color: var(--dim); font-size: 14px; }
+.top h1 { margin: 0; font-size: 21px; letter-spacing: -.01em; }
+.top .sub { font-size: 12.5px; color: var(--dim); }
+main { max-width: 640px; margin: 0 auto; padding: 12px 12px 0; }
+.view { display: none; } .view.on { display: block; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.card h2 { margin: 0 0 6px; font-size: 17px; }
+.card h3 { margin: 0 0 4px; font-size: 15.5px; }
+.dim { color: var(--dim); font-size: 13.5px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.spread { justify-content: space-between; }
+.btn { border: 0; border-radius: 12px; padding: 11px 16px; background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.btn.ghost { background: var(--card-alt); color: var(--text); }
+.btn.small { padding: 7px 12px; font-size: 14px; border-radius: 10px; }
+.btn.wide { width: 100%; }
+.pill { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--card-alt); color: var(--dim); }
+.pill.calm { background: var(--calm-soft); color: var(--calm); }
+.pill.acc { background: var(--accent-soft); color: var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat { background: var(--card-alt); border-radius: 12px; padding: 10px; text-align: center; }
+.stat b { display: block; font-size: 22px; }
+.stat span { font-size: 12px; color: var(--dim); }
+.list > .item { padding: 12px 0; border-top: 1px solid var(--line); }
+.list > .item:first-child { border-top: 0; }
+.item.tap { cursor: pointer; }
+.note { background: var(--warn-soft); color: var(--warn); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; }
+.why { background: var(--calm-soft); color: var(--calm); border-radius: 10px; padding: 8px 10px; font-size: 13.5px; margin-top: 8px; }
+ol.steps { margin: 6px 0 0; padding-left: 20px; } ol.steps li { margin: 3px 0; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+.chip { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: 6px 12px; font-size: 14px; }
+.chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+details summary { cursor: pointer; list-style: none; }
+details summary::-webkit-details-marker { display: none; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+.day { text-align: center; font-size: 11px; color: var(--dim); }
+.day i { display: block; height: 26px; border-radius: 8px; background: var(--card-alt); margin-top: 3px; }
+.day i.done { background: var(--accent); }
+input[type=number], input[type=date], select { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
+label.f { display: block; font-size: 13px; color: var(--dim); margin-top: 8px; }
+.toggle { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; }
+.toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
+svg.spark { width: 100%; height: 44px; display: block; margin-top: 6px; }
+
+nav.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; background: var(--card);
+  border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
+}
+nav.bar button { flex: 1; height: var(--bar-h); border: 0; background: none; font-size: 11.5px; color: var(--dim); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+nav.bar button b { font-size: 20px; font-weight: 400; }
+nav.bar button.on { color: var(--accent); font-weight: 600; }
+
+/* player */
+#player { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: none; flex-direction: column; padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 16px); }
+#player.on { display: flex; }
+.pTop { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--dim); }
+.prog { height: 4px; background: var(--card-alt); border-radius: 4px; margin: 10px 0 0; overflow: hidden; }
+.prog i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+.pBody { flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 14px; max-width: 560px; margin: 0 auto; width: 100%; }
+.pName { font-size: 26px; font-weight: 700; margin: 4px 0 0; }
+.pSkt { color: var(--dim); font-style: italic; font-size: 14px; }
+.ring { position: relative; width: 200px; height: 200px; margin: 16px 0 8px; flex: none; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .t { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring .t b { font-size: 48px; font-variant-numeric: tabular-nums; }
+.ring .t span { font-size: 15px; color: var(--accent); font-weight: 600; min-height: 20px; }
+.pCues { text-align: left; width: 100%; }
+.pNext { font-size: 13.5px; color: var(--dim); margin-top: 10px; }
+.pCtl { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+.pCtl button { width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--card-alt); font-size: 22px; }
+.pCtl button.main { width: 76px; height: 76px; background: var(--accent); color: var(--accent-text); font-size: 28px; }
+.done-screen { text-align: center; padding-top: 40px; }
+.done-screen .big { font-size: 64px; }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <a class="back" href="../">‹ Hub</a>
+  <div>
+    <h1>Open Hips</h1>
+    <div class="sub">Yogic &amp; modern practice for hips, pelvis and intimacy</div>
+  </div>
+</div>
+
+<main>
+  <!-- TODAY -->
+  <section class="view on" id="v-today">
+    <div class="card">
+      <div class="row spread"><h2 id="greet">Today</h2><span class="pill acc" id="weekLabel"></span></div>
+      <div class="dim" id="phaseText"></div>
+      <div id="todayPlan" class="list" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="stats">
+        <div class="stat"><b id="sStreak">0</b><span>day streak</span></div>
+        <div class="stat"><b id="sSessions">0</b><span>sessions</span></div>
+        <div class="stat"><b id="sMinutes">0</b><span>minutes</span></div>
+      </div>
+      <div class="week" id="weekDots"></div>
+    </div>
+    <div class="card">
+      <h2>Why this works</h2>
+      <div class="dim" style="font-size:14.5px">
+        <p style="margin:4px 0">Comfort and freedom of movement during intimacy come mostly from four things, and each routine trains one or more of them:</p>
+        <p style="margin:4px 0"><b>Open hips</b>: adductors (inner thighs), hip flexors and deep rotators let you hold wide, deep or kneeling positions without strain or cramping.</p>
+        <p style="margin:4px 0"><b>A trained pelvic floor</b>: in yoga, <i>Mula Bandha</i> and <i>Ashwini Mudra</i>; in physiotherapy, Kegels. Strength gives control, and learning to relax it fully matters just as much.</p>
+        <p style="margin:4px 0"><b>Leg and core stamina</b>: glutes, thighs and core carry most of the effort.</p>
+        <p style="margin:4px 0"><b>Breath</b>: slow belly breathing calms the nervous system, helps with nerves and lets you set the pace.</p>
+      </div>
+    </div>
+    <div class="note">General wellness guidance, not medical advice. Stretch to mild tension, never sharp pain. If you have pain during sex, a recent injury, hip replacement, pregnancy or pelvic problems, see a doctor or pelvic-floor physiotherapist first.</div>
+  </section>
+
+  <!-- ROUTINES -->
+  <section class="view" id="v-routines">
+    <div id="routineList"></div>
+  </section>
+
+  <!-- POSES -->
+  <section class="view" id="v-poses">
+    <div class="chips" id="poseFilter"></div>
+    <div class="card"><div class="list" id="poseList"></div></div>
+  </section>
+
+  <!-- PROGRESS -->
+  <section class="view" id="v-progress">
+    <div class="card">
+      <h2>Flexibility check-in</h2>
+      <div class="dim">Measure every 1 to 2 weeks, warmed up, the same way each time.</div>
+      <label class="f">Date</label><input type="date" id="tDate">
+      <div id="testInputs"></div>
+      <button class="btn wide" style="margin-top:12px" id="saveTest">Save check-in</button>
+    </div>
+    <div id="testResults"></div>
+    <div class="card">
+      <h2>Settings</h2>
+      <div class="toggle"><span>Spoken cues</span><input type="checkbox" id="optVoice"></div>
+      <div class="toggle"><span>Transition chimes</span><input type="checkbox" id="optChime"></div>
+      <div class="toggle"><span>Keep screen awake during sessions</span><input type="checkbox" id="optWake"></div>
+      <label class="f">Program start date</label><input type="date" id="optStart">
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost small" id="exportBtn">Export backup</button>
+        <button class="btn ghost small" id="importBtn">Import backup</button>
+        <input type="file" id="importFile" accept="application/json" hidden>
+      </div>
+    </div>
+    <div class="card"><h2>Recent sessions</h2><div class="list" id="history"></div></div>
+  </section>
+</main>
+
+<nav class="bar">
+  <button class="on" data-v="today"><b>☀︎</b>Today</button>
+  <button data-v="routines"><b>▶︎</b>Routines</button>
+  <button data-v="poses"><b>◎</b>Poses</button>
+  <button data-v="progress"><b>↗︎</b>Progress</button>
+</nav>
+
+<div id="player">
+  <div class="pTop"><button class="btn ghost small" id="pClose">✕ End</button><span id="pCount"></span><span id="pTotal"></span></div>
+  <div class="prog"><i id="pBar"></i></div>
+  <div class="pBody" id="pBody"></div>
+</div>
+
+<script>
+'use strict';
+/* ---------------- DATA ---------------- */
+// focus tags: hips, adductors, flexors, pelvic, strength, breath, recovery
+const POSES = {
+  breath: { name: 'Belly Breathing', skt: 'Dirgha Pranayama', src: 'Yoga', tags: ['breath'],
+    steps: ['Lie or sit comfortably, one hand on the belly, one on the chest.', 'Inhale through the nose so the belly rises first, then the ribs.', 'Exhale slowly, longer than the inhale. Let the pelvic floor soften as you inhale.'],
+    why: 'Long exhales switch the body into a calm state. This helps with nerves and lets you slow things down and stay present.',
+    pulse: [4, 6, 'Inhale', 'Exhale'] },
+  nadi: { name: 'Alternate-Nostril Breathing', skt: 'Nadi Shodhana', src: 'Yoga', tags: ['breath'],
+    steps: ['Sit tall. Right thumb closes the right nostril, ring finger the left.', 'Inhale left, close, exhale right. Inhale right, close, exhale left.', 'Keep it slow and quiet; no straining.'],
+    why: 'A classic balancing breath for focus and calm before practice or before time together.',
+    pulse: [4, 4, 'Inhale', 'Switch & exhale'] },
+  catcow: { name: 'Cat–Cow', skt: 'Marjaryasana–Bitilasana', src: 'Yoga', tags: ['pelvic', 'hips'],
+    steps: ['On hands and knees, wrists under shoulders, knees under hips.', 'Inhale: tilt the tailbone up, chest forward (cow).', 'Exhale: tuck the tailbone, round the back (cat). Lead the movement from the pelvis.'],
+    why: 'Trains smooth, controlled pelvic tilting, the core movement of the hips during intimacy, and warms the lower back.',
+    pulse: [4, 4, 'Cow, inhale', 'Cat, exhale'] },
+  kegel: { name: 'Pelvic Floor Lifts', skt: 'Mula Bandha / Kegels', src: 'Yoga + Physio', tags: ['pelvic'],
+    steps: ['Sit or lie with the belly relaxed. Breathe normally; do not hold your breath.', 'Gently squeeze and lift the muscles you would use to stop urine and wind, drawing them up and in.', 'Hold, then release completely. The full release counts as much as the squeeze.'],
+    why: 'A stronger, better-coordinated pelvic floor gives more control and stronger sensation for all genders, and supports erections and orgasm.',
+    caution: 'Never practise while urinating. If you have pelvic pain or tightness, focus on the release exercise instead and see a physio.',
+    pulse: [5, 5, 'Squeeze & lift', 'Release fully'] },
+  quickflicks: { name: 'Quick Flicks', skt: 'Ashwini Mudra', src: 'Yoga + Physio', tags: ['pelvic'],
+    steps: ['Same muscles as the lifts, but fast.', 'Squeeze briskly for one second, release for one second, rhythmically.', 'Keep glutes, thighs and belly relaxed.'],
+    why: 'Fast-twitch training improves reflexive control: the ability to tighten or let go at exactly the right moment.',
+    pulse: [1, 1, 'Squeeze', 'Release'] },
+  reverse: { name: 'Pelvic Floor Release', skt: 'Reverse Kegel', src: 'Physio', tags: ['pelvic', 'breath'],
+    steps: ['Lie on your back, knees bent and apart, or sit in a deep squat.', 'Inhale deeply into the belly and let the pelvic floor drop and widen, like gently bearing down without pushing.', 'Exhale and let it return to rest on its own.'],
+    why: 'Learning to relax the pelvic floor eases pain and tension and helps delay climax. It is the most overlooked part of pelvic training.',
+    pulse: [5, 5, 'Inhale, drop & widen', 'Exhale, let it rest'] },
+  butterfly: { name: 'Butterfly', skt: 'Baddha Konasana', src: 'Yoga', tags: ['adductors', 'hips'],
+    steps: ['Sit tall, soles of the feet together, heels toward you.', 'Hold the feet and let the knees fall open. Do not push them down.', 'Lengthen the spine, then hinge forward from the hips if it feels good.'],
+    why: 'The key inner-thigh and groin opener. It makes wide-knee and straddling positions comfortable.' },
+  pnfbutterfly: { name: 'Contract–Relax Butterfly', skt: 'PNF stretching', src: 'Sports science', tags: ['adductors'],
+    steps: ['In butterfly, press the knees UP into your hands at about 30% effort for 6 seconds.', 'Relax, exhale, and let the knees sink a little lower.', 'Repeat the cycle and keep it gentle.'],
+    why: 'Contract–relax stretching is one of the fastest-proven ways to gain range in the inner thighs.',
+    pulse: [6, 9, 'Press knees up', 'Relax & sink'] },
+  recbutterfly: { name: 'Reclined Butterfly', skt: 'Supta Baddha Konasana', src: 'Yoga', tags: ['adductors', 'recovery', 'pelvic'],
+    steps: ['Lie back with the soles together and knees falling open.', 'Support the knees with pillows if the stretch is strong.', 'Breathe into the belly and let the pelvic floor soften.'],
+    why: 'A passive, restorative opener for the groin and pelvic floor. It is relaxing and opens the hips at the same time.' },
+  malasana: { name: 'Garland Squat', skt: 'Malasana', src: 'Yoga', tags: ['hips', 'adductors', 'pelvic'],
+    steps: ['Feet wider than hips, toes turned out. Sink into a deep squat.', 'Palms together, elbows pressing the knees open.', 'Heels down if possible (or on a folded towel). Chest lifted.'],
+    why: 'Opens the hips and groin under load and lets the pelvic floor relax and lengthen. It builds comfort in deep squatting positions.' },
+  lowlunge: { name: 'Low Lunge', skt: 'Anjaneyasana', src: 'Yoga', tags: ['flexors'], sided: true,
+    steps: ['Step one foot forward, back knee down on a soft surface.', 'Tuck the tailbone slightly and shift the hips forward until the front of the back hip stretches.', 'Lift the arms overhead if steady.'],
+    why: 'Sitting all day shortens the hip flexors. Opening them frees forward hip movement and reduces lower-back strain.' },
+  lizard: { name: 'Lizard', skt: 'Utthan Pristhasana', src: 'Yoga', tags: ['flexors', 'adductors', 'hips'], sided: true,
+    steps: ['From low lunge, bring both hands inside the front foot.', 'Front foot slightly turned out; let the front knee open sideways.', 'Stay on hands, or lower to forearms for more.'],
+    why: 'Combines a deep hip-flexor stretch with an inner-thigh opener, two areas used in most positions.' },
+  pigeon: { name: 'Pigeon', skt: 'Eka Pada Rajakapotasana', src: 'Yoga', tags: ['hips'], sided: true,
+    steps: ['From all fours, bring one knee forward behind the wrist, shin angled across.', 'Slide the other leg straight back. Keep the hips level (use a cushion under the hip).', 'Fold forward over the front leg. Alternative: figure-4 stretch lying on your back.'],
+    why: 'Releases the deep outer-hip rotators and glutes, which are often the real cause of stiff hips.',
+    caution: 'Use the figure-4 option if you feel any pressure in the knee.' },
+  frog: { name: 'Frog', skt: 'Mandukasana', src: 'Yoga', tags: ['adductors', 'hips'],
+    steps: ['On all fours, slide the knees wide apart, ankles in line with knees, on padding.', 'Lower to forearms. Rock the hips back slowly until you feel the inner thighs.', 'Stay well below your limit; this stretch is intense.'],
+    why: 'The deepest inner-thigh opener. It builds range for wide-kneeling and straddle positions.',
+    caution: 'Pad the knees well. Back off if you feel anything in the knee joints.' },
+  straddle: { name: 'Seated Straddle', skt: 'Upavistha Konasana', src: 'Yoga', tags: ['adductors'],
+    steps: ['Sit with legs wide, kneecaps pointing up. Sit on a cushion if the back rounds.', 'Walk the hands forward while keeping the spine long.', 'Breathe and let the thighs relax a little more with each exhale.'],
+    why: 'Lengthens the inner thighs and hamstrings together for overall leg openness.' },
+  happybaby: { name: 'Happy Baby', skt: 'Ananda Balasana', src: 'Yoga', tags: ['hips', 'pelvic', 'recovery'],
+    steps: ['Lie on your back, draw the knees toward the armpits.', 'Hold the outer feet (or a strap), shins vertical.', 'Let the lower back and tailbone rest down; rock gently side to side.'],
+    why: 'Opens the hips in a lying flexed position and relaxes the pelvic floor, which makes it good preparation for positions on the back.' },
+  supta: { name: 'Reclined Leg Stretch', skt: 'Supta Padangusthasana', src: 'Yoga', tags: ['adductors', 'hips'], sided: true,
+    steps: ['Lie down, loop a strap or towel around one foot and raise the leg.', 'Keep the other leg long. Hold 30s up, then let the leg open out to the side.', 'Keep the opposite hip anchored down.'],
+    why: 'Safely stretches hamstrings and inner thighs with the back fully supported.' },
+  gomukha: { name: 'Cow-Face Legs', skt: 'Gomukhasana', src: 'Yoga', tags: ['hips'], sided: true,
+    steps: ['Sit and stack one knee on top of the other, feet beside opposite hips.', 'Sit evenly on both sit bones (use a cushion).', 'Hinge forward slightly for a deeper outer-hip stretch.'],
+    why: 'Stretches the outer hips and glutes, which balances the inner-thigh work.' },
+  ninety: { name: '90/90 Switches', skt: 'Hip rotation drill', src: 'Mobility training', tags: ['hips', 'strength'],
+    steps: ['Sit with both knees bent to 90°, one leg in front, one to the side.', 'Without using your hands if possible, rotate both knees over to the other side.', 'Move slowly, sitting tall.'],
+    why: 'Trains active internal and external hip rotation. Usable range is better than passive flexibility alone.',
+    pulse: [4, 4, 'Rotate to one side', 'Rotate back'] },
+  cars: { name: 'Hip Circles (CARs)', skt: 'Controlled Articular Rotations', src: 'Mobility training', tags: ['hips'], sided: true,
+    steps: ['Stand holding a wall. Lift one knee to hip height.', 'Slowly draw the biggest circle you can: knee out to the side, back, then down.', 'Keep the pelvis still. Reverse direction halfway.'],
+    why: 'Wakes up the hip joint through its whole range. A great warm-up before anything active.' },
+  rockback: { name: 'Adductor Rock-Backs', skt: 'Mobility drill', src: 'Physio', tags: ['adductors'], sided: true,
+    steps: ['On all fours, extend one leg straight out to the side, foot flat.', 'Rock the hips back toward the heel, then forward again.', 'Keep the back flat; go a little deeper each rep.'],
+    why: 'A dynamic inner-thigh opener that is gentler than holding a static stretch cold.',
+    pulse: [3, 3, 'Rock back', 'Forward'] },
+  bridge: { name: 'Bridge', skt: 'Setu Bandha Sarvangasana', src: 'Yoga', tags: ['strength', 'pelvic'],
+    steps: ['Lie on your back, knees bent, feet hip-width.', 'Exhale, lightly lift the pelvic floor and lift the hips by squeezing the glutes.', 'Lower slowly on the inhale. Ribs down, no arching.'],
+    why: 'Builds glute and hip-thrust strength and coordinates it with the pelvic floor, giving power and endurance.',
+    pulse: [3, 3, 'Lift & squeeze', 'Lower slowly'] },
+  goddess: { name: 'Goddess', skt: 'Utkata Konasana', src: 'Yoga', tags: ['strength', 'adductors'],
+    steps: ['Feet wide, toes out, bend the knees over the toes.', 'Sink until the thighs approach parallel. Tailbone down, chest up.', 'Hold, breathing steadily. Pulse gently if it gets hard.'],
+    why: 'Builds thigh and glute endurance in an open-hip position, so wide stances stay comfortable for longer.' },
+  cossack: { name: 'Cossack Squat', skt: 'Lateral squat', src: 'Strength training', tags: ['strength', 'adductors'],
+    steps: ['Stand very wide. Shift into one bent leg while the other stays straight, toes up.', 'Go only as deep as you can control, then shift across to the other side.', 'Hold onto something for balance if needed.'],
+    why: 'Strengthens the inner thighs through their full stretch, turning flexibility into strength you can use.',
+    pulse: [3, 3, 'Shift left', 'Shift right'] },
+  plank: { name: 'Plank', skt: 'Phalakasana', src: 'Yoga', tags: ['strength'],
+    steps: ['Forearms or hands under shoulders, body in one line.', 'Squeeze glutes, tuck the tailbone slightly, brace the belly.', 'Breathe; drop to the knees if your form slips.'],
+    why: 'Core endurance supports the lower back and lets you hold supported positions longer.' },
+  legsup: { name: 'Legs Up the Wall', skt: 'Viparita Karani', src: 'Yoga', tags: ['recovery', 'breath'],
+    steps: ['Lie with your hips near a wall and legs resting up it.', 'Let the legs fall into a wide V for a gentle inner-thigh stretch.', 'Close your eyes and breathe slowly.'],
+    why: 'Restorative. It calms the nervous system, eases tired legs and is a gentle passive groin stretch.' },
+};
+
+const R = (id, sec) => ({ id, sec });
+const ROUTINES = [
+  { id: 'daily', name: 'Daily Hip Opener', emoji: '🌅', lvl: 'All levels',
+    desc: 'The core routine. Hip flexors, inner thighs and pelvic mobility, done every day.',
+    seq: [R('catcow', 60), R('cars', 40), R('lowlunge', 45), R('lizard', 45), R('butterfly', 90), R('malasana', 60), R('happybaby', 60), R('breath', 60)] },
+  { id: 'pelvic', name: 'Pelvic Floor & Breath', emoji: '🪷', lvl: 'All levels',
+    desc: 'Mula Bandha, Ashwini Mudra and release work. Control, sensation and relaxation.',
+    seq: [R('breath', 60), R('kegel', 90), R('quickflicks', 40), R('reverse', 90), R('bridge', 60), R('recbutterfly', 90)] },
+  { id: 'warmup', name: 'Quick Warm-Up', emoji: '🔥', lvl: '5 min',
+    desc: 'A short loosening flow for when you have only a few minutes. Hips, pelvis and breath.',
+    seq: [R('catcow', 45), R('cars', 30), R('rockback', 30), R('happybaby', 45), R('breath', 60)] },
+  { id: 'deep', name: 'Deep Flexibility', emoji: '🧘', lvl: 'Intermediate',
+    desc: 'Longer holds for real gains in inner-thigh and hip range. Do it when warm.',
+    seq: [R('catcow', 60), R('rockback', 40), R('lizard', 75), R('pigeon', 90), R('pnfbutterfly', 90), R('frog', 90), R('straddle', 90), R('supta', 60), R('gomukha', 60), R('recbutterfly', 120)] },
+  { id: 'stamina', name: 'Stamina & Strength', emoji: '💪', lvl: 'Intermediate',
+    desc: 'Glutes, thighs and core endurance, with the pelvic floor working alongside.',
+    seq: [R('cars', 30), R('ninety', 60), R('bridge', 60), R('goddess', 45), R('cossack', 60), R('plank', 45), R('bridge', 60), R('goddess', 45), R('malasana', 60)] },
+  { id: 'wind', name: 'Evening Wind-Down', emoji: '🌙', lvl: 'Restorative',
+    desc: 'Gentle, passive openers and calming breath before sleep.',
+    seq: [R('happybaby', 60), R('recbutterfly', 120), R('supta', 45), R('legsup', 180), R('nadi', 120)] },
+];
+
+// 8-week program: per week phase, list of weekday plans (0=Sun..6=Sat)
+const PHASES = [
+  { weeks: [1, 2], name: 'Foundation', text: 'Build the habit and wake up the hips and pelvic floor. Keep everything gentle.',
+    plan: { 0: ['wind'], 1: ['daily', 'pelvic'], 2: ['daily'], 3: ['daily', 'pelvic'], 4: ['daily'], 5: ['daily', 'pelvic'], 6: ['warmup'] } },
+  { weeks: [3, 4], name: 'Opening', text: 'Add strength work and longer holds. Expect the first visible gains in range.',
+    plan: { 0: ['wind'], 1: ['daily', 'pelvic'], 2: ['stamina'], 3: ['daily', 'pelvic'], 4: ['deep'], 5: ['daily', 'pelvic'], 6: ['stamina'] } },
+  { weeks: [5, 6, 7, 8], name: 'Deepening', text: 'Deep flexibility plus strength in the new range. Re-test at the end of week 8.',
+    plan: { 0: ['wind'], 1: ['deep', 'pelvic'], 2: ['stamina'], 3: ['daily', 'pelvic'], 4: ['deep'], 5: ['stamina', 'pelvic'], 6: ['daily'] } },
+];
+const MAINTAIN = { name: 'Maintenance', text: 'Program complete. Keep your range with 4–5 sessions a week and pelvic work 3×.',
+  plan: { 0: ['wind'], 1: ['daily', 'pelvic'], 2: ['stamina'], 3: ['deep'], 4: ['pelvic'], 5: ['daily'], 6: ['stamina'] } };
+
+const TESTS = [
+  { id: 'knee', name: 'Butterfly knee height', unit: 'cm', better: 'lower', hint: 'In butterfly, heels a fist from the groin: average cm from knee to floor.' },
+  { id: 'straddle', name: 'Straddle width', unit: 'cm', better: 'higher', hint: 'Seated straddle, legs straight: distance between your heels.' },
+  { id: 'squat', name: 'Deep squat hold', unit: 's', better: 'higher', hint: 'Heels down, hips below knees: how long you can stay comfortably.' },
+  { id: 'pf', name: 'Pelvic floor hold', unit: 's', better: 'higher', hint: 'Longest steady squeeze while breathing normally (aim for 10s).' },
+];
+
+/* ---------------- STATE ---------------- */
+const KEY = 'openHips.v1';
+const S = Object.assign({ sessions: [], tests: [], start: null, voice: true, chime: true, wake: true }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+if (!S.start) S.start = isoDate(new Date());
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+save();
+
+function isoDate(d) { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); }
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+function expand(seq) {
+  const out = [];
+  seq.forEach(s => {
+    const p = POSES[s.id];
+    if (p.sided) { out.push({ ...s, side: 'Left side' }, { ...s, side: 'Right side' }); }
+    else out.push({ ...s });
+  });
+  return out;
+}
+const routineSecs = r => expand(r.seq).reduce((a, s) => a + s.sec + 5, 0);
+const routineMins = r => Math.round(routineSecs(r) / 60);
+const byId = id => ROUTINES.find(r => r.id === id);
+
+/* ---------------- NAV ---------------- */
+document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => show(b.dataset.v));
+function show(v) {
+  document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  window.scrollTo(0, 0);
+  render();
+}
+
+/* ---------------- TODAY ---------------- */
+function programInfo() {
+  const days = Math.floor((new Date(isoDate(new Date())) - new Date(S.start)) / 864e5);
+  const week = Math.max(1, Math.floor(days / 7) + 1);
+  const phase = PHASES.find(p => p.weeks.includes(week)) || MAINTAIN;
+  return { week, phase };
+}
+function doneToday(id) { const t = isoDate(new Date()); return S.sessions.some(s => s.date === t && s.routine === id && s.complete); }
+function streak() {
+  const days = new Set(S.sessions.map(s => s.date));
+  let n = 0; const d = new Date();
+  if (!days.has(isoDate(d))) d.setDate(d.getDate() - 1);
+  while (days.has(isoDate(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function renderToday() {
+  const { week, phase } = programInfo();
+  const h = new Date().getHours();
+  $('#greet').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  $('#weekLabel').textContent = week <= 8 ? `Week ${week} of 8 · ${phase.name}` : phase.name;
+  $('#phaseText').textContent = phase.text;
+  const ids = phase.plan[new Date().getDay()];
+  $('#todayPlan').innerHTML = ids.map(id => {
+    const r = byId(id), d = doneToday(id);
+    return `<div class="item row spread"><div><h3>${r.emoji} ${esc(r.name)} ${d ? '<span class="pill calm">✓ done</span>' : ''}</h3><div class="dim">${routineMins(r)} min · ${esc(r.lvl)}</div></div>
+      <button class="btn small ${d ? 'ghost' : ''}" data-play="${id}">${d ? 'Again' : 'Start'}</button></div>`;
+  }).join('');
+  $('#sStreak').textContent = streak();
+  $('#sSessions').textContent = S.sessions.filter(s => s.complete).length;
+  $('#sMinutes').textContent = Math.round(S.sessions.reduce((a, s) => a + s.secs, 0) / 60);
+  const days = new Set(S.sessions.map(s => s.date));
+  const d = new Date(); d.setDate(d.getDate() - 6);
+  let html = '';
+  for (let i = 0; i < 7; i++) {
+    html += `<div class="day">${'SMTWTFS'[d.getDay()]}<i class="${days.has(isoDate(d)) ? 'done' : ''}"></i></div>`;
+    d.setDate(d.getDate() + 1);
+  }
+  $('#weekDots').innerHTML = html;
+}
+
+/* ---------------- ROUTINES ---------------- */
+function renderRoutines() {
+  $('#routineList').innerHTML = ROUTINES.map(r => `
+    <div class="card">
+      <div class="row spread"><h2>${r.emoji} ${esc(r.name)}</h2><span class="pill">${routineMins(r)} min</span></div>
+      <div class="dim">${esc(r.desc)}</div>
+      <details style="margin-top:8px"><summary class="dim">▸ ${r.seq.length} poses: show sequence</summary>
+        <ol class="steps">${r.seq.map(s => { const p = POSES[s.id]; return `<li>${esc(p.name)} <span class="dim">· ${s.sec}s${p.sided ? ' each side' : ''}</span></li>`; }).join('')}</ol>
+      </details>
+      <button class="btn wide" style="margin-top:10px" data-play="${r.id}">▶ Start</button>
+    </div>`).join('');
+}
+
+/* ---------------- POSES ---------------- */
+const FILTERS = [['all', 'All'], ['hips', 'Hips'], ['adductors', 'Inner thighs'], ['flexors', 'Hip flexors'], ['pelvic', 'Pelvic floor'], ['strength', 'Strength'], ['breath', 'Breath'], ['recovery', 'Restorative']];
+let poseFilter = 'all';
+function renderPoses() {
+  $('#poseFilter').innerHTML = FILTERS.map(([k, l]) => `<button class="chip ${k === poseFilter ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
+  document.querySelectorAll('#poseFilter .chip').forEach(c => c.onclick = () => { poseFilter = c.dataset.f; renderPoses(); });
+  $('#poseList').innerHTML = Object.entries(POSES).filter(([, p]) => poseFilter === 'all' || p.tags.includes(poseFilter)).map(([, p]) => `
+    <details class="item"><summary>
+      <div class="row spread"><h3>${esc(p.name)}</h3><span class="pill">${esc(p.src)}</span></div>
+      <div class="dim"><i>${esc(p.skt)}</i>${p.sided ? ' · both sides' : ''}</div></summary>
+      <ol class="steps">${p.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+      <div class="why"><b>Why it helps:</b> ${esc(p.why)}</div>
+      ${p.caution ? `<div class="note" style="margin-top:8px">⚠︎ ${esc(p.caution)}</div>` : ''}
+    </details>`).join('');
+}
+
+/* ---------------- PROGRESS ---------------- */
+function renderProgress() {
+  $('#tDate').value = isoDate(new Date());
+  $('#testInputs').innerHTML = TESTS.map(t => `<label class="f">${esc(t.name)} (${t.unit}): <span style="opacity:.8">${esc(t.hint)}</span></label><input type="number" inputmode="decimal" min="0" step="0.5" id="t-${t.id}">`).join('');
+  const sorted = [...S.tests].sort((a, b) => a.date.localeCompare(b.date));
+  $('#testResults').innerHTML = TESTS.map(t => {
+    const pts = sorted.filter(x => x[t.id] != null && x[t.id] !== '').map(x => ({ d: x.date, v: +x[t.id] }));
+    if (!pts.length) return '';
+    const first = pts[0].v, last = pts[pts.length - 1].v, diff = last - first;
+    const good = t.better === 'lower' ? diff < 0 : diff > 0;
+    return `<div class="card"><div class="row spread"><h3>${esc(t.name)}</h3><b>${last} ${t.unit}</b></div>
+      <div class="dim">${pts.length > 1 ? `<span style="color:${diff === 0 ? 'inherit' : good ? 'var(--calm)' : 'var(--accent)'}">${diff > 0 ? '+' : ''}${Math.round(diff * 10) / 10} ${t.unit}</span> since ${pts[0].d}` : 'First check-in: ' + pts[0].d}</div>
+      ${spark(pts.map(p => p.v))}</div>`;
+  }).join('');
+  $('#optVoice').checked = S.voice; $('#optChime').checked = S.chime; $('#optWake').checked = S.wake; $('#optStart').value = S.start;
+  const hist = [...S.sessions].reverse().slice(0, 15);
+  $('#history').innerHTML = hist.length ? hist.map((s, i) => {
+    const r = byId(s.routine);
+    return `<div class="item row spread"><div><b>${r ? r.emoji + ' ' + esc(r.name) : esc(s.routine)}</b><div class="dim">${s.date} · ${Math.round(s.secs / 60)} min${s.complete ? '' : ' · partial'}</div></div>
+      <button class="btn ghost small" data-del="${S.sessions.length - 1 - i}">✕</button></div>`;
+  }).join('') : '<div class="dim">No sessions yet. Start one from Today.</div>';
+}
+function spark(vals) {
+  if (vals.length < 2) return '';
+  const mn = Math.min(...vals), mx = Math.max(...vals), rg = mx - mn || 1;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1)) * 300},${40 - ((v - mn) / rg) * 34 - 3}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 300 44" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+}
+$('#saveTest').onclick = () => {
+  const rec = { date: $('#tDate').value || isoDate(new Date()) };
+  let any = false;
+  TESTS.forEach(t => { const v = $('#t-' + t.id).value; if (v !== '') { rec[t.id] = +v; any = true; } });
+  if (!any) return alert('Enter at least one measurement.');
+  S.tests.push(rec); save(); renderProgress();
+};
+['Voice', 'Chime', 'Wake'].forEach(k => $('#opt' + k).onchange = e => { S[k.toLowerCase()] = e.target.checked; save(); });
+$('#optStart').onchange = e => { if (e.target.value) { S.start = e.target.value; save(); } };
+$('#exportBtn').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }));
+  a.download = `open-hips-${isoDate(new Date())}.json`; a.click();
+};
+$('#importBtn').onclick = () => $('#importFile').click();
+$('#importFile').onchange = async e => {
+  try {
+    const d = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(d.sessions)) throw 0;
+    Object.assign(S, d); save(); render(); alert('Backup restored.');
+  } catch { alert('That file is not an Open Hips backup.'); }
+};
+
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-play]'); if (p) return play(p.dataset.play);
+  const d = e.target.closest('[data-del]');
+  if (d && confirm('Delete this session?')) { S.sessions.splice(+d.dataset.del, 1); save(); render(); }
+});
+
+function render() { renderToday(); renderRoutines(); renderPoses(); renderProgress(); }
+
+/* ---------------- PLAYER ---------------- */
+let P = null, ac = null, wakeLock = null;
+function chime(freq = 660, dur = .18) {
+  if (!S.chime) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = freq; o.type = 'sine';
+    g.gain.setValueAtTime(.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(.25, ac.currentTime + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + dur + .4);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + dur + .45);
+  } catch {}
+}
+function say(t) {
+  if (!S.voice || !window.speechSynthesis) return;
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = .95; speechSynthesis.speak(u);
+}
+async function lockWake() { try { if (S.wake && navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch {} }
+
+function play(id) {
+  const r = byId(id);
+  P = { r, steps: expand(r.seq), i: 0, phase: 'prep', left: 5, paused: false, elapsed: 0, total: routineSecs(r), timer: null, lastCue: '' };
+  $('#player').classList.add('on'); document.body.style.overflow = 'hidden';
+  lockWake(); if (ac && ac.state === 'suspended') ac.resume();
+  chime(520);
+  startStep();
+  P.timer = setInterval(tick, 1000);
+}
+function startStep() {
+  const s = P.steps[P.i], p = POSES[s.id];
+  P.phase = 'prep'; P.left = 5; P.lastCue = '';
+  say(`${P.i === 0 ? 'Get ready. ' : 'Next. '}${p.name}${s.side ? ', ' + s.side : ''}.`);
+  drawStep();
+}
+function tick() {
+  if (P.paused) return;
+  P.left--;
+  if (P.phase === 'hold') P.elapsed++;
+  if (P.left <= 0) {
+    if (P.phase === 'prep') { P.phase = 'hold'; P.left = P.steps[P.i].sec; chime(660); say('Begin.'); }
+    else return next(true);
+  } else if (P.phase === 'hold' && P.left === 10 && P.steps[P.i].sec >= 40) { say('Ten seconds.'); }
+  drawStep(true);
+}
+function pulseCue() {
+  const s = P.steps[P.i], p = POSES[s.id];
+  if (!p.pulse || P.phase !== 'hold') return '';
+  const [on, off, a, b] = p.pulse, t = s.sec - P.left, m = t % (on + off);
+  return m < on ? `${a} · ${on - m}` : `${b} · ${on + off - m}`;
+}
+function drawStep(update) {
+  const s = P.steps[P.i], p = POSES[s.id];
+  const dur = P.phase === 'prep' ? 5 : s.sec;
+  const frac = P.left / dur, C = 2 * Math.PI * 90;
+  const cue = P.phase === 'prep' ? 'Get into position' : pulseCue() || (p.sided ? s.side : 'Hold & breathe');
+  const cueWord = cue.split(' · ')[0];
+  if (P.phase === 'hold' && p.pulse && cueWord !== P.lastCue) { if (P.lastCue && p.pulse[0] >= 3) say(cueWord); P.lastCue = cueWord; }
+  $('#pCount').textContent = `${P.i + 1} / ${P.steps.length}`;
+  $('#pTotal').textContent = P.r.name;
+  const doneSecs = P.steps.slice(0, P.i).reduce((a, x) => a + x.sec + 5, 0) + (P.phase === 'hold' ? 5 + s.sec - P.left : 5 - P.left);
+  $('#pBar').style.width = Math.min(100, doneSecs / P.total * 100) + '%';
+  if (update && $('#ringArc')) {
+    $('#ringArc').setAttribute('stroke-dashoffset', C * (1 - frac));
+    $('#ringArc').setAttribute('stroke', P.phase === 'prep' ? 'var(--dim)' : 'var(--accent)');
+    $('#ringNum').textContent = P.left; $('#ringCue').textContent = cue;
+    $('#pPause').textContent = P.paused ? '▶' : '❚❚';
+    return;
+  }
+  const nx = P.steps[P.i + 1];
+  $('#pBody').innerHTML = `
+    <span class="pill">${esc(p.src)}</span>
+    <div class="pName">${esc(p.name)}</div>
+    <div class="pSkt">${esc(p.skt)}${s.side ? ' · <b style="color:var(--accent);font-style:normal">' + s.side + '</b>' : ''}</div>
+    <div class="ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" stroke="var(--card-alt)" stroke-width="10"/>
+      <circle id="ringArc" cx="100" cy="100" r="90" fill="none" stroke="${P.phase === 'prep' ? 'var(--dim)' : 'var(--accent)'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - frac)}" style="transition:stroke-dashoffset 1s linear"/></svg>
+      <div class="t"><b id="ringNum">${P.left}</b><span id="ringCue">${esc(cue)}</span></div></div>
+    <div class="pCtl">
+      <button id="pPrev" aria-label="Previous">⏮</button>
+      <button class="main" id="pPause" aria-label="Pause">${P.paused ? '▶' : '❚❚'}</button>
+      <button id="pNext" aria-label="Skip">⏭</button>
+    </div>
+    <div class="card pCues" style="margin-top:14px">
+      <ol class="steps">${p.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+      <div class="why">${esc(p.why)}</div>
+      ${p.caution ? `<div class="note" style="margin-top:8px">⚠︎ ${esc(p.caution)}</div>` : ''}
+    </div>
+    <div class="pNext">${nx ? `Up next: ${esc(POSES[nx.id].name)}${nx.side ? ' (' + nx.side + ')' : ''}` : 'Last pose'}</div>`;
+  $('#pPause').onclick = () => { P.paused = !P.paused; if (P.paused) speechSynthesis?.cancel(); drawStep(true); };
+  $('#pNext').onclick = () => next(false);
+  $('#pPrev').onclick = () => { if (P.i > 0) P.i--; startStep(); };
+}
+function next(natural) {
+  if (natural) chime(880, .12);
+  if (P.i < P.steps.length - 1) { P.i++; startStep(); }
+  else finish(true);
+}
+function logSession(complete) {
+  if (P.elapsed < 30) return;
+  S.sessions.push({ date: isoDate(new Date()), routine: P.r.id, secs: P.elapsed, complete });
+  save();
+}
+function finish(complete) {
+  clearInterval(P.timer);
+  if (P.finished) return closePlayer();
+  P.finished = true;
+  logSession(complete);
+  if (!complete) return closePlayer();
+  chime(660); setTimeout(() => chime(990, .3), 200);
+  say('Well done. Session complete.');
+  $('#pBar').style.width = '100%';
+  $('#pBody').innerHTML = `<div class="done-screen"><div class="big">🪷</div><div class="pName">Session complete</div>
+    <p class="dim">${esc(P.r.name)} · ${Math.round(P.elapsed / 60)} min of practice<br>Streak: ${streak()} day${streak() === 1 ? '' : 's'}</p>
+    <button class="btn" id="pDone">Done</button></div>`;
+  $('#pDone').onclick = closePlayer;
+}
+function closePlayer() {
+  $('#player').classList.remove('on'); document.body.style.overflow = '';
+  window.speechSynthesis?.cancel(); try { wakeLock?.release(); } catch {} wakeLock = null;
+  P = null; render();
+}
+$('#pClose').onclick = () => { if (!P) return closePlayer(); finish(false); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P) lockWake(); });
+
+render();
+</script>
+</body>
+</html>
