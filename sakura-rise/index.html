@@ -489,22 +489,22 @@ function heroCard(l, locked) {
 
 
 const UNLOCKABLES = [
-  {name:"Aiko Moonveil",title:"Sakura Vanguard",role:"Level 1 · Free",rarity:"SSR",hair:"#f5a9c8",accent:"#ff6fae",bg:"#35102b",e:"🌸"},
-  {name:"Rin Emberheart",title:"Crimson Duelist",role:"Level 2 reward",rarity:"SSR",hair:"#f07855",accent:"#ff9a70",bg:"#3a100e",e:"🔥"},
-  {name:"Yuna Starfall",title:"Celestial Archer",role:"Level 3 reward",rarity:"UR",hair:"#d9c5ff",accent:"#b9a0ff",bg:"#211344",e:"✨"},
-  {name:"Kaori Ironrose",title:"Roseguard Captain",role:"Level 4 reward",rarity:"SSR",hair:"#d94d73",accent:"#ff789e",bg:"#350b1d",e:"🌹"},
-  {name:"Mei Stormrider",title:"Thunder Valkyrie",role:"Level 5 reward",rarity:"UR",hair:"#f4d66e",accent:"#ffe89a",bg:"#34270b",e:"⚡"},
-  {name:"Sora Nightbloom",title:"Midnight Witch",role:"Level 6 reward",rarity:"SSR",hair:"#7c9cff",accent:"#8bb9ff",bg:"#0c193c",e:"🌙"},
-  {name:"Hana Wildfire",title:"Phoenix Guardian",role:"Level 7 reward",rarity:"UR",hair:"#ff9d4d",accent:"#ffc078",bg:"#3b1907",e:"🪽"},
-  {name:"Reika Frostveil",title:"Glacier Empress",role:"Level 8 reward",rarity:"SSR",hair:"#b4edf3",accent:"#8de5f0",bg:"#0b2b35",e:"❄️"},
-  {name:"Mira Dawnblade",title:"Golden Paladin",role:"Level 9 reward",rarity:"UR",hair:"#f6d56d",accent:"#ffe8a1",bg:"#34260a",e:"☀️"},
-  {name:"Kira Everblossom",title:"Eternal Sakura",role:"Level 10 reward",rarity:"LEGEND",hair:"#e6a6ff",accent:"#f2b6ff",bg:"#2c0d3a",e:"💮"},
-  {name:"Veda Moonlit",title:"The Arcane Scholar",role:"Special heroine · Free",rarity:"UR",hair:"#281b38",accent:"#a78bfa",bg:"#241334",e:"📖",always:true},
-  {name:"Anika Lotusflow",title:"The Lotus Stretch",role:"Level 11 bonus",rarity:"UR",hair:"#291b42",accent:"#b794f6",bg:"#241334",e:"🪷",unlockAfter:10,lockText:"CLEAR ALL 10 LEVELS",unlockText:"Unlock after Level 10"}
+  {name:"Sam Wilson",title:"Captain America · The New Shield",role:"Level 1 · Free",rarity:"SSR",hair:"#f5a9c8",accent:"#ff6fae",bg:"#35102b",e:"🛡️"},
+  {name:"Ant-Man",title:"Small But Never Underestimated",role:"Level 2 reward",rarity:"SSR",hair:"#f07855",accent:"#ff9a70",bg:"#3a100e",e:"🐜"},
+  {name:"Yelena Belova",title:"The Thunderbolts Fighter",role:"Level 3 reward",rarity:"UR",hair:"#d9c5ff",accent:"#b9a0ff",bg:"#211344",e:"🗡️"},
+  {name:"Nightcrawler",title:"The Teleporter",role:"Level 4 reward",rarity:"SSR",hair:"#d94d73",accent:"#ff789e",bg:"#350b1d",e:"💨"},
+  {name:"Gambit",title:"The Card Thrower",role:"Level 5 reward",rarity:"UR",hair:"#f4d66e",accent:"#ffe89a",bg:"#34270b",e:"🃏"},
+  {name:"Shuri",title:"Black Panther · Genius Queen of Wakanda",role:"Level 6 reward",rarity:"SSR",hair:"#7c9cff",accent:"#8bb9ff",bg:"#0c193c",e:"🐆"},
+  {name:"Cyclops",title:"Leader of the X-Men",role:"Level 7 reward",rarity:"UR",hair:"#ff9d4d",accent:"#ffc078",bg:"#3b1907",e:"🔴"},
+  {name:"Mystique",title:"Villain · The Shapeshifter",role:"Level 8 reward",rarity:"SSR",hair:"#b4edf3",accent:"#8de5f0",bg:"#0b2b35",e:"🎭"},
+  {name:"Namor",title:"Villain · King of the Sea",role:"Level 9 reward",rarity:"UR",hair:"#f6d56d",accent:"#ffe8a1",bg:"#34260a",e:"🔱"},
+  {name:"Mister Fantastic",title:"The Smartest Man Alive",role:"Level 10 reward",rarity:"LEGEND",hair:"#e6a6ff",accent:"#f2b6ff",bg:"#2c0d3a",e:"🧪"},
+  {name:"Bucky Barnes",title:"The Soldier Who Came Back",role:"Special heroine · Free",rarity:"UR",hair:"#281b38",accent:"#a78bfa",bg:"#241334",e:"🦾",always:true},
+  {name:"The Sentry",title:"The Most Powerful · Final Prize",role:"Level 11 bonus",rarity:"UR",hair:"#291b42",accent:"#b794f6",bg:"#241334",e:"☀️",unlockAfter:10,lockText:"CLEAR ALL 10 LEVELS",unlockText:"Unlock after Level 10"}
 ];
 function unlockIllustration(h) {
   if (h.image) return `<img class="unlock-photo" src="${h.image}" alt="${esc(h.name)}">`;
-  return `<svg viewBox="0 0 240 320" role="img" aria-label="Stylized adult anime heroine portrait">
+  return `<svg viewBox="0 0 240 320" role="img" aria-label="Stylized character portrait">
     <defs><linearGradient id="body-${h.name.replace(/\W/g,'')}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${h.accent}"/><stop offset="1" stop-color="${h.bg}"/></linearGradient></defs>
     <circle cx="120" cy="104" r="73" fill="${h.accent}" opacity=".13"/>
     <path d="M44 320 Q48 230 83 208 L96 184 Q120 198 144 184 L157 208 Q192 230 196 320Z" fill="${h.hair}" opacity=".92"/>
@@ -799,14 +799,15 @@ function render() {
   const tier = unlockTier();
   const unlockedCount = UNLOCKABLES.filter((_, i) => unlockOwned(i, tier)).length;
   const nextIdx = UNLOCKABLES.map((_, i) => i).filter(i => !unlockOwned(i, tier)).sort((a, b) => unlockNeed(a) - unlockNeed(b))[0];
-  $("#unlockList").innerHTML = UNLOCKABLES.map((h, i) => {
-    const got = unlockOwned(i, tier);
+  const unlockOrder = UNLOCKABLES.map((_, i) => i).sort((a, b) => (a === 10 ? 0 : unlockNeed(a)) - (b === 10 ? 0 : unlockNeed(b)) || a - b);
+  $("#unlockList").innerHTML = unlockOrder.map(i => {
+    const h = UNLOCKABLES[i], got = unlockOwned(i, tier);
     if (got) {
       const slot = "c" + i, mine = readMine(slot).img;
       return `<div class="unlock-card owned" role="button" tabindex="0" data-unlock="${i}" data-slot="${slot}" style="--u1:${h.accent};--u2:${h.bg}" aria-label="${esc(h.name)}">
       <span class="unlock-ribbon">${h.rarity}</span>
       <span class="unlock-art">${mine ? `<img class="unlock-photo" src="${mine}" alt="${esc(h.name)}">` : unlockIllustration(h)}</span>
-      <span class="unlock-meta"><span class="unlock-name">${esc(h.name)}</span><span class="unlock-sub">${mine ? "Your photo · only on this device" : esc(h.title)}</span>
+      <span class="unlock-meta"><span class="unlock-name">${esc(h.name)}</span><span class="unlock-sub">${esc(h.title)}</span>
         <span class="card-acts">${mine ? `<button data-mine="pick">Change</button><button data-mine="remove">Remove</button>` : `<button data-mine="pick">＋ My photo</button>`}</span></span>
     </div>`;
     }
@@ -815,7 +816,7 @@ function render() {
       <span class="unlock-art">${unlockIllustration(h)}
         ${got ? "" : `<span class="unlock-lock">🔒<small>${unlockNeed(i).toLocaleString()} PTS</small></span>`}
       </span>
-      <span class="unlock-meta"><span class="unlock-name">${got ? esc(h.name) : "??? · Hidden Heroine"}</span><span class="unlock-sub">${got ? esc(h.title) : "Unlock at " + unlockNeed(i).toLocaleString() + " points"}</span></span>
+      <span class="unlock-meta"><span class="unlock-name">${got ? esc(h.name) : "??? · Hidden Legend"}</span><span class="unlock-sub">${got ? esc(h.title) : "Unlock at " + unlockNeed(i).toLocaleString() + " points"}</span></span>
     </button>`;
   }).join("");
   $("#unlockList").insertAdjacentHTML("afterbegin", mineCard());
@@ -986,18 +987,18 @@ render();
     if (!list || list.children.length) return;
     const portraits = [];   // uploaded portraits removed
     const roster = [
-      ["Aiko Moonveil","Sakura Vanguard","🌸",true,null],
-      ["Rin Emberheart","Crimson Duelist","🔥",false,null],
-      ["Yuna Starfall","Celestial Archer","✨",false,null],
-      ["Kaori Ironrose","Roseguard Captain","🌹",false,null],
-      ["Mei Stormrider","Thunder Valkyrie","⚡",false,null],
-      ["Sora Nightbloom","Midnight Witch","🌙",false,null],
-      ["Hana Wildfire","Phoenix Guardian","🪽",false,null],
-      ["Reika Frostveil","Glacier Empress","❄️",false,null],
-      ["Mira Dawnblade","Golden Paladin","☀️",false,null],
-      ["Kira Everblossom","Eternal Sakura","💮",false,null],
-      ["Veda Moonlit","The Arcane Scholar","📖",true,portraits[0]],
-      ["Anika Lotusflow","The Lotus Stretch","🪷",false,portraits[1]]
+      ["Sam Wilson","Captain America · The New Shield","🛡️",true,null],
+      ["Ant-Man","Small But Never Underestimated","🐜",false,null],
+      ["Yelena Belova","The Thunderbolts Fighter","🗡️",false,null],
+      ["Nightcrawler","The Teleporter","💨",false,null],
+      ["Gambit","The Card Thrower","🃏",false,null],
+      ["Shuri","Black Panther · Genius Queen of Wakanda","🐆",false,null],
+      ["Cyclops","Leader of the X-Men","🔴",false,null],
+      ["Mystique","Villain · The Shapeshifter","🎭",false,null],
+      ["Namor","Villain · King of the Sea","🔱",false,null],
+      ["Mister Fantastic","The Smartest Man Alive","🧪",false,null],
+      ["Bucky Barnes","The Soldier Who Came Back","🦾",true,portraits[0]],
+      ["The Sentry","The Most Powerful · Final Prize","☀️",false,portraits[1]]
     ];
     list.innerHTML = "";
     roster.forEach((item, i) => {
@@ -1030,7 +1031,7 @@ render();
       }
       const meta = document.createElement("div");
       meta.style.cssText = "padding:10px";
-      meta.innerHTML = '<strong style="display:block;color:#d9b45a;font-size:.95rem">'+(item[3] ? item[0] : "??? · Hidden Heroine")+'</strong><small style="display:block;color:#cbbbd8;margin-top:5px">'+(item[3] ? item[1] : (i===11 ? "Unlock after Level 10" : "Clear Level "+(i+1)))+'</small>';
+      meta.innerHTML = '<strong style="display:block;color:#d9b45a;font-size:.95rem">'+(item[3] ? item[0] : "??? · Hidden Legend")+'</strong><small style="display:block;color:#cbbbd8;margin-top:5px">'+(item[3] ? item[1] : (i===11 ? "Unlock after Level 10" : "Clear Level "+(i+1)))+'</small>';
       card.appendChild(art); card.appendChild(meta); list.appendChild(card);
     });
     const count = document.getElementById("unlockCount");
