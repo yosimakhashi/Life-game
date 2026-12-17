@@ -43,6 +43,15 @@ body{background:#070910;background-image:radial-gradient(ellipse at 50% -8%,#483
 @media(max-width:720px){.roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hero{min-height:300px}.hero-art{height:175px}.hero .hero-top,.hero .hero-bottom{padding-left:11px;padding-right:11px}.hero h3{font-size:.9rem}.lore-visual{height:220px}}
 @media(max-width:390px){.roster{grid-template-columns:1fr 1fr}.hero{min-height:278px}.hero-art{height:155px}}
 
+
+/* QUEST-FIRST GAMEPLAY */
+.campaign{margin-top:14px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 100% 0%,#a66c3533,transparent 48%),linear-gradient(120deg,#211a18,#111521 68%);border-color:#9d754755}
+.campaign-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.campaign h2{font-size:1.1rem;margin:5px 0;color:#f3dfb8}.campaign p{color:#b8bdc8;margin:6px 0}.chapter{font-size:.65rem;letter-spacing:.18em;color:#d7b477;font-weight:900}
+.quest-box{margin-top:15px;padding:15px;border:1px solid #b68b4b66;border-radius:14px;background:#080b13a8}
+.quest-title{display:flex;align-items:center;justify-content:space-between;gap:10px}.quest-title strong{font-size:1rem;color:#f4e5c8}.quest-reward{color:#eac57c;font-weight:900;white-space:nowrap}
+.quest-actions{display:flex;gap:8px;margin-top:12px}.quest-actions button{flex:1}
+.quest-flavour{font-family:Georgia,serif;color:#d2b98e!important;font-style:italic}
+@media(max-width:500px){.campaign-head{align-items:flex-start;flex-direction:column}.quest-actions button{padding:10px 8px;font-size:.78rem}}
 </style></head>
 <body><div class="wrap">
 <header class="top"><span>KAIZEN / PERSONAL LEGEND SYSTEM</span><span id="today"></span></header>
@@ -53,7 +62,12 @@ body{background:#070910;background-image:radial-gradient(ellipse at 50% -8%,#483
 <div class="panel stat"><small>Day streak</small><strong id="streak">0</strong><span class="unit">CONSECUTIVE DAYS</span></div>
 <div class="panel stat"><small>Heroes unlocked</small><strong id="unlocked">1 / 7</strong><span class="unit">COLLECTION</span></div>
 </section>
-<section class="panel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px"><b id="nextLevel">Level progress</b><span class="muted" id="xpNext">0 / 250 XP</span></div><div class="progress"><i id="levelBar"></i></div><p class="notice">Every 250 XP advances your player level. Every 1,000 total XP unlocks the next hero.</p></section>
+
+<section class="panel campaign" id="campaign">
+ <div class="campaign-head"><div><div class="chapter" id="chapterName">CHAPTER 01 · THE FIRST SPARK</div><h2 id="campaignTitle">Your legend starts with one move.</h2><p id="campaignStory">No giant checklist. Pick one small quest, complete it, collect XP, and come back when you're ready.</p></div><span class="pill" id="campaignRank">NEW RECRUIT</span></div>
+ <div class="quest-box"><div class="quest-title"><strong id="quickQuestName">Your next quest is waiting.</strong><span class="quest-reward" id="quickQuestXP">+35 XP</span></div><p id="quickQuestDetail">Draw a short quest designed to get you moving.</p><p class="quest-flavour" id="quickQuestQuote">“Momentum begins before motivation arrives.”</p><div class="quest-actions"><button class="primary" id="drawQuest">⚔ Draw a quest</button><button id="claimQuest" disabled>Claim reward</button></div><div class="notice" id="quickQuestStatus">One bonus quest per day. Choose something realistic and finish it.</div></div>
+</section>
+\n<section class="panel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px"><b id="nextLevel">Level progress</b><span class="muted" id="xpNext">0 / 250 XP</span></div><div class="progress"><i id="levelBar"></i></div><p class="notice">Every 250 XP advances your player level. Every 1,000 total XP unlocks the next hero.</p></section>
 
 <div class="section"><h2>Hero roster</h2><small>Choose your active archetype</small></div>
 <section class="grid roster" id="roster"></section>
@@ -92,7 +106,36 @@ const heroes=[
 {id:'trickster',name:'The Trickster Prince',role:'DIPLOMAT / MIND',mark:'♜',color:'#65a987',tag:'Read the room. Choose wisely.',trait:'Charisma',desc:'A clever negotiator who uses curiosity, humour and strategy.',lore:"The Trickster Prince survived courts where every word had a price. He learned to observe, ask better questions and use wit without losing his principles. His sharpest weapon is a clear mind.",creed:"Charm opens doors. Integrity decides what happens next.",title:"Strategist",challenge:"Start one thoughtful conversation and listen more than you speak."},
 {id:'lunar',name:'The Moon Sentinel',role:'VIGIL / DISCIPLINE',mark:'☾',color:'#7186ad',tag:'Keep the oath when nobody sees.',trait:'Discipline',desc:'A watchful guardian built on consistency and self-command.',lore:"The Moon Sentinel keeps watch while the world sleeps. No crowd applauds the quiet choices that define him: keeping promises, resisting distractions and doing the necessary work unseen.",creed:"Your private choices build your public character.",title:"Sentinel",challenge:"Keep one promise to yourself today, especially when nobody is watching."}
 ];
-const tasks=[
+
+const quickQuests=[
+ {name:'The 10-Minute Reset',detail:'Put your phone away and spend ten focused minutes on one task.',attr:'discipline',quote:'Win the next ten minutes. The rest can wait.'},
+ {name:'Move Like a Warrior',detail:'Take a brisk 10-minute walk or do a short mobility session.',attr:'strength',quote:'A small effort still counts as a vote for your future self.'},
+ {name:'Knowledge Hunt',detail:'Learn one new thing. Read two pages or revise one small topic.',attr:'intellect',quote:'One page today is better than a perfect plan tomorrow.'},
+ {name:'Clear the Deck',detail:'Finish one small task you have been postponing.',attr:'resilience',quote:'Make the unfinished thing finished.'},
+ {name:'Social Courage',detail:'Start a genuine conversation or send a thoughtful message.',attr:'charisma',quote:'Connection grows when you make the first move.'},
+ {name:'Quiet Discipline',detail:'Spend five minutes planning tomorrow and prepare one thing in advance.',attr:'discipline',quote:'Make tomorrow easier for the person you are becoming.'},
+ {name:'Skill Upgrade',detail:'Practise a useful skill for 15 minutes without multitasking.',attr:'intellect',quote:'Repetition is how potential becomes ability.'},
+ {name:'Recovery Protocol',detail:'Take a deliberate screen break, hydrate, and stretch.',attr:'resilience',quote:'Recovery is part of the mission, not a reward after it.'}
+];
+function renderQuickQuest(){
+ const d=day(),q=state.quickQuest&&state.quickQuest.date===today()?state.quickQuest:null;
+ const claimed=!!d.quickClaimed;
+ const lvl=Math.floor(state.xp/250)+1;
+ const chapter=Math.min(5,Math.floor((lvl-1)/2)+1);
+ const chapters=['THE FIRST SPARK','THE FORGE','THE LONG CLIMB','THE INNER CITADEL','THE ASCENT'];
+ document.getElementById('chapterName').textContent='CHAPTER 0'+chapter+' · '+chapters[chapter-1];
+ document.getElementById('campaignTitle').textContent=claimed?'Quest complete. Take your victory.':q?'Your quest has been assigned.':'Your legend starts with one move.';
+ document.getElementById('campaignStory').textContent=claimed?'You showed up today. That is progress. Return tomorrow for another quest.':q?'A small challenge. A clear reward. No need to conquer the whole world today.':'Skip the pressure. Draw one short quest, complete it, and earn a little momentum.';
+ document.getElementById('campaignRank').textContent='LEVEL '+lvl+' · '+(claimed?'CLEARED':'ACTIVE RUN');
+ document.getElementById('quickQuestName').textContent=q?q.name:'Your next quest is waiting.';
+ document.getElementById('quickQuestDetail').textContent=q?q.detail:'Draw a short quest designed to get you moving.';
+ document.getElementById('quickQuestQuote').textContent=q?'“'+q.quote+'”':'“Momentum begins before motivation arrives.”';
+ document.getElementById('quickQuestStatus').textContent=claimed?'✓ Daily bonus claimed. Your next quest arrives tomorrow.':q?'Quest ready. Complete it, then claim your reward.':'One bonus quest per day. Choose something realistic and finish it.';
+ document.getElementById('drawQuest').disabled=claimed;
+ document.getElementById('drawQuest').textContent=claimed?'✓ Completed':'↻ '+(q?'Reroll quest':'Draw a quest');
+ document.getElementById('claimQuest').disabled=!q||claimed;
+}
+\nconst tasks=[
 {id:'move',name:'Train or move your body',detail:'Workout, walk or purposeful mobility',xp:50,attr:'strength'},
 {id:'study',name:'Focused study session',detail:'At least 45 minutes without distractions',xp:40,attr:'intellect'},
 {id:'wake',name:'Wake up at planned time',detail:'Get up without repeatedly snoozing',xp:20,attr:'discipline'},
@@ -138,7 +181,7 @@ function openLore(id){const i=heroes.findIndex(x=>x.id===id),h=heroes[i];if(!h)r
 document.getElementById('closeLore').onclick=()=>document.getElementById('loreModal').classList.remove('open');
 document.getElementById('loreModal').addEventListener('click',e=>{if(e.target.id==='loreModal')e.currentTarget.classList.remove('open');});
 
-function render(){unlocks();const lvl=Math.floor(state.xp/250)+1,into=state.xp%250;document.getElementById('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});document.getElementById('xp').textContent=state.xp.toLocaleString();document.getElementById('level').textContent=lvl;document.getElementById('rank').textContent=['ROOKIE','INITIATE','OPERATIVE','VANGUARD','ELITE','PARAGON','LEGEND'][Math.min(6,Math.floor((lvl-1)/3))];document.getElementById('streak').textContent=state.streak;document.getElementById('unlocked').textContent=state.unlocked.length+' / '+heroes.length;document.getElementById('xpNext').textContent=into+' / 250 XP';document.getElementById('levelBar').style.width=(into/250*100)+'%';document.getElementById('nextLevel').textContent='Level '+lvl+' → '+(lvl+1);
+function render(){unlocks();renderQuickQuest();const lvl=Math.floor(state.xp/250)+1,into=state.xp%250;document.getElementById('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});document.getElementById('xp').textContent=state.xp.toLocaleString();document.getElementById('level').textContent=lvl;document.getElementById('rank').textContent=['ROOKIE','INITIATE','OPERATIVE','VANGUARD','ELITE','PARAGON','LEGEND'][Math.min(6,Math.floor((lvl-1)/3))];document.getElementById('streak').textContent=state.streak;document.getElementById('unlocked').textContent=state.unlocked.length+' / '+heroes.length;document.getElementById('xpNext').textContent=into+' / 250 XP';document.getElementById('levelBar').style.width=(into/250*100)+'%';document.getElementById('nextLevel').textContent='Level '+lvl+' → '+(lvl+1);
 document.getElementById('roster').innerHTML=heroes.map((h,i)=>{const got=state.unlocked.includes(h.id),active=state.active===h.id;return '<article class="panel hero '+(!got?'locked ':'')+(active?'selected':'')+'" style="--c1:'+h.color+';--glow:'+h.color+'55;--artbg:'+h.color+'33" data-mark="'+h.mark+'" data-openlore="'+h.id+'"><div class="hero-art">'+portrait(h,i)+'</div><div class="hero-top"><div class="role">'+h.role+'</div><h3>'+h.name+'</h3><p>'+h.tag+'</p></div><div class="hero-bottom"><div class="unlock">'+(got?(active?'✦ ACTIVE ARCHETYPE':'UNLOCKED'):'🔒 '+(i*1000).toLocaleString()+' XP REQUIRED')+'</div><button data-hero="'+h.id+'" '+(!got?'disabled':'')+'>'+(active?'Selected':got?'Select archetype':'Locked · Read lore')+'</button></div></article>'}).join('');
 const d=day();document.getElementById('dailyCount').textContent=d.done.length+' / 5 complete';document.getElementById('dailyMissions').innerHTML=tasks.map(t=>{const done=d.done.includes(t.id);return '<article class="panel mission '+(done?'done':'')+'"><div><h3>'+t.name+'</h3><p>'+t.detail+'</p><span class="pill">'+attrNames[t.attr]+'</span></div><div style="text-align:right"><div class="xp">+'+t.xp+' XP</div><button class="'+(done?'quiet':'primary')+'" data-task="'+t.id+'" '+(done?'disabled':'')+'>'+(done?'✓ Done':'Complete')+'</button></div></article>'}).join('');
 document.getElementById('customList').innerHTML=state.custom.length?state.custom.slice(-8).reverse().map(c=>{const done=d.customDone.includes(c.id);return '<div class="logrow"><span>'+esc(c.name)+' <small>· '+attrNames[c.attr]+'</small></span><span><b class="xp">+25 XP</b> <button data-custom="'+c.id+'" '+(done?'disabled':'')+'>'+(done?'Done':'Complete')+'</button></span></div>'}).join(''):'<div class="empty">Your custom missions will appear here.</div>';
@@ -148,7 +191,10 @@ document.getElementById('history').innerHTML=state.log.length?state.log.slice(-3
 document.getElementById('ruleList').innerHTML=tasks.map(t=>'<div class="logrow"><span>'+t.name+'</span><b class="xp">+'+t.xp+' XP</b></div>').join('')+'<div class="logrow"><span>Perfect day bonus</span><b class="xp">+100 XP</b></div><div class="logrow"><span>Custom mission</span><b class="xp">+25 XP</b></div>';
 }
 document.addEventListener('click',e=>{const lore=e.target.closest('[data-openlore]');if(lore){openLore(lore.dataset.openlore);return;}const tab=e.target.closest('[data-tab]');if(tab){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b===tab));document.querySelectorAll('.tabview').forEach(v=>v.classList.toggle('active',v.id==='tab-'+tab.dataset.tab));return;}const task=e.target.closest('[data-task]');if(task){complete(task.dataset.task);return;}const hero=e.target.closest('[data-hero]');if(hero&&!hero.disabled){state.active=hero.dataset.hero;save();render();toast('Archetype selected');return;}const custom=e.target.closest('[data-custom]');if(custom){const d=day();if(d.customDone.includes(custom.dataset.custom))return;const c=state.custom.find(x=>x.id===custom.dataset.custom);if(!c)return;d.customDone.push(c.id);award(c.name,25,c.attr);checkPerfect();render();}});
-document.getElementById('addMission').onclick=()=>{const name=document.getElementById('missionName').value.trim(),attr=document.getElementById('missionType').value;if(!name){toast('Give your mission a name');return;}state.custom.push({id:'m'+Date.now(),name,attr});document.getElementById('missionName').value='';save();render();toast('Mission created');};
+
+document.getElementById('drawQuest').onclick=()=>{if(day().quickClaimed)return;const pool=quickQuests.filter(q=>!state.quickQuest||q.name!==state.quickQuest.name);const q=pool[Math.floor(Math.random()*pool.length)];state.quickQuest={...q,date:today()};save();renderQuickQuest();toast('New quest acquired');};
+document.getElementById('claimQuest').onclick=()=>{const q=state.quickQuest;if(!q||q.date!==today()||day().quickClaimed)return;day().quickClaimed=true;award(q.name,35,q.attr);save();render();toast('QUEST CLEARED · +35 XP');};
+\ndocument.getElementById('addMission').onclick=()=>{const name=document.getElementById('missionName').value.trim(),attr=document.getElementById('missionType').value;if(!name){toast('Give your mission a name');return;}state.custom.push({id:'m'+Date.now(),name,attr});document.getElementById('missionName').value='';save();render();toast('Mission created');};
 document.getElementById('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='kaizen-hero-protocol-backup.json';a.click();URL.revokeObjectURL(a.href);};
 document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
 document.getElementById('importFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const x=JSON.parse(await f.text());if(typeof x.xp!=='number'||!Array.isArray(x.log))throw Error();state=Object.assign(fresh(),x);save();render();toast('Backup restored');}catch{toast('Invalid backup file');}e.target.value='';};
