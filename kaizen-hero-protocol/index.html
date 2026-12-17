@@ -67,7 +67,8 @@ body{background:#070910;background-image:radial-gradient(ellipse at 50% -8%,#483
  <div class="campaign-head"><div><div class="chapter" id="chapterName">CHAPTER 01 · THE FIRST SPARK</div><h2 id="campaignTitle">Your legend starts with one move.</h2><p id="campaignStory">No giant checklist. Pick one small quest, complete it, collect XP, and come back when you're ready.</p></div><span class="pill" id="campaignRank">NEW RECRUIT</span></div>
  <div class="quest-box"><div class="quest-title"><strong id="quickQuestName">Your next quest is waiting.</strong><span class="quest-reward" id="quickQuestXP">+35 XP</span></div><p id="quickQuestDetail">Draw a short quest designed to get you moving.</p><p class="quest-flavour" id="quickQuestQuote">“Momentum begins before motivation arrives.”</p><div class="quest-actions"><button class="primary" id="drawQuest">⚔ Draw a quest</button><button id="claimQuest" disabled>Claim reward</button></div><div class="notice" id="quickQuestStatus">One bonus quest per day. Choose something realistic and finish it.</div></div>
 </section>
-\n<section class="panel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px"><b id="nextLevel">Level progress</b><span class="muted" id="xpNext">0 / 250 XP</span></div><div class="progress"><i id="levelBar"></i></div><p class="notice">Every 250 XP advances your player level. Every 1,000 total XP unlocks the next hero.</p></section>
+
+<section class="panel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px"><b id="nextLevel">Level progress</b><span class="muted" id="xpNext">0 / 250 XP</span></div><div class="progress"><i id="levelBar"></i></div><p class="notice">Every 250 XP advances your player level. Every 1,000 total XP unlocks the next hero.</p></section>
 
 <div class="section"><h2>Hero roster</h2><small>Choose your active archetype</small></div>
 <section class="grid roster" id="roster"></section>
@@ -135,7 +136,8 @@ function renderQuickQuest(){
  document.getElementById('drawQuest').textContent=claimed?'✓ Completed':'↻ '+(q?'Reroll quest':'Draw a quest');
  document.getElementById('claimQuest').disabled=!q||claimed;
 }
-\nconst tasks=[
+
+const tasks=[
 {id:'move',name:'Train or move your body',detail:'Workout, walk or purposeful mobility',xp:50,attr:'strength'},
 {id:'study',name:'Focused study session',detail:'At least 45 minutes without distractions',xp:40,attr:'intellect'},
 {id:'wake',name:'Wake up at planned time',detail:'Get up without repeatedly snoozing',xp:20,attr:'discipline'},
@@ -194,7 +196,8 @@ document.addEventListener('click',e=>{const lore=e.target.closest('[data-openlor
 
 document.getElementById('drawQuest').onclick=()=>{if(day().quickClaimed)return;const pool=quickQuests.filter(q=>!state.quickQuest||q.name!==state.quickQuest.name);const q=pool[Math.floor(Math.random()*pool.length)];state.quickQuest={...q,date:today()};save();renderQuickQuest();toast('New quest acquired');};
 document.getElementById('claimQuest').onclick=()=>{const q=state.quickQuest;if(!q||q.date!==today()||day().quickClaimed)return;day().quickClaimed=true;award(q.name,35,q.attr);save();render();toast('QUEST CLEARED · +35 XP');};
-\ndocument.getElementById('addMission').onclick=()=>{const name=document.getElementById('missionName').value.trim(),attr=document.getElementById('missionType').value;if(!name){toast('Give your mission a name');return;}state.custom.push({id:'m'+Date.now(),name,attr});document.getElementById('missionName').value='';save();render();toast('Mission created');};
+
+document.getElementById('addMission').onclick=()=>{const name=document.getElementById('missionName').value.trim(),attr=document.getElementById('missionType').value;if(!name){toast('Give your mission a name');return;}state.custom.push({id:'m'+Date.now(),name,attr});document.getElementById('missionName').value='';save();render();toast('Mission created');};
 document.getElementById('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='kaizen-hero-protocol-backup.json';a.click();URL.revokeObjectURL(a.href);};
 document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
 document.getElementById('importFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const x=JSON.parse(await f.text());if(typeof x.xp!=='number'||!Array.isArray(x.log))throw Error();state=Object.assign(fresh(),x);save();render();toast('Backup restored');}catch{toast('Invalid backup file');}e.target.value='';};
