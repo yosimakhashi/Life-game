@@ -1,4 +1,4 @@
-// Falling sakura petals in the background (skipped when reduced motion is preferred).
+// Rising embers in the background (Doomsday look; was falling sakura petals) (skipped when reduced motion is preferred).
 (() => {
   const make = () => {
     const box = document.querySelector(".petals");

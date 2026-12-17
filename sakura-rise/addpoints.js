@@ -1,4 +1,4 @@
-// Floating "+" button on every Sakura Rise page for adding or deducting points.
+// Floating "+" button on every Doomsday (Sakura Rise) page for adding or deducting points.
 // On the home page it opens the existing Add points panel; on other pages it
 // opens a small sheet that writes to the same score and bonus log.
 (() => {

@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0b0614">
-<title>Sakura Rise</title>
+<meta name="theme-color" content="#060907">
+<title>Doomsday</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Quicksand:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Rajdhani:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="common.css">
 <script src="sfx.js"></script>
 <script src="addpoints.js"></script>
 <script src="petals.js"></script>
 <style>
-/* Sakura Rise: a life game. Ten heroines, ten inner enemies.
-   Midnight plum, sakura pink and gold; falling petals; app-style bottom nav.
+/* Doomsday (formerly Sakura Rise): a life game. Ten heroines, ten inner enemies.
+   Iron, emerald and tarnished gold; rising embers; app-style bottom nav.
    All data lives in localStorage under "sakuraRise.*". */
 
 /* ---------- Header ---------- */
@@ -25,6 +25,8 @@
 
 .brand { text-align: center; margin: 22px 0 6px; }
 .brand h1 { margin: 0; font-size: clamp(2.2rem, 11vw, 3.6rem); }
+.doom-kicker { font-size: .72rem; letter-spacing: .45em; color: var(--pink); text-shadow: 0 0 12px rgba(43,214,123,.6); margin-bottom: 6px; }
+.brand h1 { letter-spacing: .08em; }
 .brand .sub { color: var(--dim); font-size: .95rem; margin-top: 6px; }
 
 .hud { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; margin-top: 18px; }
@@ -46,7 +48,7 @@
 .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 18px 0 6px; }
 .quick a, .quick button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); color: var(--fg); text-decoration: none; font-size: .75rem; font-weight: 700; letter-spacing: .04em; }
 .quick span { font-size: 1.4rem; }
-.quick .hot { background: linear-gradient(135deg, var(--pink), #b23a8a); border-color: transparent; }
+.quick .hot { background: linear-gradient(135deg, var(--pink), #0f7a45); border-color: transparent; }
 
 /* ---------- Bonus points ---------- */
 .bonus { display: grid; gap: 10px; }
@@ -60,10 +62,10 @@
 .log .x { float: right; background: none; border: 0; color: var(--dim); padding: 0 4px; }
 
 /* ---------- Bottom nav ---------- */
-.tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; width: min(560px, calc(100% - 20px)); padding: 6px; border-radius: 22px; background: rgba(20,10,34,.88); border: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; width: min(560px, calc(100% - 20px)); padding: 6px; border-radius: 22px; background: rgba(10,16,13,.88); border: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 .tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; border-radius: 16px; padding: 7px 2px; font-size: .66rem; letter-spacing: .04em; color: var(--dim); }
 .tabs button span { font-size: 1.25rem; }
-.tabs button.on { background: rgba(255,111,174,.16); color: var(--pink); }
+.tabs button.on { background: rgba(43,214,123,.16); color: var(--pink); }
 .view { display: none; } .view.on { display: block; animation: rise .35s ease; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
@@ -72,9 +74,9 @@
 .level .lvhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 16px; cursor: pointer; }
 .level .lvhead h3 { margin: 0; font-size: 1.1rem; }
 .level .num { font-size: .72rem; font-weight: 700; letter-spacing: .12em; color: var(--dim); background: rgba(255,255,255,.06); border-radius: 99px; padding: 4px 10px; white-space: nowrap; }
-.level.current { border-color: rgba(255,111,174,.6); box-shadow: 0 0 24px rgba(255,111,174,.15); }
+.level.current { border-color: rgba(43,214,123,.6); box-shadow: 0 0 24px rgba(43,214,123,.15); }
 .level.current .num { background: var(--pink); color: #fff; }
-.level.done .num { background: rgba(243,201,105,.18); color: var(--gold); }
+.level.done .num { background: rgba(217,180,90,.18); color: var(--gold); }
 .level.locked { opacity: .55; }
 .level .enemy, .level .battle, .level .missions { margin-left: 16px; margin-right: 16px; }
 .enemy { margin-top: -6px; margin-bottom: 12px; font-size: .92rem; color: var(--dim); }
@@ -105,32 +107,32 @@
 .locked-img { filter: grayscale(1) brightness(.4); }
 .legends { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .legend { position: relative; padding: 0; border: 0; background: none; border-radius: 18px; overflow: hidden; text-transform: none; letter-spacing: 0; }
-.legend.got { box-shadow: 0 0 22px rgba(255,111,174,.35); }
-.legend .lock { position: absolute; inset: auto 0 0 0; padding: 12px 8px; background: linear-gradient(transparent, rgba(11,6,20,.95) 45%); text-align: center; }
+.legend.got { box-shadow: 0 0 22px rgba(43,214,123,.35); }
+.legend .lock { position: absolute; inset: auto 0 0 0; padding: 12px 8px; background: linear-gradient(transparent, rgba(6,10,8,.95) 45%); text-align: center; }
 .legend .lock b { display: block; font-family: var(--display); color: var(--fg); font-size: .95rem; }
 .legend .lock span { font-size: .75rem; color: var(--dim); }
-.legend .lv { position: absolute; top: 8px; left: 8px; background: rgba(11,6,20,.8); border-radius: 99px; font-size: .68rem; font-weight: 700; padding: 3px 8px; color: var(--fg); }
+.legend .lv { position: absolute; top: 8px; left: 8px; background: rgba(6,10,8,.8); border-radius: 99px; font-size: .68rem; font-weight: 700; padding: 3px 8px; color: var(--fg); }
 .legend.got .lv { background: var(--pink); color: #fff; }
-.hcard { container-type: inline-size; aspect-ratio: 3 / 5; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 7cqi; border-radius: 18px; color: #fff7fb; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c1) 75%, #ff6fae), var(--c2) 78%); position: relative; overflow: hidden; }
-.hcard::before { content: ""; position: absolute; inset: 3cqi; border-radius: 14px; border: 1px solid rgba(255,214,231,.45); pointer-events: none; }
+.hcard { container-type: inline-size; aspect-ratio: 3 / 5; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 7cqi; border-radius: 18px; color: #f2f5f3; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c1) 75%, #2bd67b), var(--c2) 78%); position: relative; overflow: hidden; }
+.hcard::before { content: ""; position: absolute; inset: 3cqi; border-radius: 14px; border: 1px solid rgba(175,195,185,.45); pointer-events: none; }
 .hcard-photo { padding: 0; justify-content: flex-end; }
 .hcard-photo::after { content: none; }
 .hc-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
-.hcard-photo .hc-name { position: relative; width: 100%; padding: 14cqi 5cqi 6cqi; background: linear-gradient(transparent, rgba(11,6,20,.9)); }
+.hcard-photo .hc-name { position: relative; width: 100%; padding: 14cqi 5cqi 6cqi; background: linear-gradient(transparent, rgba(6,10,8,.9)); }
 .legend-wrap { display: flex; flex-direction: column; gap: 6px; }
 .legend-wrap .legend { cursor: pointer; }
 .leg-acts { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
 .leg-acts button { font-size: .7rem; padding: 4px 9px; border-radius: 99px; }
-.hcard::after { content: "🌸"; position: absolute; right: 5cqi; bottom: 4cqi; font-size: 10cqi; opacity: .5; }
-.hc-title { font-size: 6cqi; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #ffd6e7; margin-top: 3cqi; }
-.hc-emblem { width: 42cqi; height: 42cqi; border-radius: 50%; display: grid; place-items: center; font-size: 22cqi; margin: 8cqi 0 6cqi; background: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,.04) 70%); box-shadow: 0 0 0 1px rgba(255,214,231,.4), 0 0 8cqi rgba(255,111,174,.6); }
+.hcard::after { content: "⚜"; position: absolute; right: 5cqi; bottom: 4cqi; font-size: 10cqi; opacity: .5; }
+.hc-title { font-size: 6cqi; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #c9d6cf; margin-top: 3cqi; }
+.hc-emblem { width: 42cqi; height: 42cqi; border-radius: 50%; display: grid; place-items: center; font-size: 22cqi; margin: 8cqi 0 6cqi; background: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,.04) 70%); box-shadow: 0 0 0 1px rgba(175,195,185,.4), 0 0 8cqi rgba(43,214,123,.6); }
 .hc-name { font-family: var(--display); font-size: 10.5cqi; line-height: 1.1; color: var(--gold); }
 .hc-quote { font-size: 5.8cqi; margin: 4cqi 0; opacity: .85; font-style: italic; }
 .hc-trait { margin-top: auto; font-size: 5.4cqi; font-weight: 700; background: rgba(255,255,255,.12); border-radius: 99px; padding: 1.6cqi 4.5cqi; }
 .hcard ul { list-style: none; margin: 3cqi 0 0; padding: 0; font-size: 5.6cqi; line-height: 1.55; }
-.hcard li::before { content: "❀ "; color: #ffb3d1; }
-.hmini { width: 50px; height: 50px; flex: 0 0 50px; border-radius: 50%; display: grid; place-items: center; font-size: 1.5rem; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c1) 70%, #ff6fae), var(--c2) 85%); box-shadow: 0 0 0 1px rgba(255,214,231,.4); }
-.mcard { width: min(280px, 68vw); margin: 12px auto; filter: drop-shadow(0 0 24px rgba(255,111,174,.45)); }
+.hcard li::before { content: "❀ "; color: #8fe3b5; }
+.hmini { width: 50px; height: 50px; flex: 0 0 50px; border-radius: 50%; display: grid; place-items: center; font-size: 1.5rem; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c1) 70%, #2bd67b), var(--c2) 85%); box-shadow: 0 0 0 1px rgba(175,195,185,.4); }
+.mcard { width: min(280px, 68vw); margin: 12px auto; filter: drop-shadow(0 0 24px rgba(43,214,123,.45)); }
 
 
 /* ---------- Original heroine unlockables ---------- */
@@ -147,8 +149,8 @@
 .unlock-card[data-unlock] .unlock-art .unlock-photo { object-position:50% 12%; }
 .unlock-card.mine .mine-acts button { font-size:.7rem; padding:4px 8px; border-radius:99px; }
 .unlock-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:12px; }
-.unlock-card { position:relative; overflow:hidden; border:1px solid rgba(255,214,231,.2); border-radius:18px; padding:0; background:#10091b; color:var(--fg); text-align:left; }
-.unlock-card.owned { border-color:rgba(243,201,105,.55); box-shadow:0 0 20px rgba(255,111,174,.16); }
+.unlock-card { position:relative; overflow:hidden; border:1px solid rgba(175,195,185,.2); border-radius:18px; padding:0; background:#0b100d; color:var(--fg); text-align:left; }
+.unlock-card.owned { border-color:rgba(217,180,90,.55); box-shadow:0 0 20px rgba(43,214,123,.16); }
 .unlock-art { aspect-ratio:3/4; display:block; position:relative; overflow:hidden; background:radial-gradient(circle at 50% 25%,var(--u1),var(--u2) 76%); }
 .unlock-art svg { width:100%;height:100%;display:block; }
 .unlock-art .unlock-photo { width:100%;height:100%;display:block;object-fit:cover; }
@@ -157,15 +159,15 @@
 .unlock-card .unlock-meta { padding:10px 11px 12px; }
 .unlock-card .unlock-name { display:block; font-family:var(--display); color:var(--gold); font-size:.95rem; line-height:1.2; }
 .unlock-card .unlock-sub { display:block; color:var(--dim); font-size:.73rem; margin-top:5px; }
-.unlock-card .unlock-ribbon { position:absolute; top:9px; left:9px; z-index:2; border-radius:99px; padding:4px 8px; background:rgba(10,5,17,.82); font-size:.65rem; font-weight:800; letter-spacing:.08em; }
-.unlock-card .unlock-lock { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:7px; color:white; font-size:1.8rem; background:linear-gradient(transparent,rgba(8,4,14,.2)); text-shadow:0 2px 12px #000; }
+.unlock-card .unlock-ribbon { position:absolute; top:9px; left:9px; z-index:2; border-radius:99px; padding:4px 8px; background:rgba(6,10,8,.82); font-size:.65rem; font-weight:800; letter-spacing:.08em; }
+.unlock-card .unlock-lock { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:7px; color:white; font-size:1.8rem; background:linear-gradient(transparent,rgba(4,7,5,.2)); text-shadow:0 2px 12px #000; }
 .unlock-card .unlock-lock small { font-size:.68rem; font-weight:700; letter-spacing:.08em; }
 .unlock-card.owned .unlock-lock { display:none; }
 
 /* ---------- Full-screen unlockable artwork ---------- */
-.unlock-lightbox { position:fixed; inset:0; z-index:100; display:none; align-items:center; justify-content:center; padding: max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)); background:rgba(5,2,12,.96); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+.unlock-lightbox { position:fixed; inset:0; z-index:100; display:none; align-items:center; justify-content:center; padding: max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)); background:rgba(3,5,4,.96); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
 .unlock-lightbox.show { display:flex; }
-.unlock-lightbox .lightbox-close { position:absolute; top:max(14px, env(safe-area-inset-top)); right:14px; z-index:2; width:44px; height:44px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:rgba(25,12,38,.85); color:white; font-size:1.6rem; line-height:1; }
+.unlock-lightbox .lightbox-close { position:absolute; top:max(14px, env(safe-area-inset-top)); right:14px; z-index:2; width:44px; height:44px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:rgba(14,20,17,.85); color:white; font-size:1.6rem; line-height:1; }
 .unlock-lightbox .lightbox-inner { width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
 .unlock-lightbox .lightbox-art { width:min(100%, 620px); height:min(82vh, 820px); aspect-ratio:3/4; display:flex; align-items:center; justify-content:center; overflow:hidden; background:transparent; border-radius:16px; }
 .unlock-lightbox .lightbox-art img { width:100%; height:100%; object-fit:contain; }
@@ -179,12 +181,12 @@ body.lightbox-open { overflow:hidden; }
 .badge .i { font-size: 1.8rem; filter: grayscale(1); opacity: .35; }
 .badge .n { font-weight: 700; color: var(--dim); margin-top: 6px; }
 .badge .d { font-size: .76rem; color: var(--dim); margin-top: 3px; }
-.badge.got { border-color: rgba(243,201,105,.6); background: rgba(243,201,105,.07); }
+.badge.got { border-color: rgba(217,180,90,.6); background: rgba(217,180,90,.07); }
 .badge.got .i { filter: none; opacity: 1; }
 .badge.got .n { color: var(--gold); }
 
 /* ---------- Modal ---------- */
-.modal { position: fixed; inset: 0; background: rgba(8,4,14,.9); z-index: 40; display: none; place-items: center; padding: 16px; overflow-y: auto; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.modal { position: fixed; inset: 0; background: rgba(4,7,5,.9); z-index: 40; display: none; place-items: center; padding: 16px; overflow-y: auto; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .modal.show { display: grid; }
 .modal .in { max-width: 440px; text-align: center; }
 .modal h1 { font-size: clamp(1.8rem, 9vw, 2.8rem); margin: 6px 0; }
@@ -204,15 +206,16 @@ main { padding-bottom: 120px; }
   </div>
 
   <header class="brand">
-    <h1>Sakura Rise</h1>
-    <div class="sub">Bloom where you stand. Rise like a legend.</div>
+    <div class="doom-kicker">THE RECKONING IS COMING</div>
+    <h1>DOOMSDAY</h1>
+    <div class="sub">Fate bends to will. Conquer the enemy within.</div>
   </header>
 
   <section class="card">
     <div class="hud">
       <div class="ring">
         <svg viewBox="0 0 120 120" aria-hidden="true">
-          <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6fae"/><stop offset="1" stop-color="#f3c969"/></linearGradient></defs>
+          <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2bd67b"/><stop offset="1" stop-color="#d9b45a"/></linearGradient></defs>
           <circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="10"/>
           <circle class="fill" id="ringFill" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
         </svg>
@@ -220,7 +223,7 @@ main { padding-bottom: 120px; }
       </div>
       <div>
         <div class="hint">Current rank</div>
-        <div class="rank" id="rankTitle">Seed</div>
+        <div class="rank" id="rankTitle">Recruit</div>
         <div class="hint" id="lvHint"></div>
         <div class="bar" hidden><i id="lvBar"></i></div>
         <div class="mini-stats">
@@ -257,14 +260,14 @@ main { padding-bottom: 120px; }
 
   <section class="view" id="v-levels">
     <h2 class="section">Quests</h2>
-    <p class="hint">Each level hides an enemy inside you and a heroine to become. Clear every quest to bloom into the next rank. Day quests take one tap per day.</p>
+    <p class="hint">Each level hides an enemy inside you and a heroine to become. Clear every quest to rise to the next rank. Day quests take one tap per day.</p>
     <div id="levels"></div>
   </section>
 
   <section class="view" id="v-daily">
     <div class="card">
       <h2>Daily Oath</h2>
-      <p class="hint">Resets every midnight. Tick all six to keep your streak blooming.</p>
+      <p class="hint">Resets every midnight. Tick all six to keep your streak burning.</p>
       <div id="dailyList"></div>
     </div>
   </section>
@@ -316,13 +319,13 @@ main { padding-bottom: 120px; }
     </div>
   </section>
 
-  <footer>🌸 Bloom where you stand.</footer>
+  <footer>⚔️ Fate bends to will.</footer>
 </main>
 
 <nav class="tabs">
   <button data-v="levels"><span>⚔️</span>Quests</button>
   <button data-v="daily"><span>🌅</span>Oath</button>
-  <button data-v="legends"><span>🌸</span>Heroines</button>
+  <button data-v="legends"><span>🛡️</span>Heroines</button>
   <button data-v="unlockables" class="on"><span>💎</span>Unlocks</button>
   <button data-v="ach"><span>🏆</span>Trophies</button>
   <button data-v="report"><span>📖</span>Journal</button>
@@ -345,7 +348,7 @@ main { padding-bottom: 120px; }
 // ---------- Content ----------
 // Ranks follow the police ladder he walked. Each rank has an inner enemy.
 const LEVELS = [
-  { rank: "Seed", enemy: "THE POSTPONER", lore: "\"Tomorrow\" is where your life goes to die.", bonus: 100,
+  { rank: "Recruit", enemy: "THE POSTPONER", lore: "\"Tomorrow\" is where your life goes to die.", bonus: 100,
     reward: "Your favourite meal, eaten slowly",
     missions: [
       { t: "Do your hardest task first, before noon", n: 7, p: 15, day: true },
@@ -353,7 +356,7 @@ const LEVELS = [
       { t: "2-minute rule: if it takes under 2 min, do it now. Kept all day", n: 7, p: 10, day: true },
       { t: "Finish one task you have delayed for weeks", n: 1, p: 60 },
     ]},
-  { rank: "Sprout", enemy: "THE SCROLLER", lore: "It steals hours and gives back nothing.", bonus: 150,
+  { rank: "Squire", enemy: "THE SCROLLER", lore: "It steals hours and gives back nothing.", bonus: 150,
     reward: "A good pair of headphones for editing",
     missions: [
       { t: "Delete or hard-limit your worst time-wasting app", n: 1, p: 40 },
@@ -361,7 +364,7 @@ const LEVELS = [
       { t: "Phone out of the bedroom at night", n: 14, p: 10, day: true },
       { t: "No phone for the first 30 minutes of the day", n: 14, p: 5, day: true },
     ]},
-  { rank: "Sapling", enemy: "THE MESSY HOUSE", lore: "A clean house is a clear mind.", bonus: 200,
+  { rank: "Iron Initiate", enemy: "THE MESSY HOUSE", lore: "A clean house is a clear mind.", bonus: 200,
     reward: "Something nice for your room (lamp, plant, poster)",
     missions: [
       { t: "Deep clean the whole house, every room", n: 1, p: 80 },
@@ -369,7 +372,7 @@ const LEVELS = [
       { t: "Dishes washed the same day, sink empty at night", n: 14, p: 10, day: true },
       { t: "10-minute tidy before bed", n: 14, p: 10, day: true },
     ]},
-  { rank: "Bud", enemy: "THE WEAK BODY", lore: "Your body is your armour. Forge it.", bonus: 250,
+  { rank: "Steel Adept", enemy: "THE WEAK BODY", lore: "Your body is your armour. Forge it.", bonus: 250,
     reward: "New training shoes or gym gear",
     missions: [
       { t: "Take a \"before\" photo and write your weight", n: 1, p: 30 },
@@ -379,7 +382,7 @@ const LEVELS = [
       { t: "Sleep 7+ hours", n: 14, p: 5, day: true },
       { t: "Yoga 20 minutes (sun salutations, stretching, breathing)", n: 14, p: 10, day: true },
     ]},
-  { rank: "Blossom", enemy: "THE FEAR OF THE ROAD", lore: "Every rider once wobbled. Then they kept going.", bonus: 300,
+  { rank: "Road Warrior", enemy: "THE FEAR OF THE ROAD", lore: "Every rider once wobbled. Then they kept going.", bonus: 300,
     reward: "A proper riding helmet and gloves",
     missions: [
       { t: "Practise riding 30 minutes on an empty road or ground", n: 10, p: 20, day: true },
@@ -388,7 +391,7 @@ const LEVELS = [
       { t: "Get your licence (if it is a motorbike)", n: 1, p: 100 },
       { t: "Ride solo to a place 10 km away and back", n: 1, p: 100 },
     ]},
-  { rank: "Petal Blade", enemy: "THE SILENT CHANNEL", lore: "A channel with no videos is just a dream.", bonus: 350,
+  { rank: "Iron Blade", enemy: "THE SILENT CHANNEL", lore: "A channel with no videos is just a dream.", bonus: 350,
     reward: "A microphone or light for your videos",
     missions: [
       { t: "Pick your niche and write who your viewer is", n: 1, p: 40 },
@@ -397,14 +400,14 @@ const LEVELS = [
       { t: "Upload your first video, even if it is not perfect", n: 1, p: 100 },
       { t: "Upload 4 more videos, one every week", n: 4, p: 50 },
     ]},
-  { rank: "Moon Blossom", enemy: "THE CRAVING", lore: "Cheap pleasure that costs your strength.", bonus: 400,
+  { rank: "Night Sovereign", enemy: "THE CRAVING", lore: "Cheap pleasure that costs your strength.", bonus: 400,
     reward: "A day trip on your bike somewhere new",
     missions: [
       { t: "No junk food or sugar", n: 30, p: 10, day: true },
       { t: "Clean from your worst habit (porn, smoking, drink, whatever owns you)", n: 30, p: 15, day: true },
       { t: "Cold shower", n: 14, p: 5, day: true },
     ]},
-  { rank: "Sakura Knight", enemy: "THE ABSENT SON", lore: "He cannot be there. You must be.", bonus: 450,
+  { rank: "Doom Knight", enemy: "THE ABSENT SON", lore: "He cannot be there. You must be.", bonus: 450,
     reward: "A gift for your mother, from your own earnings",
     missions: [
       { t: "Sit with your mother or family, phone away", n: 20, p: 10, day: true },
@@ -412,7 +415,7 @@ const LEVELS = [
       { t: "Ask an elder for a story about your father and write it down", n: 3, p: 40 },
       { t: "Keep the whole house clean for a week without being told", n: 1, p: 80 },
     ]},
-  { rank: "Sakura Sage", enemy: "THE QUITTER", lore: "It waits for day 20, when the fire fades.", bonus: 500,
+  { rank: "Doom Sage", enemy: "THE QUITTER", lore: "It waits for day 20, when the fire fades.", bonus: 500,
     reward: "A real upgrade for the channel (camera, laptop, course)",
     missions: [
       { t: "Work on YouTube 1 hour (script, shoot, edit, study)", n: 30, p: 15, day: true },
@@ -423,7 +426,7 @@ const LEVELS = [
       { t: "Lip surgery: save the full cost", n: 1, p: 100 },
       { t: "Get the lip surgery done, before the wedding", n: 1, p: 200 },
     ]},
-  { rank: "Sakura Legend", enemy: "THE FORGOTTEN", lore: "The final enemy: letting his name fade.", bonus: 1000,
+  { rank: "Doom Sovereign", enemy: "THE FORGOTTEN", lore: "The final enemy: letting his name fade.", bonus: 1000,
     reward: "Restore and frame his photo, hang it where you see it daily",
     missions: [
       { t: "Reach 1,000 subscribers", n: 1, p: 300 },
@@ -512,7 +515,7 @@ function unlockIllustration(h) {
     <path d="M113 145 Q120 151 127 145" stroke="#b65e78" stroke-width="3" stroke-linecap="round" fill="none"/>
     <path d="M104 171 L104 190 Q120 204 136 190 L136 171" fill="#ffd0c3"/>
     <path d="M66 320 Q70 250 92 215 L104 190 Q120 203 136 190 L148 215 Q170 250 174 320Z" fill="url(#body-${h.name.replace(/\W/g,'')})"/>
-    <path d="M91 214 Q120 231 149 214 L159 248 Q120 270 81 248Z" fill="#fff1f7" opacity=".94"/>
+    <path d="M91 214 Q120 231 149 214 L159 248 Q120 270 81 248Z" fill="#f2f5f3" opacity=".94"/>
     <path d="M90 215 Q120 232 150 215" stroke="${h.accent}" stroke-width="5" fill="none"/>
     <path d="M82 246 Q120 263 158 246" stroke="${h.accent}" stroke-width="3" fill="none" opacity=".7"/>
     <path d="M56 320 Q57 267 78 234 L91 219 L101 236 L88 270 L90 320Z" fill="${h.hair}"/>
@@ -603,7 +606,7 @@ function mineCard(slot = "u") {
   const m = readMine(slot), def = mineName(slot);
   const art = m.img ? `<img class="unlock-photo" src="${m.img}" alt="${esc(def)}">`
                     : `<span class="mine-empty">＋<small>ADD YOUR PHOTO</small></span>`;
-  return `<div class="unlock-card owned mine" data-slot="${slot}" style="--u1:#ff6fae;--u2:#35102b">
+  return `<div class="unlock-card owned mine" data-slot="${slot}" style="--u1:#2bd67b;--u2:#35102b">
     <span class="unlock-ribbon">UNLOCKED</span>
     <button class="mine-view" data-mine="${m.img ? "view" : "pick"}" aria-label="${m.img ? "View photo" : "Add your photo"}"><span class="unlock-art">${art}</span></button>
     <span class="unlock-meta"><span class="unlock-name">${esc(def)}</span>
@@ -718,7 +721,7 @@ function render() {
   $("#today").textContent = new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 
   if (cl >= LEVELS.length) {
-    $("#rankTitle").textContent = "Sakura Legend";
+    $("#rankTitle").textContent = "Doom Sovereign";
     $("#lvBar").style.width = "100%";
     $("#lvHint").textContent = "Every enemy beaten. You are a legend.";
   } else {
@@ -862,7 +865,7 @@ document.addEventListener("click", e => {
       const next = LEVELS[l + 1];
       modal(LEVELS[l].enemy + " DEFEATED · " + HEROES[l].name.toUpperCase() + " UNLOCKED", next ? next.rank.toUpperCase() : "SAKURA LEGEND",
         (next ? "+" + LEVELS[l].bonus + " bonus. You rose a rank and became " + HEROES[l].title + ". Next battle: become " + HEROES[l + 1].name + ". Claim your reward. You earned it." :
-                "Every enemy beaten, every heroine unlocked. You bloomed all the way. Claim your final reward."),
+                "Every enemy beaten, every heroine unlocked. You conquered them all. Claim your final reward."),
         { l });
       openLv = l;
     } else SFX.coin();
@@ -957,7 +960,7 @@ $("#exp").onclick = () => {
   const extra = {};
   EXTRA_KEYS.forEach(k => { try { extra[k] = JSON.parse(localStorage.getItem(k)); } catch {} });
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ game: S, extra }, null, 1)], { type: "application/json" }));
-  a.download = "sakura-rise-" + dayKey() + ".json"; a.click();
+  a.download = "doomsday-" + dayKey() + ".json"; a.click();
 };
 $("#imp").onclick = () => $("#impFile").click();
 $("#impFile").onchange = async e => {
@@ -1000,7 +1003,7 @@ render();
     roster.forEach((item, i) => {
       const card = document.createElement("div");
       card.className = "unlock-card " + (item[3] ? "owned" : "locked");
-      card.style.cssText = "position:relative;overflow:hidden;border:1px solid rgba(243,201,105,.45);border-radius:16px;background:#10091b;color:#fff";
+      card.style.cssText = "position:relative;overflow:hidden;border:1px solid rgba(217,180,90,.45);border-radius:16px;background:#0b100d;color:#fff";
       const art = document.createElement("div");
       art.className = "unlock-art";
       art.style.cssText = "aspect-ratio:3/4;position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 25%,#a78bfa,#241334 76%);";
@@ -1027,7 +1030,7 @@ render();
       }
       const meta = document.createElement("div");
       meta.style.cssText = "padding:10px";
-      meta.innerHTML = '<strong style="display:block;color:#f3c969;font-size:.95rem">'+(item[3] ? item[0] : "??? · Hidden Heroine")+'</strong><small style="display:block;color:#cbbbd8;margin-top:5px">'+(item[3] ? item[1] : (i===11 ? "Unlock after Level 10" : "Clear Level "+(i+1)))+'</small>';
+      meta.innerHTML = '<strong style="display:block;color:#d9b45a;font-size:.95rem">'+(item[3] ? item[0] : "??? · Hidden Heroine")+'</strong><small style="display:block;color:#cbbbd8;margin-top:5px">'+(item[3] ? item[1] : (i===11 ? "Unlock after Level 10" : "Clear Level "+(i+1)))+'</small>';
       card.appendChild(art); card.appendChild(meta); list.appendChild(card);
     });
     const count = document.getElementById("unlockCount");
