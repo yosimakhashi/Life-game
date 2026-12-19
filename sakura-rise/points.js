@@ -6,11 +6,22 @@ function readGame() {
   try { return JSON.parse(localStorage.getItem(PTS_KEY)) || {}; } catch { return {}; }
 }
 
+// Points earned per day, for the Daily Quota on the home page.
+function logEarned(g, delta) {
+  if (!delta) return;
+  const d = new Date(), k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const log = g.dayLog = g.dayLog || {};
+  log[k] = (log[k] || 0) + delta;
+  const days = Object.keys(log).sort();
+  while (days.length > 60) delete log[days.shift()];
+}
+
 // Add n points (negative to take back). Returns the new total.
 // Plays a coin (or a drop when taking back) unless silent is true.
 function awardPoints(n, silent) {
-  const g = readGame();
-  g.points = Math.max(0, (g.points || 0) + n);
+  const g = readGame(), before = g.points || 0;
+  g.points = Math.max(0, before + n);
+  logEarned(g, g.points - before);
   try { localStorage.setItem(PTS_KEY, JSON.stringify(g)); } catch {}
   showPoints();
   if (!silent && typeof SFX !== "undefined") n > 0 ? SFX.coin() : SFX.down();
