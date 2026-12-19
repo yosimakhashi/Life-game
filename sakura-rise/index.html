@@ -50,6 +50,37 @@
 .quick span { font-size: 1.4rem; }
 .quick .hot { background: linear-gradient(135deg, var(--pink), #0f7a45); border-color: transparent; }
 
+/* ---------- Daily quota ---------- */
+.quota { border-color: rgba(43,214,123,.45); }
+.q-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.q-head h2 { margin: 0; }
+.q-left { font-size: .78rem; color: var(--dim); }
+.q-num { margin: 10px 0 8px; color: var(--dim); font-size: .95rem; }
+.q-num b { font-family: var(--display); font-size: 2.2rem; color: var(--fg); }
+.q-num small { font-size: .8rem; }
+.q-bar { position: relative; height: 14px; border-radius: 99px; background: rgba(255,255,255,.07); border: 1px solid var(--line); margin-right: 2px; }
+.q-bar i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 99px; background: linear-gradient(90deg, #a3271c, #d9b45a); transition: width .5s ease; }
+.q-bar.safe i { background: linear-gradient(90deg, #0f7a45, var(--pink)); }
+.q-bar.vault i { background: linear-gradient(90deg, var(--pink), var(--gold)); box-shadow: 0 0 14px rgba(217,180,90,.6); }
+.q-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--fg); opacity: .7; }
+.q-mark.gold { background: var(--gold); margin-left: -2px; }
+.q-scale { position: relative; height: 18px; font-size: .68rem; color: var(--dim); margin-top: 4px; }
+.q-scale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.q-scale span:first-child { transform: none; }
+.q-scale span:last-child { transform: translateX(-100%); }
+.q-status { font-weight: 700; margin: 10px 0 8px; }
+.q-status.bad { color: #ff7b6b; }
+.q-status.ok { color: var(--pink); }
+.q-status.top { color: var(--gold); }
+.q-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 4px 0 10px; }
+.q-week div { text-align: center; font-size: .64rem; color: var(--dim); background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 10px; padding: 6px 2px; }
+.q-week b { display: block; font-size: 1rem; margin-bottom: 2px; }
+.q-week .met { border-color: rgba(43,214,123,.5); }
+.q-week .miss { border-color: rgba(255,123,107,.5); color: #ff9d90; }
+.q-week .gem { border-color: rgba(217,180,90,.7); }
+.q-week .now { outline: 1px dashed var(--fg); }
+.gold-t { color: var(--gold); }
+
 /* ---------- Bonus points ---------- */
 .bonus { display: grid; gap: 10px; }
 .chips { display: grid; grid-template-columns: repeat(5, 1fr) 1.4fr; gap: 6px; }
@@ -234,6 +265,17 @@ main { padding-bottom: 120px; }
     </div>
   </section>
 
+  <section class="card quota" id="quotaCard">
+    <div class="q-head"><h2>⚔️ Daily Quota</h2><span class="q-left" id="qLeft"></span></div>
+    <div class="q-num"><b id="qEarned">0</b> / 500 <small>points today</small></div>
+    <div class="q-bar"><i id="qFill"></i><span class="q-mark" style="left:83.33%" title="500 quota"></span><span class="q-mark gold" style="left:100%" title="600 vault"></span></div>
+    <div class="q-scale"><span>0</span><span style="left:83.33%">500</span><span style="left:100%">600 💎</span></div>
+    <p class="q-status" id="qStatus"></p>
+    <div class="q-week" id="qWeek"></div>
+    <p class="hint">Earn <b class="pts">500</b> points every day. Miss it and you lose <b>100</b> at midnight (<b>200</b> if you made less than 250). Hit <b class="gold-t">600</b> and the next Vault card unlocks that same day.</p>
+    <button class="primary" data-v="vault" style="width:100%">🔐 Open the Vault <span id="qVaultCount"></span></button>
+  </section>
+
   <div class="quick">
     <button class="hot" id="bonusOpen"><span>✨</span>Add points</button>
     <a href="streaks.html"><span>🔥</span>Streaks</a>
@@ -255,6 +297,14 @@ main { padding-bottom: 120px; }
       </div>
       <p class="hint">Deduct is for honesty: a relapse, a broken promise, a wasted day.</p>
       <div class="log" id="bLog"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-vault">
+    <div class="card">
+      <h2>🔐 The Vault</h2>
+      <p class="hint">A separate collection from Unlocks. Every day you earn <b class="gold-t">600</b> points, the next card unlocks that day, one per day. Your own picture can go on any unlocked card. <span id="vaultCount"></span></p>
+      <div class="unlock-grid" id="vaultList"></div>
     </div>
   </section>
 
@@ -556,11 +606,26 @@ const EXTRA_KEYS = ["sakuraRise.streaks.v1", "sakuraRise.todo.v1", "sakuraRise.y
 const blank = () => ({ points: 0, prog: {}, lastTap: {}, rewards: {}, claimed: {}, daily: {}, streak: 0, best: 0, lastOath: "", oathDays: 0, reports: [], ach: {}, bonus: [], unlockTier: 0 });
 let S;
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch { S = blank(); }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+// Daily quota needs points earned per day. Every save adds the change since the
+// stored score to today's total (dayLog); points.js does the same on the other pages.
+// save(false) skips that: used for midnight penalties, imports and resets.
+function logEarned(g, delta) {
+  if (!delta) return;
+  const k = dayKey(), log = g.dayLog = g.dayLog || {};
+  log[k] = (log[k] || 0) + delta;
+  const days = Object.keys(log).sort();
+  while (days.length > 60) delete log[days.shift()];
+}
+const save = (log = true) => {
+  try {
+    if (log) { let prev = 0; try { prev = (JSON.parse(localStorage.getItem(KEY)) || {}).points || 0; } catch {} logEarned(S, S.points - prev); }
+    localStorage.setItem(KEY, JSON.stringify(S));
+  } catch {}
+};
 // Streaks and To-Do pages add points to the same store; pick those up when we come back.
 function reload() {
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
-  checkAch(); save(); render();
+  rollQuota(); checkAch(); save(); render();
 }
 window.addEventListener("pageshow", e => { if (e.persisted) reload(); });
 window.addEventListener("storage", e => { if (e.key === KEY) reload(); });
@@ -596,9 +661,10 @@ $("#mClose").onclick = () => $("#modal").classList.remove("show");
 // Slot "u" = the "My photo" card; slot "c<i>" = your own photo on unlocked card i.
 // Slot "h<l>" = your own picture on unlocked heroine l in the Heroines tab.
 const mineKey = slot => slot === "u" ? "sakuraRise.myPhoto"
+  : slot[0] === "v" ? "sakuraRise.vaultPhoto." + slot.slice(1)
   : slot[0] === "h" ? "sakuraRise.heroinePhoto." + (slot === "h0" ? "mikasa" : slot.slice(1))
   : "sakuraRise.cardPhoto." + slot.slice(1);
-const mineName = slot => slot === "u" ? "My photo" : slot[0] === "h" ? HEROES[+slot.slice(1)].name : UNLOCKABLES[+slot.slice(1)].name;
+const mineName = slot => slot === "u" ? "My photo" : slot[0] === "v" ? VAULT[+slot.slice(1)].name : slot[0] === "h" ? HEROES[+slot.slice(1)].name : UNLOCKABLES[+slot.slice(1)].name;
 try { localStorage.removeItem("sakuraRise.heroPhoto"); } catch {} // old Heroines-tab photo slot, removed
 let mineSlot = "u";
 const readMine = (slot = "u") => { try { return JSON.parse(localStorage.getItem(mineKey(slot))) || {}; } catch { return {}; } };
@@ -682,7 +748,7 @@ $("#unlockLightbox").addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && $("#unlockLightbox").classList.contains("show")) closeUnlockLightbox();
-  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.('div[data-unlock][role="button"], div[data-hero][role="button"]')) { e.preventDefault(); e.target.click(); }
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.('div[data-unlock][role="button"], div[data-hero][role="button"], div[data-vault][role="button"]')) { e.preventDefault(); e.target.click(); }
 });
 
 let bigSound = false;   // set when an action already played a big sound
@@ -704,15 +770,130 @@ function checkUnlocks() {
   }
 }
 function checkAch() {
+  checkVault();
   checkUnlocks();
   const s = summary();
   ACH.forEach(a => { if (!S.ach[a.id] && a.ok(s)) { S.ach[a.id] = dayKey(); toast("🏆 Achievement: " + a.n); if (!bigSound) { SFX.achieve(); bigSound = true; } } });
   bigSound = false;
 }
 
+// ---------- Daily quota & the Vault ----------
+const QUOTA_NEED = 500, VAULT_NEED = 600;
+const quotaPenalty = earned => earned >= 250 ? 100 : 200;
+const earnedOn = k => (S.dayLog || {})[k] || 0;
+const shiftDay = (k, n) => { const [y, m, d] = k.split("-").map(Number); return dayKey(new Date(y, m - 1, d + n)); };
+// The Vault: its own collection (Unlocks is untouched). One card per 600-point day.
+const VAULT = [
+  {name:"Black Widow",title:"The Red Room Legend",hair:"#b3261e",accent:"#ff5a4e",bg:"#2a0606",e:"🕷️"},
+  {name:"Scarlet Witch",title:"Chaos Magic",hair:"#8e1b3a",accent:"#ff4f7b",bg:"#2a0611",e:"🔮"},
+  {name:"Storm",title:"Queen of the Skies",hair:"#e9eef2",accent:"#9fd3ff",bg:"#0b1b2e",e:"⛈️"},
+  {name:"Jean Grey",title:"The Phoenix",hair:"#d8452b",accent:"#ff9a3c",bg:"#2c0d04",e:"🔥"},
+  {name:"Rogue",title:"The Untouchable",hair:"#6b3f2a",accent:"#5fd38d",bg:"#0a2216",e:"💚"},
+  {name:"Captain Marvel",title:"The Cosmic Soldier",hair:"#e8c46a",accent:"#ffcf4d",bg:"#0e1a3a",e:"⭐"},
+  {name:"She-Hulk",title:"The Unbeatable Lawyer",hair:"#1f3b22",accent:"#62e07a",bg:"#082010",e:"💪"},
+  {name:"Gamora",title:"The Deadliest Woman",hair:"#2b1d36",accent:"#5ee08f",bg:"#0a1f14",e:"🗡️"},
+  {name:"Valkyrie",title:"Warrior Queen of Asgard",hair:"#1d1410",accent:"#d6dde6",bg:"#141a22",e:"🪽"},
+  {name:"Okoye",title:"General of the Dora Milaje",hair:"#2a1a12",accent:"#ff6a3d",bg:"#26090a",e:"🛡️"},
+  {name:"Wasp",title:"The Winged Genius",hair:"#2a1a12",accent:"#ffd23d",bg:"#251c04",e:"🐝"},
+  {name:"Psylocke",title:"The Psychic Blade",hair:"#3a2a7a",accent:"#b38cff",bg:"#140a2e",e:"🦋"},
+  {name:"Emma Frost",title:"The White Queen",hair:"#f4efe3",accent:"#e9f3ff",bg:"#1a2230",e:"💎"},
+  {name:"Kate Bishop",title:"The Arrow That Never Misses",hair:"#2a1a12",accent:"#b78cff",bg:"#1a0e2e",e:"🏹"},
+  {name:"Ghost",title:"The Phase Shifter",hair:"#e9eef2",accent:"#cfd8e3",bg:"#151a20",e:"👻"},
+  {name:"Kitty Pryde",title:"Through Every Wall",hair:"#6b3f2a",accent:"#ffb3c6",bg:"#26101a",e:"🐾"},
+  {name:"Ms. Marvel",title:"The Embiggened Hero",hair:"#1d1410",accent:"#ff4f4f",bg:"#1a0a2e",e:"⚡"},
+  {name:"Elektra",title:"The Assassin Reborn",hair:"#1d1410",accent:"#e01e37",bg:"#200508",e:"🔱"},
+  {name:"Nebula",title:"The Unbroken Machine",hair:"#3a5a8a",accent:"#6fa8ff",bg:"#0a1428",e:"🦾"},
+  {name:"Invisible Woman",title:"Queen of the Doomsday Vault",hair:"#f0d58c",accent:"#7fd0ff",bg:"#081a2a",e:"👑"},
+];
+function quotaState() {
+  if (!S.quota) S.quota = { start: dayKey(), checked: shiftDay(dayKey(), -1), vault: 0, vaultDay: "", hist: {}, notice: "" };
+  return S.quota;
+}
+// Settle every finished day since the last check: under 500 costs points.
+function rollQuota() {
+  const Q = quotaState(), today = dayKey();
+  let d = shiftDay(Q.checked, 1), lost = 0, missed = 0, msgs = [];
+  while (d < today) {
+    if (d >= Q.start) {
+      const e = earnedOn(d);
+      if (e >= QUOTA_NEED) { Q.hist[d] = { e, pen: 0 }; msgs.push(d + ": " + e + " ✓"); }
+      else { const pen = quotaPenalty(e); S.points = Math.max(0, S.points - pen); lost += pen; missed++; Q.hist[d] = { e, pen }; msgs.push(d + ": " + e + " ✗ −" + pen); }
+    }
+    Q.checked = d; d = shiftDay(d, 1);
+  }
+  const hk = Object.keys(Q.hist).sort(); while (hk.length > 60) delete Q.hist[hk.shift()];
+  if (lost) {
+    save(false);   // a penalty is not "earned today"
+    Q.notice = missed === 1 ? "Yesterday you made " + Q.hist[Q.checked]?.e + " / " + QUOTA_NEED + ". The quota took " + lost + " points."
+                            : "You missed the quota on " + missed + " days. The quota took " + lost + " points.";
+  }
+}
+// 600 in a day opens the next Vault card, once per day.
+function checkVault() {
+  const Q = quotaState(), today = dayKey();
+  if (Q.vaultDay === today || Q.vault >= VAULT.length || earnedOn(today) < VAULT_NEED) return;
+  Q.vault++; Q.vaultDay = today;
+  const h = VAULT[Q.vault - 1];
+  Q.vaultNew = h.name;
+}
+function renderQuota() {
+  const Q = quotaState(), e = earnedOn(dayKey());
+  $("#qEarned").textContent = e.toLocaleString();
+  const bar = $("#quotaCard .q-bar");
+  $("#qFill").style.width = Math.max(0, Math.min(100, e / VAULT_NEED * 100)) + "%";
+  bar.classList.toggle("safe", e >= QUOTA_NEED); bar.classList.toggle("vault", e >= VAULT_NEED || Q.vaultDay === dayKey());
+  const st = $("#qStatus");
+  const opened = Q.vaultDay === dayKey();
+  if (opened) { st.textContent = "💎 Vault opened today: " + VAULT[Q.vault - 1].name + ". Quota safe."; st.className = "q-status top"; }
+  else if (e >= QUOTA_NEED) { st.textContent = "✓ Quota safe. " + (Q.vault >= VAULT.length ? "Vault complete." : (VAULT_NEED - e) + " more to open the Vault today."); st.className = "q-status ok"; }
+  else { st.textContent = (QUOTA_NEED - e) + " more to stay safe tonight, or lose " + quotaPenalty(e) + " points."; st.className = "q-status bad"; }
+  const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), mins = Math.ceil((mid - now) / 60000);
+  $("#qLeft").textContent = "⏳ " + Math.floor(mins / 60) + "h " + (mins % 60) + "m left";
+  let week = "";
+  for (let i = -6; i <= 0; i++) {
+    const k = shiftDay(dayKey(), i), h = Q.hist[k], day = new Date(k + "T00:00").toLocaleDateString(undefined, { weekday: "short" });
+    if (i === 0) week += `<div class="now ${e >= QUOTA_NEED ? "met" : ""} ${opened ? "gem" : ""}"><b>${opened ? "💎" : e >= QUOTA_NEED ? "✓" : "⏳"}</b>${day}</div>`;
+    else if (!h) week += `<div><b>·</b>${day}</div>`;
+    else if (h.pen) week += `<div class="miss"><b>−${h.pen}</b>${day}</div>`;
+    else week += `<div class="met ${h.e >= VAULT_NEED ? "gem" : ""}"><b>${h.e >= VAULT_NEED ? "💎" : "✓"}</b>${day}</div>`;
+  }
+  $("#qWeek").innerHTML = week;
+  $("#qVaultCount").textContent = "(" + Q.vault + " / " + VAULT.length + ")";
+}
+function renderVault() {
+  const Q = quotaState();
+  $("#vaultList").innerHTML = VAULT.map((h, i) => {
+    if (i < Q.vault) {
+      const slot = "v" + i, mine = readMine(slot).img;
+      return `<div class="unlock-card owned" role="button" tabindex="0" data-vault="${i}" data-slot="${slot}" style="--u1:${h.accent};--u2:${h.bg}" aria-label="${esc(h.name)}">
+      <span class="unlock-ribbon">VAULT ${i + 1}</span>
+      <span class="unlock-art">${mine ? `<img class="unlock-photo" src="${mine}" alt="${esc(h.name)}">` : unlockIllustration(h)}</span>
+      <span class="unlock-meta"><span class="unlock-name">${esc(h.name)}</span><span class="unlock-sub">${esc(h.title)}</span>
+        <span class="card-acts">${mine ? `<button data-mine="pick">Change</button><button data-mine="remove">Remove</button>` : `<button data-mine="pick">＋ My photo</button>`}</span></span>
+    </div>`;
+    }
+    const next = i === Q.vault;
+    return `<button class="unlock-card locked" data-vault="${i}" style="--u1:${h.accent};--u2:${h.bg}" aria-label="Locked vault card">
+      <span class="unlock-ribbon">${next ? "NEXT" : "LOCKED"}</span>
+      <span class="unlock-art">${unlockIllustration(h)}<span class="unlock-lock">🔐<small>${next ? "600 IN A DAY" : "VAULT " + (i + 1)}</small></span></span>
+      <span class="unlock-meta"><span class="unlock-name">??? · Vault ${i + 1}</span><span class="unlock-sub">${next ? "Opens the day you earn 600" : (i - Q.vault + 1) + " more 600-point days"}</span></span>
+    </button>`;
+  }).join("");
+  $("#vaultCount").textContent = Q.vault + " / " + VAULT.length + " opened.";
+}
+
 // ---------- Render ----------
 let openLv = null;
 function render() {
+  renderQuota(); renderVault();
+  const Q = quotaState();
+  if (Q.vaultNew) {
+    const n = Q.vaultNew; Q.vaultNew = ""; save(false);
+    setTimeout(() => { modal("💎 600 POINTS TODAY · VAULT OPENED", n.toUpperCase(), "You hit 600 points today, so the next Vault card is yours. Do it again tomorrow for the next one."); SFX.unlock(); }, 300);
+  } else if (Q.notice) {
+    const n = Q.notice; Q.notice = ""; save(false);
+    setTimeout(() => { modal("⚠️ DAILY QUOTA MISSED", "THE QUOTA TOOK ITS PRICE", n + " Earn 500 today to stay safe."); SFX.down(); }, 300);
+  }
   const cl = curLevel();
   if (openLv === null) openLv = Math.min(cl, LEVELS.length - 1);
   $("#sPts").textContent = S.points.toLocaleString();
@@ -831,13 +1012,19 @@ function render() {
 
 // ---------- Actions ----------
 document.addEventListener("click", e => {
-  const b = e.target.closest("button, [data-open], [data-d], [data-hero], [data-unlock]");
+  const b = e.target.closest("button, [data-open], [data-d], [data-hero], [data-unlock], [data-vault]");
   if (!b) return;
 
   if (b.dataset.v) {
     document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + b.dataset.v));
     document.querySelector(".view.on").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  if (b.dataset.vault !== undefined) {
+    const i = +b.dataset.vault, Q = quotaState();
+    if (i < Q.vault) openUnlockLightbox(b, VAULT[i].name);
+    else toast(i === Q.vault ? "🔐 Earn 600 points in one day to open this" : "🔐 Opens after " + (i - Q.vault + 1) + " more 600-point days");
     return;
   }
   if (b.dataset.unlock !== undefined) {
@@ -969,14 +1156,17 @@ $("#impFile").onchange = async e => {
     const d = JSON.parse(await e.target.files[0].text());
     S = Object.assign(blank(), d.game || d);
     if (d.extra) EXTRA_KEYS.forEach(k => { if (d.extra[k]) try { localStorage.setItem(k, JSON.stringify(d.extra[k])); } catch {} });
-    save(); render(); toast("Imported");
+    save(false); render(); toast("Imported");
   }
   catch { toast("Could not read that file"); }
 };
-$("#reset").onclick = () => { if (confirm("Erase all progress?")) { S = blank(); save(); openLv = null; render(); } };
+$("#reset").onclick = () => { if (confirm("Erase all progress?")) { S = blank(); save(false); openLv = null; render(); } };
 
-checkAch(); save();
+rollQuota(); checkAch(); save();
 render();
+// Crossing midnight with the page open: settle the day that just ended.
+let quotaDay = dayKey();
+setInterval(() => { if (dayKey() !== quotaDay) { quotaDay = dayKey(); reload(); } else renderQuota(); }, 60000);
 </script>
 
 <script>
