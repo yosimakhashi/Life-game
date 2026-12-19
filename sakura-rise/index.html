@@ -806,8 +806,19 @@ const VAULT = [
   {name:"Invisible Woman",title:"Queen of the Doomsday Vault",hair:"#f0d58c",accent:"#7fd0ff",bg:"#081a2a",e:"👑"},
 ];
 function quotaState() {
-  if (!S.quota) S.quota = { start: dayKey(), checked: shiftDay(dayKey(), -1), vault: 0, vaultDay: "", hist: {}, notice: "" };
-  return S.quota;
+  // The quota starts counting the day after you first see it.
+  if (!S.quota) S.quota = { start: shiftDay(dayKey(), 1), checked: shiftDay(dayKey(), -1), vault: 0, vaultDay: "", hist: {}, notice: "" };
+  const Q = S.quota;
+  // One-time: the first version started counting on 19 Dec 2026; it now starts 20 Dec.
+  // Refund a 19 Dec penalty if one was already taken.
+  if (!Q.from20) {
+    Q.from20 = true;
+    if (Q.start < "2026-12-20") Q.start = "2026-12-20";
+    const h = Q.hist["2026-12-19"];
+    if (h) { if (h.pen) S.points += h.pen; delete Q.hist["2026-12-19"]; Q.notice = ""; }
+    save(false);   // a refund is not "earned today"
+  }
+  return Q;
 }
 // Settle every finished day since the last check: under 500 costs points.
 function rollQuota() {
@@ -831,7 +842,7 @@ function rollQuota() {
 // 600 in a day opens the next Vault card, once per day.
 function checkVault() {
   const Q = quotaState(), today = dayKey();
-  if (Q.vaultDay === today || Q.vault >= VAULT.length || earnedOn(today) < VAULT_NEED) return;
+  if (today < Q.start || Q.vaultDay === today || Q.vault >= VAULT.length || earnedOn(today) < VAULT_NEED) return;
   Q.vault++; Q.vaultDay = today;
   const h = VAULT[Q.vault - 1];
   Q.vaultNew = h.name;
@@ -844,7 +855,8 @@ function renderQuota() {
   bar.classList.toggle("safe", e >= QUOTA_NEED); bar.classList.toggle("vault", e >= VAULT_NEED || Q.vaultDay === dayKey());
   const st = $("#qStatus");
   const opened = Q.vaultDay === dayKey();
-  if (opened) { st.textContent = "💎 Vault opened today: " + VAULT[Q.vault - 1].name + ". Quota safe."; st.className = "q-status top"; }
+  if (dayKey() < Q.start) { st.textContent = "🛡️ Practice day: the quota starts " + (Q.start === shiftDay(dayKey(), 1) ? "tomorrow" : Q.start) + ". No penalty tonight."; st.className = "q-status ok"; }
+  else if (opened) { st.textContent = "💎 Vault opened today: " + VAULT[Q.vault - 1].name + ". Quota safe."; st.className = "q-status top"; }
   else if (e >= QUOTA_NEED) { st.textContent = "✓ Quota safe. " + (Q.vault >= VAULT.length ? "Vault complete." : (VAULT_NEED - e) + " more to open the Vault today."); st.className = "q-status ok"; }
   else { st.textContent = (QUOTA_NEED - e) + " more to stay safe tonight, or lose " + quotaPenalty(e) + " points."; st.className = "q-status bad"; }
   const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), mins = Math.ceil((mid - now) / 60000);
