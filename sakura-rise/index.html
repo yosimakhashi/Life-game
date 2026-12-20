@@ -780,7 +780,10 @@ function checkAch() {
 // ---------- Daily quota & the Vault ----------
 const QUOTA_NEED = 500, VAULT_NEED = 600;
 const quotaPenalty = earned => earned >= 250 ? 100 : 200;
-const earnedOn = k => (S.dayLog || {})[k] || 0;
+// Today's total also counts points not saved yet (save() logs them), so the
+// Vault opens on the very action that crosses 600.
+const storedPoints = () => { try { return (JSON.parse(localStorage.getItem(KEY)) || {}).points || 0; } catch { return 0; } };
+const earnedOn = k => ((S.dayLog || {})[k] || 0) + (k === dayKey() ? S.points - storedPoints() : 0);
 const shiftDay = (k, n) => { const [y, m, d] = k.split("-").map(Number); return dayKey(new Date(y, m - 1, d + n)); };
 // The Vault: its own collection (Unlocks is untouched). One card per 600-point day.
 const VAULT = [
@@ -807,8 +810,12 @@ const VAULT = [
 ];
 function quotaState() {
   // The quota starts counting the day after you first see it.
-  if (!S.quota) S.quota = { start: shiftDay(dayKey(), 1), checked: shiftDay(dayKey(), -1), vault: 0, vaultDay: "", hist: {}, notice: "" };
+  // Counting begins 20 Dec 2026 (or the day you first open it, if later). Never later
+  // than today: a phone that first saw the quota on 20 Dec once got a 21 Dec start.
+  const FIRST_DAY = "2026-12-20", today = dayKey(), startFor = () => today < FIRST_DAY ? FIRST_DAY : today;
+  if (!S.quota) S.quota = { start: startFor(), checked: shiftDay(today, -1), vault: 0, vaultDay: "", hist: {}, notice: "" };
   const Q = S.quota;
+  if (Q.start > today && Q.start > FIRST_DAY) Q.start = startFor();
   // One-time: the first version started counting on 19 Dec 2026; it now starts 20 Dec.
   // Refund a 19 Dec penalty if one was already taken.
   if (!Q.from20) {
