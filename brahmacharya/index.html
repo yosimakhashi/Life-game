@@ -118,6 +118,15 @@ summary .dur { margin-left: auto; font-weight: 400; font-size: 13px; color: var(
 .headDay { font-size: 14px; background: var(--soft); border-radius: 10px; padding: 10px 12px; margin: 10px 0 4px; }
 .invTag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--bad); margin-bottom: 4px; }
 .mudraHand { font-size: 14px; color: var(--dim); }
+/* Pose pictures: stick figures drawn from joint points (see POSES in the script). */
+details[data-pose] summary { align-items: center; }
+.poseThumb { flex: none; width: 54px; height: 36px; border-radius: 8px; background: var(--soft); }
+.poseFig { display: block; width: 100%; max-width: 340px; margin: 0 auto 10px; border-radius: 12px; background: var(--soft); }
+.poseFig .mat, .poseThumb .mat { fill: var(--line); }
+.poseFig .lim, .poseThumb .lim { fill: none; stroke: var(--ink); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.poseFig .far, .poseThumb .far { opacity: .38; }
+.poseFig .hd, .poseThumb .hd { fill: var(--ink); }
+.poseFig .wall { stroke: var(--line); stroke-width: 4; }
 </style>
 </head>
 <body>
@@ -307,39 +316,39 @@ summary .dur { margin-left: auto; font-weight: 400; font-size: 13px; color: var(
             <div class="label">Yoga sequence · about 20 min</div>
             <p class="small dim">Hatha yoga turns retained energy into ojas without it rushing to the head. Do the poses in this order, on an empty stomach, morning or evening. Breathe through the nose and never strain.</p>
             <div class="headDay"><b>Headache or eye-pressure day?</b> Do only 1, 2, 3, 8 and 9. Skip the inversions (5, 6, 7).</div>
-            <details><summary><span>1. Vajrasana · thunderbolt</span><span class="dur">3–5 min</span></summary><div>
+            <details data-pose="vajrasana"><summary><span>1. Vajrasana · thunderbolt</span><span class="dur">3–5 min</span></summary><div>
                 <ol><li>Kneel with knees together and sit back on your heels.</li><li>Spine tall, hands on thighs, eyes closed.</li><li>Breathe slowly into the belly.</li></ol>
                 <p class="mudraHand">Grounds the energy and calms the sexual centre. You can also sit like this after meals.</p>
             </div></details>
-            <details><summary><span>2. Baddha Konasana · butterfly</span><span class="dur">1 min + hold</span></summary><div>
+            <details data-pose="butterfly"><summary><span>2. Baddha Konasana · butterfly</span><span class="dur">1 min + hold</span></summary><div>
                 <ol><li>Sit with the soles of the feet together, heels near the body.</li><li>Hold the feet and gently flap the knees for 1 min.</li><li>Then hold still, spine tall, for a few breaths.</li></ol>
                 <p class="mudraHand">Opens the pelvis so energy does not stagnate there.</p>
             </div></details>
-            <details><summary><span>3. Paschimottanasana · seated forward bend</span><span class="dur">1 min</span></summary><div>
+            <details data-pose="forward"><summary><span>3. Paschimottanasana · seated forward bend</span><span class="dur">1 min</span></summary><div>
                 <ol><li>Sit with legs straight together.</li><li>Inhale and lengthen the spine, exhale and fold forward from the hips.</li><li>Hold the shins or feet, breathe slowly, never pull.</li></ol>
                 <p class="mudraHand">Cools the body and draws energy inward.</p>
             </div></details>
-            <details><summary><span>4. Bhujangasana · cobra</span><span class="dur">3 × 30 sec</span></summary><div>
+            <details data-pose="cobra"><summary><span>4. Bhujangasana · cobra</span><span class="dur">3 × 30 sec</span></summary><div>
                 <ol><li>Lie on your belly, palms under the shoulders.</li><li>Inhale and lift the chest, elbows slightly bent, shoulders down.</li><li>Hold, then lower on the exhale. Rest between rounds.</li></ol>
                 <p class="mudraHand">Moves energy gently up the spine.</p>
             </div></details>
-            <details><summary><span>5. Sarvangasana · shoulder stand (or Viparita Karani)</span><span class="dur">1–3 min</span></summary><div>
+            <details data-pose="shoulder"><summary><span>5. Sarvangasana · shoulder stand (or Viparita Karani)</span><span class="dur">1–3 min</span></summary><div>
                 <div class="invTag">Inversion · skip on headache days</div><ol><li>Lie on your back, lift the legs and hips, support the back with your hands.</li><li>Body straight, chin toward the chest, breathe evenly.</li><li>If this is hard, do Viparita Karani: legs up a wall, hips on the floor.</li><li>Come down slowly, one vertebra at a time.</li></ol>
                 <p class="mudraHand">The classic brahmacharya pose for converting energy.</p>
             </div></details>
-            <details><summary><span>6. Halasana · plough</span><span class="dur">30 sec</span></summary><div>
+            <details data-pose="plough"><summary><span>6. Halasana · plough</span><span class="dur">30 sec</span></summary><div>
                 <div class="invTag">Inversion · skip on headache days</div><ol><li>From shoulder stand, slowly lower the feet to the floor behind your head.</li><li>Keep the neck still, arms on the floor.</li><li>Roll out slowly.</li></ol>
                 <p class="mudraHand">Skip it whenever the head already feels heavy.</p>
             </div></details>
-            <details><summary><span>7. Matsyasana · fish</span><span class="dur">30 sec</span></summary><div>
+            <details data-pose="fish"><summary><span>7. Matsyasana · fish</span><span class="dur">30 sec</span></summary><div>
                 <div class="invTag">Inversion · skip on headache days</div><ol><li>Lie on your back, hands under the hips.</li><li>Press the elbows down and arch the chest up.</li><li>Rest the crown of the head lightly on the floor. No weight on the neck.</li></ol>
                 <p class="mudraHand">Balances the shoulder stand and opens the throat.</p>
             </div></details>
-            <details><summary><span>8. Balasana · child's pose</span><span class="dur">1 min</span></summary><div>
+            <details data-pose="child"><summary><span>8. Balasana · child's pose</span><span class="dur">1 min</span></summary><div>
                 <ol><li>Kneel, sit back on your heels and fold forward.</li><li>Forehead on the floor, arms beside the body.</li><li>Breathe into the lower back.</li></ol>
                 <p class="mudraHand">Brings energy down and settles the head.</p>
             </div></details>
-            <details><summary><span>9. Shavasana · rest</span><span class="dur">3–5 min</span></summary><div>
+            <details data-pose="shavasana"><summary><span>9. Shavasana · rest</span><span class="dur">3–5 min</span></summary><div>
                 <ol><li>Lie flat on your back, arms by the sides, palms up.</li><li>Let the whole body go heavy.</li><li>Rest your attention below the navel.</li></ol>
                 <p class="mudraHand">Never skip this. It is where the energy gets stored.</p>
             </div></details>
@@ -1024,6 +1033,52 @@ document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => { if
 let startTab = 'today';
 try { startTab = sessionStorage.getItem(KEY + '-tab') || 'today'; } catch (e) {}
 show(startTab);
+
+/* ---------- pose pictures ----------
+   Joints in a 200x130 box, floor at y=118, figures face right.
+   h head, s shoulder, p pelvis, e/w elbow/wrist, k/f knee/foot.
+   Far-side limbs (a2/l2) default to the near ones nudged back; front-view
+   poses list both sides and draw them equally. */
+const POSES = {
+    vajrasana: { h: [92, 51], s: [90, 66], p: [88, 103], e: [97, 86], w: [112, 100], k: [119, 112], f: [86, 116] },
+    butterfly: { front: true, h: [100, 57], s: [100, 72], p: [100, 110], e: [84, 92], w: [96, 112], k: [68, 104], f: [97, 115],
+        e2: [116, 92], w2: [104, 112], k2: [132, 104], f2: [103, 115] },
+    forward: { h: [114, 90], s: [101, 92], p: [70, 110], e: [116, 100], w: [133, 104], k: [100, 113], f: [131, 111] },
+    cobra: { h: [137, 68], s: [128, 83], p: [100, 112], e: [121, 100], w: [130, 115], k: [70, 114], f: [40, 114] },
+    shoulder: { h: [60, 110], s: [76, 112], p: [78, 74], e: [94, 114], w: [86, 90], k: [79, 44], f: [80, 14] },
+    plough: { h: [64, 110], s: [80, 112], p: [86, 76], e: [102, 114], w: [124, 114], k: [62, 94], f: [38, 114] },
+    fish: { h: [60, 109], s: [78, 92], p: [114, 112], e: [92, 114], w: [110, 114], k: [144, 114], f: [174, 114], bend: -5 },
+    child: { h: [128, 109], s: [114, 104], p: [80, 103], e: [97, 113], w: [78, 115], k: [108, 113], f: [80, 115], bend: 3 },
+    shavasana: { h: [40, 108], s: [55, 112], p: [93, 112], e: [74, 114], w: [92, 112], k: [123, 113], f: [153, 112] },
+};
+function poseSVG(id, cls) {
+    const P = POSES[id];
+    const nudge = ([x, y]) => [x - 3, y - 2];
+    const far = k => P[k + '2'] || (P.front ? P[k] : nudge(P[k]));
+    const pt = a => a.join(' ');
+    const [px, py] = P.p, [sx, sy] = P.s, L = Math.hypot(sx - px, sy - py), b = (P.bend || 0) * 2;
+    const torso = `M${pt(P.p)}Q${(px + sx) / 2 + (sy - py) / L * b} ${(py + sy) / 2 - (sx - px) / L * b} ${pt(P.s)}`;
+    const ys = [P.h[1] - 10, P.f[1], P.k[1], P.w[1], P.e[1], P.p[1]];
+    const top = Math.max(0, Math.min(...ys) - 8), xs = [P.h[0], P.f[0], P.k[0], P.w[0], P.s[0], P.p[0], far('f')[0], far('k')[0]];
+    let x0 = Math.min(...xs) - 14, x1 = Math.max(...xs) + 14, w = Math.max(x1 - x0, 120), hgt = 126 - top;
+    if (w / hgt < 1.5) w = hgt * 1.5; else hgt = w / 1.5;
+    const cx = (x0 + x1) / 2, vb = [cx - w / 2, 126 - hgt, w, hgt].map(n => n.toFixed(1)).join(' ');
+    const farCls = P.front ? 'lim' : 'lim far';
+    return `<svg class="${cls}" viewBox="${vb}" role="img" aria-hidden="${cls === 'poseThumb'}">
+        <rect class="mat" x="-50" y="118" width="300" height="6" rx="3"/>
+        <path class="${farCls}" d="M${pt(P.p)}L${pt(far('k'))}L${pt(far('f'))}"/>
+        <path class="${farCls}" d="M${pt(P.s)}L${pt(far('e'))}L${pt(far('w'))}"/>
+        <path class="lim" d="${torso}"/>
+        <path class="lim" d="M${pt(P.s)}L${pt([sx + (P.h[0] - sx) * .6, sy + (P.h[1] - sy) * .6])}"/>
+        <path class="lim" d="M${pt(P.p)}L${pt(P.k)}L${pt(P.f)}"/>
+        <path class="lim" d="M${pt(P.s)}L${pt(P.e)}L${pt(P.w)}"/>
+        <circle class="hd" cx="${P.h[0]}" cy="${P.h[1]}" r="8.5"/></svg>`;
+}
+document.querySelectorAll('details[data-pose]').forEach(d => {
+    const id = d.dataset.pose, name = d.querySelector('summary span').textContent.replace(/^\d+\.\s*/, '');
+    d.querySelector('summary').insertAdjacentHTML('afterbegin', poseSVG(id, 'poseThumb'));
+    d.querySelector('summary + div').insertAdjacentHTML('afterbegin', poseSVG(id, 'poseFig').replace('role="img"', `role="img" aria-label="${esc(name)}"`));
+});
 </script>
 </body>
 </html>
