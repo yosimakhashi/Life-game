@@ -267,12 +267,12 @@ main { padding-bottom: 120px; }
 
   <section class="card quota" id="quotaCard">
     <div class="q-head"><h2>⚔️ Daily Quota</h2><span class="q-left" id="qLeft"></span></div>
-    <div class="q-num"><b id="qEarned">0</b> / 500 <small>points today</small></div>
-    <div class="q-bar"><i id="qFill"></i><span class="q-mark" style="left:83.33%" title="500 quota"></span><span class="q-mark gold" style="left:100%" title="600 vault"></span></div>
-    <div class="q-scale"><span>0</span><span style="left:83.33%">500</span><span style="left:100%">600 💎</span></div>
+    <div class="q-num"><b id="qEarned">0</b> <span id="qOf">/ 500</span> <small id="qUnit">points today</small></div>
+    <div class="q-bar"><i id="qFill"></i><span class="q-mark" id="qMark500" style="left:83.33%" title="500 quota"></span><span class="q-mark gold" style="left:100%" title="600 vault"></span></div>
+    <div class="q-scale"><span>0</span><span id="qLab500" style="left:83.33%">500</span><span style="left:100%">600 💎</span></div>
     <p class="q-status" id="qStatus"></p>
     <div class="q-week" id="qWeek"></div>
-    <p class="hint">Earn <b class="pts">500</b> points every day. Miss it and you lose <b>100</b> at midnight (<b>200</b> if you made less than 250). Hit <b class="gold-t">600</b> and the next Vault card unlocks that same day.</p>
+    <p class="hint">Earn <b class="pts">500</b> points every day. Miss it and you lose <b>100</b> at midnight (<b>200</b> if you made less than 250). Hit <b class="gold-t">600</b> and a Vault card opens right away: those 600 are spent, the extra carries on, and the day's quota is done. Reach 600 more and another card opens the same day.</p>
     <button class="primary" data-v="vault" style="width:100%">🔐 Open the Vault <span id="qVaultCount"></span></button>
   </section>
 
@@ -834,7 +834,7 @@ function rollQuota() {
   while (d < today) {
     if (d >= Q.start) {
       const e = earnedOn(d);
-      if (e >= QUOTA_NEED) { Q.hist[d] = { e, pen: 0 }; msgs.push(d + ": " + e + " ✓"); }
+      if (e >= QUOTA_NEED || openedOn(d)) { Q.hist[d] = { e, pen: 0 }; msgs.push(d + ": " + e + " ✓"); }
       else { const pen = quotaPenalty(e); S.points = Math.max(0, S.points - pen); lost += pen; missed++; Q.hist[d] = { e, pen }; msgs.push(d + ": " + e + " ✗ −" + pen); }
     }
     Q.checked = d; d = shiftDay(d, 1);
@@ -846,24 +846,37 @@ function rollQuota() {
                             : "You missed the quota on " + missed + " days. The quota took " + lost + " points.";
   }
 }
-// 600 in a day opens the next Vault card, once per day.
+// Every 600 earned in a day opens a Vault card. The 600 is spent and the meter
+// carries on from the extra (620 -> card + 20), so a day can open several.
+const openedOn = k => { const Q = quotaState(); return (Q.opened || {})[k] || (Q.vaultDay === k ? 1 : 0); };
+const vaultMeter = () => Math.max(0, earnedOn(dayKey()) - openedOn(dayKey()) * VAULT_NEED);
 function checkVault() {
   const Q = quotaState(), today = dayKey();
-  if (today < Q.start || Q.vaultDay === today || Q.vault >= VAULT.length || earnedOn(today) < VAULT_NEED) return;
-  Q.vault++; Q.vaultDay = today;
-  const h = VAULT[Q.vault - 1];
-  Q.vaultNew = h.name;
+  if (today < Q.start) return;
+  Q.opened = Q.opened || {};
+  let n = openedOn(today);
+  const fresh = [];
+  while (Q.vault < VAULT.length && earnedOn(today) >= (n + 1) * VAULT_NEED) {
+    n++; Q.vault++; Q.vaultDay = today; fresh.push(VAULT[Q.vault - 1].name);
+  }
+  Q.opened[today] = n;
+  const ok = Object.keys(Q.opened).sort(); while (ok.length > 60) delete Q.opened[ok.shift()];
+  if (fresh.length) Q.vaultNew = [Q.vaultNew, ...fresh].filter(Boolean).join(" & ");
 }
 function renderQuota() {
-  const Q = quotaState(), e = earnedOn(dayKey());
-  $("#qEarned").textContent = e.toLocaleString();
+  const Q = quotaState(), e = earnedOn(dayKey()), nOpen = openedOn(dayKey()), opened = nOpen > 0, m = vaultMeter();
+  // Before the first card of the day the meter is the whole day (marks at 500 and 600);
+  // after a card it shows the leftover points toward the next 600.
+  $("#qEarned").textContent = (opened ? m : e).toLocaleString();
+  $("#qOf").textContent = opened ? "/ 600" : "/ 500";
+  $("#qUnit").textContent = opened ? "toward the next Vault card" : "points today";
+  $("#qMark500").hidden = $("#qLab500").hidden = opened;
   const bar = $("#quotaCard .q-bar");
-  $("#qFill").style.width = Math.max(0, Math.min(100, e / VAULT_NEED * 100)) + "%";
-  bar.classList.toggle("safe", e >= QUOTA_NEED); bar.classList.toggle("vault", e >= VAULT_NEED || Q.vaultDay === dayKey());
+  $("#qFill").style.width = Math.max(0, Math.min(100, (opened ? m : e) / VAULT_NEED * 100)) + "%";
+  bar.classList.toggle("safe", e >= QUOTA_NEED || opened); bar.classList.toggle("vault", !opened && e >= VAULT_NEED);
   const st = $("#qStatus");
-  const opened = Q.vaultDay === dayKey();
   if (dayKey() < Q.start) { st.textContent = "🛡️ Practice day: the quota starts " + (Q.start === shiftDay(dayKey(), 1) ? "tomorrow" : Q.start) + ". No penalty tonight."; st.className = "q-status ok"; }
-  else if (opened) { st.textContent = "💎 Vault opened today: " + VAULT[Q.vault - 1].name + ". Quota safe."; st.className = "q-status top"; }
+  else if (opened) { st.textContent = "💎 " + (nOpen === 1 ? "Vault card opened today" : nOpen + " Vault cards opened today") + ". Quota done, no pressure. " + (Q.vault >= VAULT.length ? "Vault complete." : ((nOpen + 1) * VAULT_NEED - e) + " more for another card today."); st.className = "q-status top"; }
   else if (e >= QUOTA_NEED) { st.textContent = "✓ Quota safe. " + (Q.vault >= VAULT.length ? "Vault complete." : (VAULT_NEED - e) + " more to open the Vault today."); st.className = "q-status ok"; }
   else { st.textContent = (QUOTA_NEED - e) + " more to stay safe tonight, or lose " + quotaPenalty(e) + " points."; st.className = "q-status bad"; }
   const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), mins = Math.ceil((mid - now) / 60000);
@@ -871,10 +884,11 @@ function renderQuota() {
   let week = "";
   for (let i = -6; i <= 0; i++) {
     const k = shiftDay(dayKey(), i), h = Q.hist[k], day = new Date(k + "T00:00").toLocaleDateString(undefined, { weekday: "short" });
-    if (i === 0) week += `<div class="now ${e >= QUOTA_NEED ? "met" : ""} ${opened ? "gem" : ""}"><b>${opened ? "💎" : e >= QUOTA_NEED ? "✓" : "⏳"}</b>${day}</div>`;
+    const gems = n => "💎" + (n > 1 ? "×" + n : "");
+    if (i === 0) week += `<div class="now ${e >= QUOTA_NEED || opened ? "met" : ""} ${opened ? "gem" : ""}"><b>${opened ? gems(nOpen) : e >= QUOTA_NEED ? "✓" : "⏳"}</b>${day}</div>`;
     else if (!h) week += `<div><b>·</b>${day}</div>`;
     else if (h.pen) week += `<div class="miss"><b>−${h.pen}</b>${day}</div>`;
-    else week += `<div class="met ${h.e >= VAULT_NEED ? "gem" : ""}"><b>${h.e >= VAULT_NEED ? "💎" : "✓"}</b>${day}</div>`;
+    else { const g = openedOn(k); week += `<div class="met ${g ? "gem" : ""}"><b>${g ? gems(g) : "✓"}</b>${day}</div>`; }
   }
   $("#qWeek").innerHTML = week;
   $("#qVaultCount").textContent = "(" + Q.vault + " / " + VAULT.length + ")";
@@ -908,7 +922,7 @@ function render() {
   const Q = quotaState();
   if (Q.vaultNew) {
     const n = Q.vaultNew; Q.vaultNew = ""; save(false);
-    setTimeout(() => { modal("💎 600 POINTS TODAY · VAULT OPENED", n.toUpperCase(), "You hit 600 points today, so the next Vault card is yours. Do it again tomorrow for the next one."); SFX.unlock(); }, 300);
+    setTimeout(() => { modal("💎 600 POINTS · VAULT OPENED", n.toUpperCase(), "600 points spent, card unlocked, and today's quota is done. Your extra " + vaultMeter() + " points carry on: reach 600 again for another card today."); SFX.unlock(); }, 300);
   } else if (Q.notice) {
     const n = Q.notice; Q.notice = ""; save(false);
     setTimeout(() => { modal("⚠️ DAILY QUOTA MISSED", "THE QUOTA TOOK ITS PRICE", n + " Earn 500 today to stay safe."); SFX.down(); }, 300);
