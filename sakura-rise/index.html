@@ -80,6 +80,7 @@
 .q-week .gem { border-color: rgba(217,180,90,.7); }
 .q-week .now { outline: 1px dashed var(--fg); }
 .gold-t { color: var(--gold); }
+.q-vline { margin: -4px 0 8px; font-size: .85rem; color: var(--gold); }
 
 /* ---------- Bonus points ---------- */
 .bonus { display: grid; gap: 10px; }
@@ -271,8 +272,9 @@ main { padding-bottom: 120px; }
     <div class="q-bar"><i id="qFill"></i><span class="q-mark" id="qMark500" style="left:83.33%" title="500 quota"></span><span class="q-mark gold" style="left:100%" title="600 vault"></span></div>
     <div class="q-scale"><span>0</span><span id="qLab500" style="left:83.33%">500</span><span style="left:100%">600 💎</span></div>
     <p class="q-status" id="qStatus"></p>
+    <p class="q-vline" id="qVaultLine" hidden></p>
     <div class="q-week" id="qWeek"></div>
-    <p class="hint">Earn <b class="pts">500</b> points every day. Miss it and you lose <b>100</b> at midnight (<b>200</b> if you made less than 250). Hit <b class="gold-t">600</b> and a Vault card opens right away: those 600 are spent, the extra carries on, and the day's quota is done. Reach 600 more and another card opens the same day.</p>
+    <p class="hint">Earn <b class="pts">500</b> points every day. Miss it and you lose <b>100</b> at midnight (<b>200</b> if you made less than 250). Hit <b class="gold-t">600</b> on the Vault meter and a card opens right away: those 600 are spent, the extra carries on (into tomorrow too), and the day's quota is done. Reach 600 more and another card opens.</p>
     <button class="primary" data-v="vault" style="width:100%">🔐 Open the Vault <span id="qVaultCount"></span></button>
   </section>
 
@@ -828,11 +830,16 @@ function quotaState() {
   return Q;
 }
 // Settle every finished day since the last check: under 500 costs points.
+// The Vault meter's leftover carries into the next day (Q.carry, folded up to Q.carryTo).
+function foldCarry(Q, d) { Q.carry = Math.max(0, (Q.carry || 0) + earnedOn(d) - openedOn(d) * VAULT_NEED); Q.carryTo = d; }
 function rollQuota() {
   const Q = quotaState(), today = dayKey();
+  // One-time: before carry-over existed, leftovers were dropped at midnight. Rebuild them.
+  if (Q.carryTo === undefined) { Q.carry = 0; for (let k = Q.start; k <= Q.checked && k < today; k = shiftDay(k, 1)) foldCarry(Q, k); Q.carryTo = Q.checked; }
   let d = shiftDay(Q.checked, 1), lost = 0, missed = 0, msgs = [];
   while (d < today) {
     if (d >= Q.start) {
+      if (d > (Q.carryTo || "")) foldCarry(Q, d);
       const e = earnedOn(d);
       if (e >= QUOTA_NEED || openedOn(d)) { Q.hist[d] = { e, pen: 0 }; msgs.push(d + ": " + e + " ✓"); }
       else { const pen = quotaPenalty(e); S.points = Math.max(0, S.points - pen); lost += pen; missed++; Q.hist[d] = { e, pen }; msgs.push(d + ": " + e + " ✗ −" + pen); }
@@ -849,14 +856,15 @@ function rollQuota() {
 // Every 600 earned in a day opens a Vault card. The 600 is spent and the meter
 // carries on from the extra (620 -> card + 20), so a day can open several.
 const openedOn = k => { const Q = quotaState(); return (Q.opened || {})[k] || (Q.vaultDay === k ? 1 : 0); };
-const vaultMeter = () => Math.max(0, earnedOn(dayKey()) - openedOn(dayKey()) * VAULT_NEED);
+const carryIn = () => quotaState().carry || 0;
+const vaultMeter = () => Math.max(0, carryIn() + earnedOn(dayKey()) - openedOn(dayKey()) * VAULT_NEED);
 function checkVault() {
   const Q = quotaState(), today = dayKey();
   if (today < Q.start) return;
   Q.opened = Q.opened || {};
   let n = openedOn(today);
   const fresh = [];
-  while (Q.vault < VAULT.length && earnedOn(today) >= (n + 1) * VAULT_NEED) {
+  while (Q.vault < VAULT.length && carryIn() + earnedOn(today) >= (n + 1) * VAULT_NEED) {
     n++; Q.vault++; Q.vaultDay = today; fresh.push(VAULT[Q.vault - 1].name);
   }
   Q.opened[today] = n;
@@ -871,13 +879,18 @@ function renderQuota() {
   $("#qOf").textContent = opened ? "/ 600" : "/ 500";
   $("#qUnit").textContent = opened ? "toward the next Vault card" : "points today";
   $("#qMark500").hidden = $("#qLab500").hidden = opened;
+  // With points carried in, the 600 mark on today's bar is not the Vault target: show the meter in words.
+  const c = carryIn(), showLine = !opened && c > 0;
+  $("#quotaCard .q-mark.gold").hidden = $("#quotaCard .q-scale span:last-child").hidden = showLine;
+  $("#qVaultLine").hidden = !showLine;
+  if (showLine) $("#qVaultLine").textContent = "💎 Vault meter: " + m + " / 600 (" + c + " carried over). " + Math.max(0, VAULT_NEED - m) + " more opens the next card.";
   const bar = $("#quotaCard .q-bar");
   $("#qFill").style.width = Math.max(0, Math.min(100, (opened ? m : e) / VAULT_NEED * 100)) + "%";
   bar.classList.toggle("safe", e >= QUOTA_NEED || opened); bar.classList.toggle("vault", !opened && e >= VAULT_NEED);
   const st = $("#qStatus");
   if (dayKey() < Q.start) { st.textContent = "🛡️ Practice day: the quota starts " + (Q.start === shiftDay(dayKey(), 1) ? "tomorrow" : Q.start) + ". No penalty tonight."; st.className = "q-status ok"; }
-  else if (opened) { st.textContent = "💎 " + (nOpen === 1 ? "Vault card opened today" : nOpen + " Vault cards opened today") + ". Quota done, no pressure. " + (Q.vault >= VAULT.length ? "Vault complete." : ((nOpen + 1) * VAULT_NEED - e) + " more for another card today."); st.className = "q-status top"; }
-  else if (e >= QUOTA_NEED) { st.textContent = "✓ Quota safe. " + (Q.vault >= VAULT.length ? "Vault complete." : (VAULT_NEED - e) + " more to open the Vault today."); st.className = "q-status ok"; }
+  else if (opened) { st.textContent = "💎 " + (nOpen === 1 ? "Vault card opened today" : nOpen + " Vault cards opened today") + ". Quota done, no pressure. " + (Q.vault >= VAULT.length ? "Vault complete." : ((nOpen + 1) * VAULT_NEED - e - carryIn()) + " more for another card. Leftover points carry into tomorrow."); st.className = "q-status top"; }
+  else if (e >= QUOTA_NEED) { st.textContent = "✓ Quota safe. " + (Q.vault >= VAULT.length ? "Vault complete." : (VAULT_NEED - m) + " more to open the Vault."); st.className = "q-status ok"; }
   else { st.textContent = (QUOTA_NEED - e) + " more to stay safe tonight, or lose " + quotaPenalty(e) + " points."; st.className = "q-status bad"; }
   const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), mins = Math.ceil((mid - now) / 60000);
   $("#qLeft").textContent = "⏳ " + Math.floor(mins / 60) + "h " + (mins % 60) + "m left";
@@ -922,7 +935,7 @@ function render() {
   const Q = quotaState();
   if (Q.vaultNew) {
     const n = Q.vaultNew; Q.vaultNew = ""; save(false);
-    setTimeout(() => { modal("💎 600 POINTS · VAULT OPENED", n.toUpperCase(), "600 points spent, card unlocked, and today's quota is done. Your extra " + vaultMeter() + " points carry on: reach 600 again for another card today."); SFX.unlock(); }, 300);
+    setTimeout(() => { modal("💎 600 POINTS · VAULT OPENED", n.toUpperCase(), "600 points spent, card unlocked, and today's quota is done. " + (vaultMeter() ? "Your extra " + vaultMeter() + " points stay in the Vault meter, even into tomorrow." : "Every point from here builds the next 600, even into tomorrow.") + " Reach 600 again for another card."); SFX.unlock(); }, 300);
   } else if (Q.notice) {
     const n = Q.notice; Q.notice = ""; save(false);
     setTimeout(() => { modal("⚠️ DAILY QUOTA MISSED", "THE QUOTA TOOK ITS PRICE", n + " Earn 500 today to stay safe."); SFX.down(); }, 300);
