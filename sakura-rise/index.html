@@ -81,6 +81,7 @@
 .q-week .now { outline: 1px dashed var(--fg); }
 .gold-t { color: var(--gold); }
 .q-vline { margin: -4px 0 8px; font-size: .85rem; color: var(--gold); }
+.unlock-card .vlog { color: var(--gold); font-size: .68rem; }
 
 /* ---------- Bonus points ---------- */
 .bonus { display: grid; gap: 10px; }
@@ -866,6 +867,7 @@ function checkVault() {
   const fresh = [];
   while (Q.vault < VAULT.length && carryIn() + earnedOn(today) >= (n + 1) * VAULT_NEED) {
     n++; Q.vault++; Q.vaultDay = today; fresh.push(VAULT[Q.vault - 1].name);
+    (Q.vlog = Q.vlog || {})[Q.vault - 1] = { d: today, carry: carryIn(), earned: earnedOn(today), nth: n };
   }
   Q.opened[today] = n;
   const ok = Object.keys(Q.opened).sort(); while (ok.length > 60) delete Q.opened[ok.shift()];
@@ -880,10 +882,12 @@ function renderQuota() {
   $("#qUnit").textContent = opened ? "toward the next Vault card" : "points today";
   $("#qMark500").hidden = $("#qLab500").hidden = opened;
   // With points carried in, the 600 mark on today's bar is not the Vault target: show the meter in words.
-  const c = carryIn(), showLine = !opened && c > 0;
-  $("#quotaCard .q-mark.gold").hidden = $("#quotaCard .q-scale span:last-child").hidden = showLine;
+  const c = carryIn(), showLine = c > 0 || opened;
+  $("#quotaCard .q-mark.gold").hidden = $("#quotaCard .q-scale span:last-child").hidden = !opened && c > 0;
   $("#qVaultLine").hidden = !showLine;
-  if (showLine) $("#qVaultLine").textContent = "💎 Vault meter: " + m + " / 600 (" + c + " carried over). " + Math.max(0, VAULT_NEED - m) + " more opens the next card.";
+  // Show the sum so it is clear where the meter's points come from.
+  if (showLine) $("#qVaultLine").textContent = "💎 Vault meter: " + c + " carried from earlier days + " + e + " earned today" +
+    (nOpen ? " − " + (nOpen * VAULT_NEED) + " spent on " + (nOpen === 1 ? "today's card" : nOpen + " cards today") : "") + " = " + m + " / 600.";
   const bar = $("#quotaCard .q-bar");
   $("#qFill").style.width = Math.max(0, Math.min(100, (opened ? m : e) / VAULT_NEED * 100)) + "%";
   bar.classList.toggle("safe", e >= QUOTA_NEED || opened); bar.classList.toggle("vault", !opened && e >= VAULT_NEED);
@@ -915,6 +919,7 @@ function renderVault() {
       <span class="unlock-ribbon">VAULT ${i + 1}</span>
       <span class="unlock-art">${mine ? `<img class="unlock-photo" src="${mine}" alt="${esc(h.name)}">` : unlockIllustration(h)}</span>
       <span class="unlock-meta"><span class="unlock-name">${esc(h.name)}</span><span class="unlock-sub">${esc(h.title)}</span>
+        ${(Q.vlog || {})[i] ? `<span class="unlock-sub vlog">Opened ${new Date(Q.vlog[i].d + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}: ${Q.vlog[i].carry} carried + ${Q.vlog[i].earned} that day</span>` : ""}
         <span class="card-acts">${mine ? `<button data-mine="pick">Change</button><button data-mine="remove">Remove</button>` : `<button data-mine="pick">＋ My photo</button>`}</span></span>
     </div>`;
     }
