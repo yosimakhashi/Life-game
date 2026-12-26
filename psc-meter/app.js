@@ -195,21 +195,27 @@ document.addEventListener("keydown", e => {
 });
 
 // ---------- Drawing ----------
-$("ticks").innerHTML = Array.from({ length: 60 }, (_, i) => `<path class="tick" stroke-width="${i % 5 ? 1 : 2.5}" d="M200 ${i % 5 ? 49 : 47}V${i % 5 ? 53 : 57}" transform="rotate(${i * 6} 200 150)"/>`).join("");
-
-function drawWindows() {
-  const n = S.topics.length, rows = n > 24 ? 3 : 2, cols = Math.max(9, Math.ceil(n / rows));
-  const gx = 336 / cols, w = Math.min(14, gx * .55), h = rows === 3 ? 12 : 17, gy = rows === 3 ? 20 : 27;
-  $("wins").innerHTML = S.topics.map((t, i) => {
-    const x = 32 + gx * (i % cols) + (gx - w) / 2, y = 364 + gy * Math.floor(i / cols);
-    return `<path class="win ${t.status}" d="M${x} ${y + h}V${y + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${y + h}Z"/>`;
-  }).join("");
+// One bunting flag per topic, strung across the sky.
+function drawFlags() {
+  const n = S.topics.length, rows = n > 22 ? 2 : 1, cols = Math.ceil(n / rows) || 1, gx = 400 / cols, w = Math.min(17, gx * .8);
+  const sag = x => 56 + 16 * (1 - ((x - 200) / 200) ** 2);
+  $("flags").innerHTML = Array.from({ length: rows }, (_, r) => `<path d="M0 ${56 + r * 18}Q200 ${88 + r * 18} 400 ${56 + r * 18}" fill="none" stroke="#fff" stroke-width="1.5"/>`).join("") +
+    S.topics.map((t, i) => {
+      const x = gx * (i % cols + .5), y = sag(x) + 18 * Math.floor(i / cols);
+      return `<path class="flag ${t.status}" d="M${x - w / 2} ${y}h${w}l${-w / 2} ${w * .95}Z"/>`;
+    }).join("");
+}
+// Sun height shows time left (1 = high, 0 = set); boat position shows study done.
+function drawRace(time, study) {
+  $("sun").setAttribute("transform", `translate(318 ${262 - 126 * time})`);
+  $("glint").setAttribute("transform", "translate(318 0)");
+  $("boat").style.transform = `translate(${16 + 176 * clamp(study, 0, 1)}px, 284px)`;
 }
 
 function render() {
   const left = S.topics.filter(t => t.status !== "done"), won = by("done"), t = focus();
   $("summary").textContent = left.length ? `${won.length} of ${S.topics.length} topics finished, ${left.length} left` : S.topics.length ? "Every topic finished. Now do mock tests." : "Add your first topic to begin.";
-  drawWindows();
+  drawFlags();
 
   // Mission card
   const next = by("failed")[0] || by("todo")[0];
@@ -237,7 +243,7 @@ function render() {
     const h = hoursLeft(tt) || tt.hrs * .3;
     $("tips").innerHTML = `<h2>How to study it</h2>
       <div class="split"><div><b>${hrs(h * .5)}</b>learn it</div><div><b>${hrs(h * .3)}</b>questions</div><div><b>${hrs(h * .2)}</b>revise</div></div>
-      <ol>${subjectOf(tt.name).tips.map(x => `<li>${x}</li>`).join("")}</ol>`;
+      <ul>${subjectOf(tt.name).tips.map(x => `<li>${x}</li>`).join("")}</ul>`;
   }
 
   // Lists. Queue dates assume you work through the list in order at your pace.
@@ -255,7 +261,7 @@ function render() {
   $("pace").value = S.pace;
   $("paceV").textContent = hrs(S.pace) + " a day";
   $("doneT").textContent = `Finished topics (${won.length})`;
-  $("done").innerHTML = won.sort((a, b) => b.doneAt - a.doneAt).map(x => row(x, "✓", `Finished ${day(x.doneAt)}${x.fails ? `, after ${x.fails} failed ${x.fails === 1 ? "try" : "tries"}` : ""}`, `<button data-edit="${x.id}">Redo</button>`)).join("") || `<li class="empty" style="display:block">Finish a topic and it lights a window in the wall.</li>`;
+  $("done").innerHTML = won.sort((a, b) => b.doneAt - a.doneAt).map(x => row(x, "✓", `Finished ${day(x.doneAt)}${x.fails ? `, after ${x.fails} failed ${x.fails === 1 ? "try" : "tries"}` : ""}`, `<button data-edit="${x.id}">Redo</button>`)).join("") || `<li class="empty" style="display:block">Finish a topic and its flag turns gold.</li>`;
   $("mute").textContent = SFX.muted ? "🔇" : "🔊";
   tick();
 }
@@ -266,9 +272,7 @@ function tick() {
   document.body.classList.toggle("studying", !!S.timer);
   if (!t) {
     document.body.classList.remove("warn", "danger");
-    $("arc").setAttribute("stroke-dasharray", "0 2000");
-    $("arc").style.opacity = 0;
-    $("hand").setAttribute("transform", "rotate(0 200 150)");
+    drawRace(1, 0);
     $("dCap").textContent = "No mission running"; $("dBig").textContent = "Ready"; $("dSmall").textContent = "Pick a topic below";
     $("sceneT").textContent = "No mission running";
     return;
@@ -277,9 +281,7 @@ function tick() {
   const d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
   document.body.classList.toggle("danger", f <= .2);
   document.body.classList.toggle("warn", f > .2 && f <= .5);
-  $("arc").style.opacity = 1;
-  $("arc").setAttribute("stroke-dasharray", `${f * 1000} 2000`);
-  $("hand").setAttribute("transform", `rotate(${f * 360} 200 150)`);
+  drawRace(f, studied(t) / HOUR / t.hrs);
   $("dCap").textContent = "Time left";
   $("dBig").textContent = d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m ${p2(s % 60)}s`;
   $("dSmall").textContent = d ? `${p2(m)}m ${p2(s % 60)}s` : h ? `${p2(s % 60)}s` : "Final hour";
