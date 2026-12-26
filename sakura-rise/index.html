@@ -25,6 +25,12 @@
 
 .brand { text-align: center; margin: 22px 0 6px; }
 .brand h1 { margin: 0; font-size: clamp(2.2rem, 11vw, 3.6rem); }
+.mantra { position: relative; text-align: center; margin: 16px 0 4px; padding: 16px 14px 14px; border-radius: 14px;
+  border: 1px solid rgba(217,180,90,.55); background: radial-gradient(ellipse at 50% 0%, rgba(217,180,90,.16), transparent 70%), rgba(6,10,8,.6);
+  box-shadow: 0 0 24px rgba(217,180,90,.12), inset 0 0 18px rgba(43,214,123,.06); }
+.mantra .m-kicker { font-size: .62rem; letter-spacing: .4em; color: var(--dim); margin-bottom: 8px; }
+.mantra p { margin: 0; font-family: var(--display); font-size: clamp(1.05rem, 4.8vw, 1.35rem); line-height: 1.45; color: var(--fg); }
+.mantra b { color: var(--gold); text-shadow: 0 0 14px rgba(217,180,90,.5); }
 .doom-kicker { font-size: .72rem; letter-spacing: .45em; color: var(--pink); text-shadow: 0 0 12px rgba(43,214,123,.6); margin-bottom: 6px; }
 .brand h1 { letter-spacing: .08em; }
 .brand .sub { color: var(--dim); font-size: .95rem; margin-top: 6px; }
@@ -243,6 +249,12 @@ main { padding-bottom: 120px; }
     <h1>DOOMSDAY</h1>
     <div class="sub">Fate bends to will. Conquer the enemy within.</div>
   </header>
+
+  <!-- Daily mantra: read it every day. -->
+  <section class="mantra" aria-label="Daily mantra">
+    <div class="m-kicker">READ IT EVERY DAY</div>
+    <p>I belong to the universe.<br>The universe belongs to me.<br><b>Now give it to me.</b></p>
+  </section>
 
   <section class="card">
     <div class="hud">
