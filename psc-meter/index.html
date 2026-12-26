@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#4dbce6">
+<title>PSC Meter</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@500;600;700&family=Baloo+Chettan+2:wght@700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="../sakura-rise/sfx.js"></script>
+<script src="data.js"></script>
+</head>
+<body>
+<header class="race">
+  <div class="bar"><a href="../">← Life Game</a><h1>PSC Meter</h1><button id="mute" aria-label="Sound on or off"></button></div>
+  <svg viewBox="0 0 400 350" role="img" aria-labelledby="sceneT">
+    <title id="sceneT">Time left on your mission</title>
+    <defs>
+      <linearGradient id="gs" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
+      <linearGradient id="gw" x2="0" y2="1"><stop offset="0" stop-color="var(--sea1)"/><stop offset="1" stop-color="var(--sea2)"/></linearGradient>
+      <clipPath id="above"><path d="M0 0H400V232H0Z"/></clipPath>
+      <g id="rowboat"><g transform="translate(42 0)"><path class="oar" d="M3 9L-5 34" stroke="#6b3a1c" stroke-width="1.8" stroke-linecap="round"/><path d="M-3 16L0 3H5L6 16Z" fill="#fff"/><circle cx="3" cy="-1" r="3.6" fill="#5a3220"/><path d="M-.8 -2.6Q3 -7 6.8 -2.6Z" fill="#cf1f4b"/></g><g transform="translate(53 0)"><path class="oar" d="M3 9L-5 34" stroke="#6b3a1c" stroke-width="1.8" stroke-linecap="round"/><path d="M-3 16L0 3H5L6 16Z" fill="#fff"/><circle cx="3" cy="-1" r="3.6" fill="#5a3220"/><path d="M-.8 -2.6Q3 -7 6.8 -2.6Z" fill="#cf1f4b"/></g><g transform="translate(64 0)"><path class="oar" d="M3 9L-5 34" stroke="#6b3a1c" stroke-width="1.8" stroke-linecap="round"/><path d="M-3 16L0 3H5L6 16Z" fill="#fff"/><circle cx="3" cy="-1" r="3.6" fill="#5a3220"/><path d="M-.8 -2.6Q3 -7 6.8 -2.6Z" fill="#cf1f4b"/></g><g transform="translate(75 0)"><path class="oar" d="M3 9L-5 34" stroke="#6b3a1c" stroke-width="1.8" stroke-linecap="round"/><path d="M-3 16L0 3H5L6 16Z" fill="#fff"/><circle cx="3" cy="-1" r="3.6" fill="#5a3220"/><path d="M-.8 -2.6Q3 -7 6.8 -2.6Z" fill="#cf1f4b"/></g><g transform="translate(86 0)"><path class="oar" d="M3 9L-5 34" stroke="#6b3a1c" stroke-width="1.8" stroke-linecap="round"/><path d="M-3 16L0 3H5L6 16Z" fill="#fff"/><circle cx="3" cy="-1" r="3.6" fill="#5a3220"/><path d="M-.8 -2.6Q3 -7 6.8 -2.6Z" fill="#cf1f4b"/></g><g transform="translate(97 0)"><path class="oar" d="M3 9L-5 34" stroke="#6b3a1c" stroke-width="1.8" stroke-linecap="round"/><path d="M-3 16L0 3H5L6 16Z" fill="#fff"/><circle cx="3" cy="-1" r="3.6" fill="#5a3220"/><path d="M-.8 -2.6Q3 -7 6.8 -2.6Z" fill="#cf1f4b"/></g><g transform="translate(108 0)"><path class="oar" d="M3 9L-5 34" stroke="#6b3a1c" stroke-width="1.8" stroke-linecap="round"/><path d="M-3 16L0 3H5L6 16Z" fill="#fff"/><circle cx="3" cy="-1" r="3.6" fill="#5a3220"/><path d="M-.8 -2.6Q3 -7 6.8 -2.6Z" fill="#cf1f4b"/></g><g transform="translate(119 0)"><path class="oar" d="M3 9L-5 34" stroke="#6b3a1c" stroke-width="1.8" stroke-linecap="round"/><path d="M-3 16L0 3H5L6 16Z" fill="#fff"/><circle cx="3" cy="-1" r="3.6" fill="#5a3220"/><path d="M-.8 -2.6Q3 -7 6.8 -2.6Z" fill="#cf1f4b"/></g><g transform="translate(130 0)"><path class="oar" d="M3 9L-5 34" stroke="#6b3a1c" stroke-width="1.8" stroke-linecap="round"/><path d="M-3 16L0 3H5L6 16Z" fill="#fff"/><circle cx="3" cy="-1" r="3.6" fill="#5a3220"/><path d="M-.8 -2.6Q3 -7 6.8 -2.6Z" fill="#cf1f4b"/></g><path d="M-2 -46Q-14 -50 -13 -38Q-8 18 40 24H128Q160 24 180 4Q160 13 130 13H44Q8 10 -2 -46Z" fill="#0b2a42"/><path d="M4 -14Q14 13 44 14H132Q158 13 176 6" fill="none" stroke="#ffb71b" stroke-width="2"/></g>
+    </defs>
+    <path d="M0 0H400V350H0Z" fill="url(#gs)"/>
+    <g clip-path="url(#above)"><g id="sun"><circle r="58" fill="var(--sun)" opacity=".35"/><circle class="sunc" r="40" fill="var(--sun)"/></g></g>
+    <path class="hill" fill="var(--hill)" opacity=".45" d="M0 214Q50 186 110 208Q170 180 240 206Q310 184 400 204V234H0Z"/>
+    <g class="hill" fill="var(--hill)"><path d="M0 224Q70 212 130 226Q190 232 270 228Q340 214 400 222V234H0Z"/><g transform="translate(24 222) scale(.36)"><path d="M0 0Q4 -26 -3 -48" stroke-width="3.4" fill="none" stroke="var(--hill)"/><path d="M-3 -48Q-20 -58 -28 -42Q-16 -50 -3 -48Q-22 -48 -22 -32Q-14 -44 -3 -48Q2 -34 10 -30Q8 -44 -3 -48Q14 -54 22 -38Q18 -58 -3 -48Q0 -64 14 -64Q-2 -68 -3 -48Q-12 -66 -22 -62Q-8 -60 -3 -48Z"/></g><g transform="translate(44 221) scale(.3)"><path d="M0 0Q4 -26 -3 -48" stroke-width="3.4" fill="none" stroke="var(--hill)"/><path d="M-3 -48Q-20 -58 -28 -42Q-16 -50 -3 -48Q-22 -48 -22 -32Q-14 -44 -3 -48Q2 -34 10 -30Q8 -44 -3 -48Q14 -54 22 -38Q18 -58 -3 -48Q0 -64 14 -64Q-2 -68 -3 -48Q-12 -66 -22 -62Q-8 -60 -3 -48Z"/></g><g transform="translate(212 230) scale(.42)"><path d="M0 0Q4 -26 -3 -48" stroke-width="3.4" fill="none" stroke="var(--hill)"/><path d="M-3 -48Q-20 -58 -28 -42Q-16 -50 -3 -48Q-22 -48 -22 -32Q-14 -44 -3 -48Q2 -34 10 -30Q8 -44 -3 -48Q14 -54 22 -38Q18 -58 -3 -48Q0 -64 14 -64Q-2 -68 -3 -48Q-12 -66 -22 -62Q-8 -60 -3 -48Z"/></g><g transform="translate(352 221) scale(0.95)"><path d="M0 0Q4 -26 -3 -48" stroke-width="3.4" fill="none" stroke="var(--hill)"/><path d="M-3 -48Q-20 -58 -28 -42Q-16 -50 -3 -48Q-22 -48 -22 -32Q-14 -44 -3 -48Q2 -34 10 -30Q8 -44 -3 -48Q14 -54 22 -38Q18 -58 -3 -48Q0 -64 14 -64Q-2 -68 -3 -48Q-12 -66 -22 -62Q-8 -60 -3 -48Z"/></g><g transform="translate(378 221) scale(0.75)"><path d="M0 0Q4 -26 -3 -48" stroke-width="3.4" fill="none" stroke="var(--hill)"/><path d="M-3 -48Q-20 -58 -28 -42Q-16 -50 -3 -48Q-22 -48 -22 -32Q-14 -44 -3 -48Q2 -34 10 -30Q8 -44 -3 -48Q14 -54 22 -38Q18 -58 -3 -48Q0 -64 14 -64Q-2 -68 -3 -48Q-12 -66 -22 -62Q-8 -60 -3 -48Z"/></g><g transform="translate(318 224) scale(0.6)"><path d="M0 0Q4 -26 -3 -48" stroke-width="3.4" fill="none" stroke="var(--hill)"/><path d="M-3 -48Q-20 -58 -28 -42Q-16 -50 -3 -48Q-22 -48 -22 -32Q-14 -44 -3 -48Q2 -34 10 -30Q8 -44 -3 -48Q14 -54 22 -38Q18 -58 -3 -48Q0 -64 14 -64Q-2 -68 -3 -48Q-12 -66 -22 -62Q-8 -60 -3 -48Z"/></g></g>
+    <path d="M0 232H400V350H0Z" fill="url(#gw)"/>
+    <g id="glint" stroke="var(--sun)" stroke-width="3" stroke-linecap="round" opacity=".6"><path d="M-30 240H30M-20 249H22M-26 258H12M-8 267H16"/></g>
+    <g fill="none" stroke="#fff" stroke-width="1.6" opacity=".3" class="swell"><path d="M-40 252q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0"/><path d="M-40 272q10 -5 20 0t20 0q10 -5 20 0t20 0q10 -5 20 0t20 0q10 -5 20 0t20 0q10 -5 20 0t20 0q10 -5 20 0t20 0q10 -5 20 0t20 0q10 -5 20 0t20 0q10 -5 20 0t20 0q10 -5 20 0t20 0q10 -5 20 0t20 0q10 -5 20 0t20 0q10 -5 20 0t20 0"/></g>
+    <g><path d="M384 318V226" stroke="#fff" stroke-width="3"/><path d="M384 227H356V247H384Z" fill="#fff"/><path d="M356 227H363V237H356ZM370 227H377V237H370ZM363 237H370V247H363ZM377 237H384V247H377Z" fill="#0b2a42"/></g>
+    <g class="boat" id="boat"><g class="bob"><use href="#rowboat"/></g></g>
+    <g fill="none" stroke="#fff" stroke-width="2" opacity=".4" class="swell"><path d="M-40 318q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0"/><path d="M-40 338q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0q10 -6 20 0t20 0"/></g>
+    <g id="flags"></g>
+  </svg>
+  <div class="clock"><div id="dCap"></div><div id="dBig"></div><div id="dSmall"></div></div>
+</header>
+<main>
+  <div class="key"><span><i style="background:var(--marigold)"></i>finished</span><span><i style="background:#0c8a72"></i>running</span><span><i style="background:var(--hibiscus)"></i>failed</span><span><i style="background:#9fbdc8"></i>waiting</span></div>
+  <p id="summary"></p>
+
+  <section class="card mission" id="mission" aria-live="off"></section>
+  <section class="card tips" id="tips"></section>
+
+  <div class="listhead"><h2>Left to study</h2><button id="add">+ Add topic</button></div>
+  <section class="card">
+    <div class="pace"><label for="pace">I can study</label><b id="paceV"></b><input id="pace" type="range" min="0.5" max="8" step="0.5"></div>
+    <p class="hint" id="forecast" style="margin:0"></p>
+    <div id="left"></div>
+  </section>
+  <details class="card"><summary id="doneT"></summary><ul class="topics" id="done"></ul></details>
+  <details class="card"><summary>Backup</summary>
+    <p class="hint">Your topics are saved only in this browser. Export a copy now and then.</p>
+    <div class="row"><button id="exp">Export</button><button id="imp">Import</button></div>
+    <input type="file" id="impFile" accept="application/json" hidden>
+  </details>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" hidden>
+  <form class="card" id="form" novalidate>
+    <div class="sheet-h"><h2 id="shT"></h2><button type="button" class="ghost" data-close aria-label="Close">✕</button></div>
+    <label>Topic name<input id="fName" maxlength="120" autocomplete="off"></label>
+    <label>Hours of study it needs<input id="fHrs" type="number" min="0.5" max="200" step="0.5" inputmode="decimal"></label>
+    <label id="fDueL">Deadline<input id="fDue" type="datetime-local"></label>
+    <p class="hint" id="fHint" style="margin:0"></p>
+    <p class="err" id="fErr" role="alert" hidden></p>
+    <button class="primary" id="fMain"></button>
+    <button type="button" id="fSave"></button>
+    <div class="row" id="fMore"><button type="button" id="fTop">Study this next</button><button type="button" id="fDel">Delete topic</button></div>
+  </form>
+</div>
+
+<div class="end" id="end" role="alertdialog" aria-modal="true" aria-labelledby="endT" hidden>
+  <svg class="sky storm" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g stroke="#9fb6d4" stroke-width="1.5" opacity=".3"><path d="M0 0l-12 44"/><path d="M67 131l-12 44"/><path d="M134 262l-12 44"/><path d="M201 393l-12 44"/><path d="M268 524l-12 44"/><path d="M335 655l-12 44"/><path d="M402 786l-12 44"/><path d="M49 117l-12 44"/><path d="M116 248l-12 44"/><path d="M183 379l-12 44"/><path d="M250 510l-12 44"/><path d="M317 641l-12 44"/><path d="M384 772l-12 44"/><path d="M31 103l-12 44"/><path d="M98 234l-12 44"/><path d="M165 365l-12 44"/><path d="M232 496l-12 44"/><path d="M299 627l-12 44"/><path d="M366 758l-12 44"/><path d="M13 89l-12 44"/><path d="M80 220l-12 44"/><path d="M147 351l-12 44"/><path d="M214 482l-12 44"/><path d="M281 613l-12 44"/><path d="M348 744l-12 44"/><path d="M415 75l-12 44"/><path d="M62 206l-12 44"/><path d="M129 337l-12 44"/><path d="M196 468l-12 44"/><path d="M263 599l-12 44"/><path d="M330 730l-12 44"/><path d="M397 61l-12 44"/><path d="M44 192l-12 44"/><path d="M111 323l-12 44"/><path d="M178 454l-12 44"/><path d="M245 585l-12 44"/><path d="M312 716l-12 44"/><path d="M379 47l-12 44"/><path d="M26 178l-12 44"/><path d="M93 309l-12 44"/><path d="M160 440l-12 44"/><path d="M227 571l-12 44"/><path d="M294 702l-12 44"/><path d="M361 33l-12 44"/><path d="M8 164l-12 44"/><path d="M75 295l-12 44"/></g><path class="bolt" d="M322 0L276 150H312L250 330L352 120H314L366 0Z" fill="#ffe9a0"/></svg>
+  <svg class="sky calm" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g opacity=".5"><circle cx="0" cy="0" r="4" fill="#cf1f4b"/><circle cx="83" cy="139" r="5" fill="#fff"/><circle cx="166" cy="278" r="6" fill="#0c8a72"/><circle cx="249" cy="417" r="7" fill="#f78f3f"/><circle cx="332" cy="556" r="4" fill="#cf1f4b"/><circle cx="15" cy="75" r="5" fill="#fff"/><circle cx="98" cy="214" r="6" fill="#0c8a72"/><circle cx="181" cy="353" r="7" fill="#f78f3f"/><circle cx="264" cy="492" r="4" fill="#cf1f4b"/><circle cx="347" cy="11" r="5" fill="#fff"/><circle cx="30" cy="150" r="6" fill="#0c8a72"/><circle cx="113" cy="289" r="7" fill="#f78f3f"/><circle cx="196" cy="428" r="4" fill="#cf1f4b"/><circle cx="279" cy="567" r="5" fill="#fff"/><circle cx="362" cy="86" r="6" fill="#0c8a72"/><circle cx="45" cy="225" r="7" fill="#f78f3f"/><circle cx="128" cy="364" r="4" fill="#cf1f4b"/><circle cx="211" cy="503" r="5" fill="#fff"/><circle cx="294" cy="22" r="6" fill="#0c8a72"/><circle cx="377" cy="161" r="7" fill="#f78f3f"/><circle cx="60" cy="300" r="4" fill="#cf1f4b"/><circle cx="143" cy="439" r="5" fill="#fff"/><circle cx="226" cy="578" r="6" fill="#0c8a72"/><circle cx="309" cy="97" r="7" fill="#f78f3f"/><circle cx="392" cy="236" r="4" fill="#cf1f4b"/><circle cx="75" cy="375" r="5" fill="#fff"/><circle cx="158" cy="514" r="6" fill="#0c8a72"/><circle cx="241" cy="33" r="7" fill="#f78f3f"/><circle cx="324" cy="172" r="4" fill="#cf1f4b"/><circle cx="7" cy="311" r="5" fill="#fff"/></g></svg>
+  <div class="in"><h1 id="endT"></h1><p class="verdict" id="endV"></p><ul id="endL"></ul><div class="btns" id="endB"></div></div>
+  <svg class="storm" viewBox="0 0 400 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M-200 120Q-120 60 -40 110T120 100T280 110T440 90T600 110V210H-200Z" fill="#1b4058"/><g transform="translate(292 104) rotate(170)"><path d="M-2 -46Q-14 -50 -13 -38Q-8 18 40 24H128Q160 24 180 4Q160 13 130 13H44Q8 10 -2 -46Z" fill="#c4472f"/><path d="M4 -14Q14 13 44 14H132Q158 13 176 6" fill="none" stroke="#ffb71b" stroke-width="2"/></g><path d="M96 150l34 -26M270 92l30 22" stroke="#8a5530" stroke-width="4" stroke-linecap="round"/><path d="M-200 160Q-130 120 -60 152T80 146T220 154T360 142T600 156V210H-200Z" fill="#0d2438"/></svg>
+  <svg class="calm" viewBox="0 0 400 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M-200 130H600V210H-200Z" fill="#2fa9b5"/><g transform="translate(112 122)"><g class="bob"><use href="#rowboat"/></g></g><path d="M-200 170q25 -9 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0V210H-200Z" fill="#086d80"/></svg>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
