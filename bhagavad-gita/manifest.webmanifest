@@ -1,0 +1,9 @@
+{
+  "name": "Gita Daily",
+  "short_name": "Gita Daily",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6bd2c",
+  "theme_color": "#f6bd2c",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
