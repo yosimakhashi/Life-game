@@ -116,8 +116,24 @@ button { cursor: pointer; }
 }
 .filters select.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 
-.showing { font-size: 13px; color: var(--dim); padding: 10px 16px 2px; display: flex; justify-content: space-between; }
-.showing button { border: 0; background: none; color: var(--accent); font-size: 13px; font-weight: 600; padding: 0; }
+.showing { font-size: 14px; color: var(--dim); padding: 8px 14px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.showing button { border: 0; background: none; color: var(--accent); font-size: 14px; font-weight: 700; padding: 8px 0; }
+.sort-wrap { display: flex; align-items: center; gap: 6px; }
+.sort-wrap select {
+  height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--card);
+  font-size: 15px; font-weight: 700; color: var(--text); padding: 0 30px 0 10px;
+  -webkit-appearance: none; appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 16px, calc(100% - 11px) 16px; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.sec {
+  position: sticky; top: var(--top-h, 0px); z-index: 5;
+  display: flex; justify-content: space-between; align-items: baseline;
+  background: var(--bg); padding: 12px 6px 6px; margin: 0 -2px;
+}
+.sec .t { font-size: 20px; font-weight: 800; color: var(--accent); letter-spacing: -.01em; }
+.sec .c { font-size: 13px; color: var(--dim); font-weight: 600; }
+.sec.inv .t { color: var(--green); }
 
 /* ---------- list ---------- */
 .list { list-style: none; margin: 0; padding: 6px 10px; }
@@ -265,6 +281,28 @@ button { cursor: pointer; }
 .dup.show { display: block; }
 .dup b { color: var(--amber); }
 .dup .dup-actions { display: flex; gap: 8px; margin-top: 8px; }
+.dup-title { font-weight: 800; color: var(--amber); margin-bottom: 4px; }
+.match {
+  display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 10px;
+  padding: 8px 8px 8px 12px; margin-top: 6px;
+}
+.match div { flex: 1; min-width: 0; }
+.match b { color: var(--text); }
+.match small { display: block; color: var(--dim); font-size: 12.5px; }
+.match .why { color: var(--amber); font-weight: 700; }
+.match button { flex: none; min-height: 38px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--accent); background: none; color: var(--accent); font-weight: 700; font-size: 14px; }
+
+/* duplicate pop-up */
+.modal-scrim { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; padding: 20px; }
+.modal-scrim.open { display: flex; }
+.modal { width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto; background: var(--bg); border-radius: 18px; padding: 20px 16px 16px; animation: up .18s ease-out; }
+.modal h3 { margin: 0 0 4px; font-size: 20px; }
+.modal p { margin: 0 0 6px; color: var(--dim); font-size: 15px; }
+.modal .match { border: 1px solid var(--line); }
+.modal .btns { display: grid; gap: 8px; margin-top: 16px; }
+.modal .btns button { min-height: 50px; border-radius: 12px; font-size: 16px; font-weight: 700; }
+.modal .btns .primary { border: 0; background: var(--accent); color: var(--accent-text); }
+.modal .btns .secondary { border: 1px solid var(--line); background: var(--card); }
 .dup .dup-actions button { flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid var(--amber); background: none; color: var(--amber); font-weight: 700; font-size: 14px; }
 
 .danger {
@@ -328,7 +366,12 @@ button { cursor: pointer; }
   </div>
 </header>
 
-<div class="showing" id="showing"></div>
+<div class="showing" id="showing">
+  <label class="sort-wrap"><span>Order:</span>
+    <select id="sortSel" aria-label="Order of the list"></select>
+  </label>
+  <span id="countLine"></span>
+</div>
 <ul class="list" id="list"></ul>
 
 <button class="fab" id="addBtn"><span>+</span> Add person</button>
@@ -433,6 +476,19 @@ button { cursor: pointer; }
   </div>
 </div>
 
+<!-- Duplicate pop-up -->
+<div class="modal-scrim" id="dupModal">
+  <div class="modal" role="alertdialog" aria-labelledby="dupModalTitle">
+    <h3 id="dupModalTitle">⚠️ Already on your list?</h3>
+    <p id="dupModalText"></p>
+    <div id="dupModalList"></div>
+    <div class="btns">
+      <button type="button" class="secondary" id="dupBack">Go back and check</button>
+      <button type="button" class="primary" id="dupSaveAnyway">It's a different person, add</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo" hidden>Undo</button></div>
 
 <script>
@@ -451,6 +507,10 @@ button { cursor: pointer; }
 
   // ---------- state ----------
   var people = load();
+  var SORT_KEY = 'weddingInvites.sort';
+  var SORTS = [['az', 'A → Z'], ['pending', 'To invite first'], ['group', 'By group'], ['method', 'By invite method'], ['newest', 'Newest added']];
+  var sortMode = (function () { try { return localStorage.getItem(SORT_KEY) || 'az'; } catch (e) { return 'az'; } })();
+  if (!SORTS.some(function (s) { return s[0] === sortMode; })) sortMode = 'az';
   var view = { q: '', status: 'all', group: '', method: '' };
   var editingId = null;
   var form = {};
@@ -520,6 +580,17 @@ button { cursor: pointer; }
   }
   fillSelect($('fGroup'), 'All groups', GROUPS);
   fillSelect($('fMethod'), 'All methods', METHODS);
+  $('sortSel').innerHTML = SORTS.map(function (s) { return '<option value="' + s[0] + '">' + s[1] + '</option>'; }).join('');
+  $('sortSel').value = sortMode;
+  $('sortSel').addEventListener('change', function () {
+    sortMode = this.value;
+    try { localStorage.setItem(SORT_KEY, sortMode); } catch (e) {}
+    render(); window.scrollTo(0, 0);
+  });
+
+  // keep section headings stuck just under the top bar
+  function measureTop() { document.documentElement.style.setProperty('--top-h', document.querySelector('.top').offsetHeight + 'px'); }
+  window.addEventListener('resize', measureTop);
 
   $('q').addEventListener('input', function () {
     view.q = this.value;
@@ -570,7 +641,7 @@ button { cursor: pointer; }
       '<button class="tick" data-act="tick" aria-label="' + (p.invited ? 'Mark not invited' : 'Mark invited') + '"><span>✓</span></button>' +
       '<button class="body" data-act="edit">' +
         '<div class="name">' + esc(p.name) + (p.tag ? ' <span class="tag">(' + esc(p.tag) + ')</span>' : '') + '</div>' +
-        '<div class="meta">' + (p.invited ? '<span class="pill invited">Invited</span>' : '<span class="pill pending">Pending</span>') + bits.join(' · ') + '</div>' +
+        '<div class="meta">' + bits.join(' · ') + '</div>' +
         (p.notes ? '<div class="notes">' + esc(p.notes) + '</div>' : '') +
       '</button>' +
       '<div class="right">' +
@@ -586,10 +657,12 @@ button { cursor: pointer; }
     words = words.map(function (w) { return /^[\d+\-\s()]+$/.test(w) ? w.replace(/\D/g, '') || w : w; });
 
     var shown = people.filter(function (p) { return matches(p, words); });
+    var secOf = sectionFn();
     shown.sort(function (a, b) {
-      if (a.invited !== b.invited) return a.invited ? 1 : -1; // pending first
-      var n = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
-      return n || a.tag.localeCompare(b.tag, undefined, { sensitivity: 'base' });
+      if (sortMode === 'newest') return (b.created || 0) - (a.created || 0);
+      var sa = secOf(a), sb = secOf(b);
+      if (sa.order !== sb.order) return sa.order < sb.order ? -1 : 1;
+      return byName(a, b);
     });
 
     var list = $('list');
@@ -599,16 +672,45 @@ button { cursor: pointer; }
     } else if (!shown.length) {
       list.innerHTML = '<li class="empty"><div class="big">🔍</div><p>No one matches.</p><button class="text-btn" data-act="reset">Clear search &amp; filters</button></li>';
     } else {
-      list.innerHTML = shown.map(cardHTML).join('');
+      var html = [], cur = null, i = 0;
+      while (i < shown.length) {
+        if (sortMode === 'newest') { html.push(cardHTML(shown[i++])); continue; }
+        cur = secOf(shown[i]);
+        var j = i, pend = 0, n = 0;
+        while (j < shown.length && secOf(shown[j]).order === cur.order) { if (!shown[j].invited) pend++; n++; j++; }
+        html.push('<li class="sec' + (cur.inv ? ' inv' : '') + '"><span class="t">' + esc(cur.title) + '</span><span class="c">' +
+          n + (n === 1 ? ' person' : ' people') + (pend && !cur.pend && !cur.inv ? ' · ' + pend + ' to invite' : '') + '</span></li>');
+        for (; i < j; i++) html.push(cardHTML(shown[i]));
+      }
+      list.innerHTML = html.join('');
     }
 
     var filtered = view.q || view.status !== 'all' || view.group || view.method;
-    $('showing').innerHTML = people.length
-      ? '<span>' + (filtered ? 'Showing ' + shown.length + ' of ' + people.length : people.length + ' people · pending first') + '</span>' +
-        (filtered ? '<button data-act="reset">Clear filters</button>' : '')
-      : '';
+    $('showing').style.display = people.length ? '' : 'none';
+    $('countLine').innerHTML = filtered
+      ? shown.length + ' of ' + people.length + ' · <button data-act="reset">Clear</button>'
+      : people.length + (people.length === 1 ? ' person' : ' people');
+    measureTop();
 
     totals();
+  }
+
+  function byName(a, b) {
+    var n = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    return n || a.tag.localeCompare(b.tag, undefined, { sensitivity: 'base' });
+  }
+  // Which heading a person sits under, for the chosen order
+  function sectionFn() {
+    if (sortMode === 'pending') return function (p) {
+      return p.invited ? { order: 1, title: 'Invited ✓', inv: true } : { order: 0, title: 'Still to invite', pend: true };
+    };
+    if (sortMode === 'group') return function (p) { return { order: GROUPS.indexOf(p.group), title: p.group }; };
+    if (sortMode === 'method') return function (p) { return { order: METHODS.indexOf(p.method), title: p.method }; };
+    return function (p) {
+      var ch = (p.name.charAt(0) || '#').toUpperCase();
+      if (!/[A-Z]/.test(ch)) ch = '#';
+      return { order: ch === '#' ? '\uffff' : ch, title: ch };
+    };
   }
 
   function totals() {
@@ -683,6 +785,7 @@ button { cursor: pointer; }
 
   function openForm(p) {
     editingId = p ? p.id : null;
+    dupAck = '';
     var src = p || { name: '', tag: '', phone: '', group: view.group || 'Friends', side: '', method: view.method || 'Call', headcount: 1, invited: false, rsvp: 'Not asked', notes: '' };
     form = { group: src.group, side: src.side, method: src.method, rsvp: src.rsvp };
     $('formTitle').textContent = p ? 'Edit person' : 'Add person';
@@ -719,23 +822,85 @@ button { cursor: pointer; }
     var n = norm(name); if (!n) return [];
     return people.filter(function (p) { return p.id !== editingId && norm(p.name) === n; });
   }
+  function squash(s) { return norm(s).replace(/[\s.\-'’]/g, ''); }
+  // Rough "sounds alike" key for common spelling variations: Rahool/Rahul, Sreeja/Sreja, Jyothi/Jyoti, Vishwa/Visva
+  function soundKey(s) {
+    return squash(s).replace(/ph/g, 'f').replace(/oo/g, 'u').replace(/ee/g, 'i').replace(/w/g, 'v')
+      .replace(/([bcdgjkpst])h/g, '$1').replace(/(.)\1+/g, '$1').replace(/y$/, 'i');
+  }
+  function lastDigits(s) { var d = String(s || '').replace(/\D/g, ''); return d.length >= 7 ? d.slice(-10) : ''; }
+  function lev(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 3;
+    var prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  // Everyone who might be the same person: same name, a close spelling, same first name, or same phone number
+  function findMatches(name, phone) {
+    var sq = squash(name), first = norm(name).split(' ')[0] || '', ph = lastDigits(phone), out = [];
+    if (!sq && !ph) return out;
+    people.forEach(function (p) {
+      if (p.id === editingId) return;
+      var psq = squash(p.name), pfirst = norm(p.name).split(' ')[0] || '', why = '';
+      if (sq && psq === sq) why = 'Same name';
+      else if (sq.length >= 3 && soundKey(name) === soundKey(p.name)) why = 'Similar spelling';
+      else if (sq.length >= 5 && psq.length >= 5 && lev(sq, psq) <= (Math.min(sq.length, psq.length) >= 8 ? 2 : 1)) why = 'Similar spelling';
+      else if (first.length >= 3 && pfirst === first) why = 'Same first name';
+      else if (first.length >= 3 && (soundKey(first) === soundKey(pfirst) || (first.length >= 5 && pfirst.length >= 5 && lev(first, pfirst) <= 1))) why = 'Similar first name';
+      if (ph && lastDigits(p.phone) === ph) why = why ? why + ' + same phone' : 'Same phone number';
+      if (why) out.push({ p: p, why: why, rank: why.indexOf('phone') > -1 ? 0 : why === 'Same name' ? 1 : 2 });
+    });
+    out.sort(function (a, b) { return a.rank - b.rank || byName(a.p, b.p); });
+    return out;
+  }
+  function matchRow(m, canOpen) {
+    var p = m.p, info = [p.group, p.method];
+    if (p.phone) info.push(p.phone);
+    return '<div class="match"><div><b>' + esc(label(p)) + '</b><small><span class="why">' + esc(m.why) + '</span> · ' +
+      esc(info.join(' · ')) + (p.invited ? ' · invited ✓' : '') + '</small></div>' +
+      (canOpen ? '<button type="button" data-open="' + p.id + '">Open</button>' : '') + '</div>';
+  }
+  var dupAck = '';  // the name+phone the person already said is a different person
+  function dupSig() { return squash($('iName').value) + '|' + lastDigits($('iPhone').value); }
   function checkDup() {
     var box = $('dupBox');
-    var dups = sameName($('iName').value);
-    if (!dups.length) { box.classList.remove('show'); box.innerHTML = ''; return; }
-    var names = dups.map(function (p) { return '<b>' + esc(label(p)) + '</b>'; });
-    var list = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
-    var tagClash = dups.some(function (p) { return norm(p.tag) === norm($('iTag').value) && norm($('iTag').value); });
-    box.innerHTML = 'You already have ' + list + '. Add a different tag?' +
-      (tagClash ? '<div style="margin-top:6px;color:var(--red);font-weight:700">That tag is already used for this name — pick a different one.</div>' : '') +
-      '<div class="dup-actions"><button type="button" id="dupTag">Change tag</button>' +
-      (editingId ? '' : '<button type="button" id="dupOpen">Open ' + esc(label(dups[0])) + '</button>') + '</div>';
+    var ms = findMatches($('iName').value, $('iPhone').value);
+    if (!ms.length) { box.classList.remove('show'); box.innerHTML = ''; return; }
+    var exact = ms.filter(function (m) { return m.why.indexOf('Same name') === 0; });
+    var tagClash = exact.some(function (m) { return norm(m.p.tag) === norm($('iTag').value) && norm($('iTag').value); });
+    var shownMs = ms.slice(0, 5);
+    box.innerHTML = '<div class="dup-title">⚠️ ' + (exact.length ? 'You already have someone called ' + esc(exact[0].p.name) : 'Possible duplicate') + '</div>' +
+      (exact.length ? 'If this is a different person, give them a different tag.' : 'Is this one of these people?') +
+      shownMs.map(function (m) { return matchRow(m, !editingId); }).join('') +
+      (ms.length > shownMs.length ? '<small>…and ' + (ms.length - shownMs.length) + ' more</small>' : '') +
+      (tagClash ? '<div style="margin-top:8px;color:var(--red);font-weight:700">That tag is already used for this name. Pick a different one.</div>' : '');
     box.classList.add('show');
-    $('dupTag').onclick = function () { $('iTag').focus(); $('iTag').select(); };
-    if ($('dupOpen')) $('dupOpen').onclick = function () { openForm(dups[0]); };
   }
+  $('dupBox').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-open]'); if (b) { var p = byId(b.dataset.open); if (p) openForm(p); }
+  });
   $('iName').addEventListener('input', function () { $('fNameField').classList.remove('bad'); checkDup(); });
   $('iTag').addEventListener('input', function () { $('fTagField').classList.remove('bad'); checkDup(); });
+  $('iPhone').addEventListener('input', checkDup);
+
+  // Pop-up shown when saving someone who might already be on the list
+  function askDup(ms, newLabel, onYes) {
+    $('dupModalText').textContent = 'You are adding ' + newLabel + '. You already have:';
+    $('dupModalList').innerHTML = ms.slice(0, 6).map(function (m) { return matchRow(m, true); }).join('');
+    $('dupModal').classList.add('open');
+    $('dupSaveAnyway').onclick = function () { $('dupModal').classList.remove('open'); onYes(); };
+  }
+  $('dupBack').addEventListener('click', function () { $('dupModal').classList.remove('open'); });
+  $('dupModal').addEventListener('click', function (e) {
+    if (e.target === this) { this.classList.remove('open'); return; }
+    var b = e.target.closest('[data-open]');
+    if (b) { var p = byId(b.dataset.open); this.classList.remove('open'); if (p) openForm(p); }
+  });
 
   $('form').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -750,6 +915,13 @@ button { cursor: pointer; }
     if (!ok) {
       var first = document.querySelector('#form .field.bad input');
       if (first) first.focus();
+      return;
+    }
+    var orig = editingId ? byId(editingId) : null;
+    var changed = !orig || squash(orig.name) !== squash(name) || lastDigits(orig.phone) !== lastDigits($('iPhone').value);
+    var ms = changed ? findMatches(name, $('iPhone').value) : [];
+    if (ms.length && dupAck !== dupSig()) {
+      askDup(ms, name + ' (' + tag + ')', function () { dupAck = dupSig(); $('form').requestSubmit ? $('form').requestSubmit() : $('form').dispatchEvent(new Event('submit', { cancelable: true })); });
       return;
     }
     var data = clean({
