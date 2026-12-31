@@ -28,6 +28,11 @@
 .mantra { position: relative; text-align: center; margin: 16px 0 4px; padding: 16px 14px 14px; border-radius: 14px;
   border: 1px solid rgba(217,180,90,.55); background: radial-gradient(ellipse at 50% 0%, rgba(217,180,90,.16), transparent 70%), rgba(6,10,8,.6);
   box-shadow: 0 0 24px rgba(217,180,90,.12), inset 0 0 18px rgba(43,214,123,.06); }
+/* A soft breathing dot: slow in, slow out (about 5s each way). */
+.breathe { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0 2px; font-size: .82rem; letter-spacing: .08em; color: var(--dim); font-style: italic; }
+.breathe i { width: 10px; height: 10px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 10px rgba(43,214,123,.7); animation: breathe 10s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: scale(.6); opacity: .45; } 50% { transform: scale(1.5); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .breathe i { animation: none; } }
 .illusion { display: block; margin-top: 10px; font-size: .68rem; letter-spacing: .3em; text-transform: lowercase; opacity: .38; }
 .mantra .m-kicker { font-size: .62rem; letter-spacing: .4em; color: var(--dim); margin-bottom: 8px; }
 .mantra p { margin: 0; font-family: var(--display); font-size: clamp(1.05rem, 4.8vw, 1.35rem); line-height: 1.45; color: var(--fg); }
@@ -256,6 +261,7 @@ main { padding-bottom: 120px; }
     <div class="m-kicker">READ IT EVERY DAY</div>
     <p>I belong to the universe.<br>The universe belongs to me.<br><b>Now give it to me.</b></p>
   </section>
+  <p class="breathe"><i aria-hidden="true"></i>breathe. it's your superpower.</p>
 
   <section class="card">
     <div class="hud">
